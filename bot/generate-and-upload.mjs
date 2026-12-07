@@ -123,15 +123,45 @@ async function fetchAniListCandidate(recentTitles) {
   return fresh || airing[0];
 }
 
+async function discoverGeminiModels(apiKey, filterFn) {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=100`
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    const list = Array.isArray(data?.models) ? data.models : [];
+    return list
+      .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map((m) => String(m.name || '').replace(/^models\//, ''))
+      .filter((name) => name && filterFn(name));
+  } catch {
+    return [];
+  }
+}
+
 async function callGeminiJson(prompt) {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) throw new Error('Missing GEMINI_API_KEY secret in GitHub Actions.');
 
-  const models = [
+  const preferred = [
     process.env.GEMINI_TEXT_MODEL || 'gemini-4-hydrogen',
     'gemini-3.1-flash-lite',
     'gemini-2.5-flash',
-  ];
+    'gemini-2.5-flash-lite',
+    'gemini-3-flash-preview',
+    'gemini-3.1-flash-lite-preview',
+  ].filter(Boolean);
+
+  const discovered = await discoverGeminiModels(apiKey, (name) => {
+    const n = name.toLowerCase();
+    if (!n.startsWith('gemini-')) return false;
+    if (/(1\.5|2\.0|tts|image|live|audio|embed|thinking|robotics|computer)/.test(n)) return false;
+    return n.includes('flash');
+  });
+
+  const models = [...new Set([...preferred, ...discovered])];
+  console.log('Trying Gemini text models:', models.join(', '));
 
   let lastErr;
   for (const model of models) {
@@ -145,7 +175,8 @@ async function callGeminiJson(prompt) {
       }),
     });
     if (res.status === 429 || res.status === 404 || res.status === 500 || res.status === 503) {
-      lastErr = new Error(`Model ${model} returned HTTP ${res.status}`);
+      const errBody = await res.text().catch(() => '');
+      lastErr = new Error(`Model ${model} returned HTTP ${res.status}: ${errBody.slice(0, 180)}`);
       continue;
     }
     if (!res.ok) {
@@ -153,39 +184,88 @@ async function callGeminiJson(prompt) {
       throw new Error(`Gemini HTTP ${res.status}: ${txt.slice(0, 240)}`);
     }
     const json = await res.json();
-    const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    if (!text) throw new Error('Gemini returned empty JSON text.');
-    return JSON.parse(text);
+    const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+    if (!cleaned) {
+      lastErr = new Error(`Model ${model} returned empty JSON text.`);
+      continue;
+    }
+    console.log('Gemini script generated with model:', model);
+    return JSON.parse(cleaned);
   }
   throw lastErr || new Error('All free Gemini models exhausted.');
 }
 
-async function synthesizeVoiceWav(scriptText, outPath) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  const ttsModel = process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ttsModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+function wrapPcmAsWav(pcmBuffer, sampleRate = 24000, channels = 1, bitsPerSample = 16) {
+  const byteRate = (sampleRate * channels * bitsPerSample) / 8;
+  const blockAlign = (channels * bitsPerSample) / 8;
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + pcmBuffer.length, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(channels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(byteRate, 28);
+  header.writeUInt16LE(blockAlign, 32);
+  header.writeUInt16LE(bitsPerSample, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(pcmBuffer.length, 40);
+  return Buffer.concat([header, pcmBuffer]);
+}
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: scriptText }] }],
-      generationConfig: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: BOT_CONFIG.defaultVoice || 'Fenrir' },
+async function synthesizeVoiceWav(scriptText, outPath) {
+  try {
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    if (!apiKey) return false;
+    const discoveredTts = await discoverGeminiModels(apiKey, (name) => name.toLowerCase().includes('tts'));
+    const ttsModels = [...new Set([
+      process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts',
+      'gemini-2.5-flash-preview-tts',
+      ...discoveredTts,
+    ])];
+
+    for (const ttsModel of ttsModels) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ttsModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: scriptText }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: BOT_CONFIG.defaultVoice || 'Fenrir' },
+              },
+            },
           },
-        },
-      },
-    }),
-  });
-  if (!res.ok) return false;
-  const json = await res.json();
-  const base64 = json?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-  if (!base64) return false;
-  fs.writeFileSync(outPath, Buffer.from(base64, 'base64'));
-  return true;
+        }),
+      });
+      if (!res.ok) continue;
+      const json = await res.json();
+      const inline = json?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+      if (!inline?.data) continue;
+      const rawBuf = Buffer.from(inline.data, 'base64');
+      const mime = String(inline.mimeType || '').toLowerCase();
+      const isAlreadyWav = rawBuf.length > 4 && rawBuf.subarray(0, 4).toString('ascii') === 'RIFF';
+      if (isAlreadyWav || mime.includes('wav')) {
+        fs.writeFileSync(outPath, rawBuf);
+      } else {
+        const rateMatch = mime.match(/rate=(\d+)/);
+        const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
+        fs.writeFileSync(outPath, wrapPcmAsWav(rawBuf, sampleRate));
+      }
+      console.log('Synthesized narration voice with TTS model:', ttsModel);
+      return true;
+    }
+    return false;
+  } catch (err) {
+    console.warn('TTS skipped (falling back to music-only):', err?.message || err);
+    return false;
+  }
 }
 
 function pickNoCopyrightMusicTrack() {
@@ -273,9 +353,9 @@ function writeSrtFile(captions, durationSec, srtPath) {
 }
 
 async function uploadToYouTube({ videoPath, title, description, tags, privacy }) {
-  const clientId = process.env.YT_CLIENT_ID;
-  const clientSecret = process.env.YT_CLIENT_SECRET;
-  const refreshToken = process.env.YT_REFRESH_TOKEN;
+  const clientId = (process.env.YT_CLIENT_ID || '').trim();
+  const clientSecret = (process.env.YT_CLIENT_SECRET || '').trim();
+  const refreshToken = (process.env.YT_REFRESH_TOKEN || '').trim();
   if (!clientId || !clientSecret || !refreshToken || privacy === 'queue_only') {
     return null;
   }
@@ -322,7 +402,8 @@ async function uploadToYouTube({ videoPath, title, description, tags, privacy })
   );
   const uploadUrl = initRes.headers.get('location');
   if (!initRes.ok || !uploadUrl) {
-    throw new Error(`YouTube upload init failed (HTTP ${initRes.status})`);
+    const errText = await initRes.text().catch(() => '');
+    throw new Error(`YouTube upload init failed (HTTP ${initRes.status}): ${errText.slice(0, 260)}`);
   }
 
   const putRes = await fetch(uploadUrl, {
@@ -399,10 +480,16 @@ Synopsis: ${synopsis}`;
 
   const escapedSrt = srtPath.replace(/\\/g, '/').replace(/:/g, '\\:');
   const safeWatermark = String(BOT_CONFIG.channelHandle || '@ZenkuroAnime').replace(/[^@a-zA-Z0-9._-]/g, '');
+  const linuxFont = [
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+    '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
+  ].find((p) => fs.existsSync(p));
+  const fontArg = linuxFont ? `:fontfile='${linuxFont}'` : '';
   const watermarkFilter =
-    BOT_CONFIG.watermarkPosition === 'none'
+    BOT_CONFIG.watermarkPosition === 'none' || !linuxFont
       ? ''
-      : `,drawtext=text='${safeWatermark}':fontcolor=white@0.65:fontsize=28:x=${BOT_CONFIG.watermarkPosition === 'top_right' ? 'w-tw-36' : 'w-tw-36'}:y=${BOT_CONFIG.watermarkPosition === 'top_right' ? '48' : 'h-th-64'}`;
+      : `,drawtext=text='${safeWatermark}'${fontArg}:fontcolor=white@0.65:fontsize=28:x=w-tw-36:y=${BOT_CONFIG.watermarkPosition === 'top_right' ? '48' : 'h-th-64'}`;
 
   const videoFilter = vaultClip || stockClip
     ? `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,${gradeFilter}${watermarkFilter},subtitles='${escapedSrt}':force_style='FontName=DejaVu Sans,FontSize=18,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,Outline=2,Alignment=2,MarginV=95'`
