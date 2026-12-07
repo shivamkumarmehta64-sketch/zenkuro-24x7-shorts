@@ -1,0 +1,62 @@
+name: Cutline 24x7 Free Anime Shorts Bot (@ZenkuroAnime)
+
+on:
+  schedule:
+    # Slot 1 (10:00 UTC -> 10:00 UTC): narrator_recap
+    - cron: '0 10 * * *'
+    # Slot 2 (20:00 UTC -> 20:00 UTC): silent_amv
+    - cron: '0 20 * * *'
+  workflow_dispatch:
+    inputs:
+      slot_mode:
+        description: 'Override format (auto, narrator_recap, or silent_amv)'
+        required: false
+        default: 'auto'
+
+permissions:
+  contents: write
+
+jobs:
+  generate-and-upload-short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Verify FFmpeg is ready
+        run: ffmpeg -version | head -n 1
+
+      - name: Generate 9:16 Short & Auto-Upload to YouTube
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          SLOT_MODE_OVERRIDE: ${{ github.event.inputs.slot_mode || 'auto' }}
+        run: node bot/generate-and-upload.mjs
+
+      - name: Save rendered Short as GitHub Artifact (14 days)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cutline-short-${{ github.run_number }}
+          path: output/short-latest.mp4
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Commit upload log for Cutline Analytics Sync
+        run: |
+          if [ -f analytics/uploads.json ]; then
+            git config user.name "cutline-24x7-bot"
+            git config user.email "bot@users.noreply.github.com"
+            git add analytics/uploads.json
+            git diff --staged --quiet || git commit -m "chore(analytics): log automated Short #${{ github.run_number }}"
+            git push
+          fi
