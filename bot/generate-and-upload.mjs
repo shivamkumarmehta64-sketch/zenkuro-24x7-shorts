@@ -501,7 +501,7 @@ Synopsis: ${synopsis}`;
   if (vaultClip || stockClip) {
     ffArgs.push('-stream_loop', '-1', '-t', String(durationSec), '-i', vaultClip || stockClip);
   } else {
-    ffArgs.push('-loop', '1', '-t', String(durationSec), '-i', artPath);
+    ffArgs.push('-i', artPath);
   }
 
   // Input 1: No Copyright Music file OR built-in copyright-free FFmpeg synth pulse
