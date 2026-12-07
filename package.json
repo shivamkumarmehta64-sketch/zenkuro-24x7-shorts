@@ -1,0 +1,10 @@
+{
+  "name": "cutline-24x7-anime-shorts-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Free 24/7 GitHub Actions YouTube Shorts Automation for @ZenkuroAnime",
+  "scripts": {
+    "run": "node bot/generate-and-upload.mjs"
+  }
+}
