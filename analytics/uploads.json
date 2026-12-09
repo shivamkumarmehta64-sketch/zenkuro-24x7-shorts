@@ -1,5 +1,24 @@
 [
   {
+    "id": "bot-1796790804191",
+    "animeTitle": "Black Clover Season 2",
+    "episodeNumber": 10,
+    "slotMode": "narrator_recap",
+    "renderer": "html_anime_film_chrome_30fps",
+    "agentEngine": "native_gemini",
+    "audioMeanDb": -18.7,
+    "motionDelta": 16.81,
+    "hasVoiceover": true,
+    "auditStatus": "passed",
+    "auditSummary": "PASS · html_anime_film_chrome_30fps · motion 16.81 · -18.7 dB · gemini-3.8-flash-lite-tts",
+    "youtubeVideoId": "oYveMsOnG4E",
+    "youtubeTitle": "Asta's Desperate Raid on the Spade Kingdom! ⚔️ #Shorts",
+    "musicTrack": "Cutline Copyright-Free Dark Anime Phonk Beat (130 BPM)",
+    "safetyScore": 92,
+    "privacy": "public",
+    "uploadedAt": "2026-12-09T04:33:24.191Z"
+  },
+  {
     "id": "bot-1796766008642",
     "animeTitle": "ONE PIECE",
     "episodeNumber": 1180,
