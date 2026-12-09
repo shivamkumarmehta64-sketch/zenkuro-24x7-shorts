@@ -1,5 +1,22 @@
 [
   {
+    "decidedAt": "2026-12-09T10:28:15.535Z",
+    "animeTitle": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life",
+    "episodeNumber": 10,
+    "usedBrain": true,
+    "channelId": "ch-zenkuro-amv",
+    "channelName": "Zenkuro AMV — Phonk & Sakuga Edits",
+    "channelHandle": "@ZenkuroPhonkAMV",
+    "refreshTokenSecretName": "YT_REFRESH_TOKEN_AMV",
+    "decisionAction": "upload_public",
+    "slotMode": "narrator_recap",
+    "atmosphere": "crimson_embers",
+    "voiceName": "Charon",
+    "language": "English",
+    "confidenceScore": 92,
+    "routingReason": "Since the main channel has exceeded its daily upload cap, cross-channel load balancing routes this cozy fantasy title to the AMV channel for a fresh stylistic take."
+  },
+  {
     "decidedAt": "2026-12-09T09:56:28.812Z",
     "animeTitle": "Solo Leveling Season 2 -Arise from the Shadow-",
     "episodeNumber": 13,
