@@ -4,14 +4,18 @@ on:
   schedule:
     # Slot 1 (10:00 UTC -> 10:00 UTC): narrator_recap
     - cron: '0 10 * * *'
-    # Slot 2 (20:00 UTC -> 20:00 UTC): silent_amv
+    # Slot 2 (20:00 UTC -> 20:00 UTC): narrator_recap
     - cron: '0 20 * * *'
   workflow_dispatch:
     inputs:
       slot_mode:
-        description: 'Override format (auto, narrator_recap, or silent_amv)'
+        description: 'Override format (narrator_recap, silent_amv, or auto)'
         required: false
-        default: 'auto'
+        default: 'narrator_recap'
+      renderer_override:
+        description: 'Visual renderer (html_anime_film, multi_scene_motion, or auto)'
+        required: false
+        default: 'html_anime_film'
 
 permissions:
   contents: write
@@ -29,15 +33,39 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install FFmpeg & Fonts
+      - name: Setup Python 3.11 (for Free Neural edge-tts & Optional Hermes CLI)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install FFmpeg (Fast Static GPL Build) & Verify Headless Chrome
         run: |
           if ! command -v ffmpeg >/dev/null 2>&1; then
-            sudo DEBIAN_FRONTEND=noninteractive apt-get update -y
-            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+            curl -fsSL "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz" -o /tmp/ffmpeg.tar.xz
+            tar -xJf /tmp/ffmpeg.tar.xz -C /tmp
+            sudo install -m 755 /tmp/ffmpeg-*/bin/ffmpeg /usr/local/bin/ffmpeg
+            sudo install -m 755 /tmp/ffmpeg-*/bin/ffprobe /usr/local/bin/ffprobe
+            rm -rf /tmp/ffmpeg.tar.xz /tmp/ffmpeg-*
           fi
           ffmpeg -version | head -n 1
+          which google-chrome chromium chromium-browser || true
 
-      - name: Generate 9:16 Short & Auto-Upload to YouTube
+      - name: Install Free Neural Voiceover Fallback (edge-tts)
+        run: |
+          python3 -m pip install --quiet --upgrade edge-tts
+          edge-tts --version || true
+
+      - name: Install Hybrid Hermes Agent CLI (Optional — Auto-Falls Back to Native Gemini)
+        if: ${{ 'hybrid_hermes' == 'hybrid_hermes' }}
+        continue-on-error: true
+        run: |
+          python3 -m pip install --quiet pipx || true
+          pipx install hermes-agent || python3 -m pip install --quiet hermes-agent || true
+          export PATH="$HOME/.local/bin:$PATH"
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+          hermes --version || echo "Hermes CLI unavailable; bot will seamlessly use Native Gemini."
+
+      - name: Render 30fps HTML Anime Film, Run Pixel-Motion & Audio Audit, and Auto-Upload
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
@@ -45,23 +73,25 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           SLOT_MODE_OVERRIDE: ${{ github.event.inputs.slot_mode || 'auto' }}
+          RENDERER_OVERRIDE: ${{ github.event.inputs.renderer_override || 'auto' }}
         run: node bot/generate-and-upload.mjs
 
-      - name: Save rendered Short as GitHub Artifact (14 days)
+      - name: Save rendered Short & HTML Anime Film as GitHub Artifact (14 days)
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: cutline-short-${{ github.run_number }}
-          path: output/short-latest.mp4
+          path: |
+            output/short-latest.mp4
+            output/film.html
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Commit upload log for Cutline Analytics Sync
+      - name: Commit Upload Log & Self-Learning YouTube Memory
         run: |
-          if [ -f analytics/uploads.json ]; then
-            git config user.name "cutline-24x7-bot"
-            git config user.email "bot@users.noreply.github.com"
-            git add analytics/uploads.json
-            git diff --staged --quiet || git commit -m "chore(analytics): log automated Short #${{ github.run_number }}"
-            git push
-          fi
+          git config user.name "cutline-24x7-bot"
+          git config user.email "bot@users.noreply.github.com"
+          [ -f analytics/uploads.json ] && git add analytics/uploads.json || true
+          [ -f analytics/memory.md ] && git add analytics/memory.md || true
+          git diff --staged --quiet || git commit -m "chore(analytics): log Short & update channel memory #${{ github.run_number }}"
+          git push
