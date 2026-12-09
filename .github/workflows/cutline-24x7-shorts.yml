@@ -13,9 +13,17 @@ on:
         required: false
         default: 'auto'
       renderer_override:
-        description: 'Visual renderer (html_anime_film, multi_scene_motion, or auto)'
+        description: 'Visual renderer (auto, html_anime_film, multi_scene_motion)'
         required: false
-        default: 'html_anime_film'
+        default: 'auto'
+      source_mode:
+        description: 'Stage 1 clip source mode (social_scout_first, html_anime_film, or auto)'
+        required: false
+        default: 'social_scout_first'
+      scout_query:
+        description: 'Optional Pinterest/Instagram/YouTube search query for Stage 1 Scout (default: auto)'
+        required: false
+        default: 'auto'
       topic_override:
         description: 'Optional anime or topic for Gemini Brain to route (default: auto)'
         required: false
@@ -37,7 +45,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Setup Python 3.11 (for Free Neural edge-tts & Optional Hermes CLI)
+      - name: Setup Python 3.11 (for yt-dlp Scout, Free Neural edge-tts & Optional Faster-Whisper)
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -54,9 +62,10 @@ jobs:
           ffmpeg -version | head -n 1
           which google-chrome chromium chromium-browser || true
 
-      - name: Install Free Neural Voiceover (edge-tts) & Optional Word-Timing Karaoke (faster-whisper)
+      - name: Install Free Social Clip Scout (yt-dlp), Neural Voiceover (edge-tts) & Optional Karaoke (faster-whisper)
         run: |
-          python3 -m pip install --quiet --upgrade edge-tts
+          python3 -m pip install --quiet --upgrade yt-dlp edge-tts
+          yt-dlp --version || true
           edge-tts --version || true
           python3 -m pip install --quiet faster-whisper || true
 
@@ -80,18 +89,21 @@ jobs:
           echo "$HOME/.local/bin" >> $GITHUB_PATH
           hermes --version || echo "Hermes CLI unavailable; bot will seamlessly use Native Gemini."
 
-      - name: Run OpenClaw + Gemini Brain Router, Loop-Safe Film Render, Audit & Auto-Upload
+      - name: Run v10 6-Stage Zero-Touch Social Scout, 6-Layer Copyright Shield, Audit & Auto-Upload
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          IG_COOKIES_B64: ${{ secrets.IG_COOKIES_B64 }}
           OPENCLAW_GATEWAY_URL: ${{ secrets.OPENCLAW_GATEWAY_URL }}
           YT_REFRESH_TOKEN_AMV: ${{ secrets.YT_REFRESH_TOKEN_AMV }}
           YT_REFRESH_TOKEN_LORE: ${{ secrets.YT_REFRESH_TOKEN_LORE }}
           SLOT_MODE_OVERRIDE: ${{ github.event.inputs.slot_mode || 'auto' }}
           RENDERER_OVERRIDE: ${{ github.event.inputs.renderer_override || 'auto' }}
+          SOURCE_MODE: ${{ github.event.inputs.source_mode || 'social_scout_first' }}
+          SCOUT_QUERY: ${{ github.event.inputs.scout_query || 'auto' }}
           TOPIC_OVERRIDE: ${{ github.event.inputs.topic_override || 'auto' }}
         run: node bot/generate-and-upload.mjs
 
