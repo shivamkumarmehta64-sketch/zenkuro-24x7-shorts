@@ -11,11 +11,15 @@ on:
       slot_mode:
         description: 'Override format (narrator_recap, silent_amv, or auto)'
         required: false
-        default: 'narrator_recap'
+        default: 'auto'
       renderer_override:
         description: 'Visual renderer (html_anime_film, multi_scene_motion, or auto)'
         required: false
         default: 'html_anime_film'
+      topic_override:
+        description: 'Optional anime or topic for Gemini Brain to route (default: auto)'
+        required: false
+        default: 'auto'
 
 permissions:
   contents: write
@@ -50,10 +54,21 @@ jobs:
           ffmpeg -version | head -n 1
           which google-chrome chromium chromium-browser || true
 
-      - name: Install Free Neural Voiceover Fallback (edge-tts)
+      - name: Install Free Neural Voiceover (edge-tts) & Optional Word-Timing Karaoke (faster-whisper)
         run: |
           python3 -m pip install --quiet --upgrade edge-tts
           edge-tts --version || true
+          python3 -m pip install --quiet faster-whisper || true
+
+      - name: Setup OpenClaw Autonomous Gemini Controller (Auto-Falls Back to Native Gemini)
+        if: ${{ 'true' == 'true' }}
+        continue-on-error: true
+        run: |
+          mkdir -p "$HOME/.openclaw/skills"
+          [ -f .openclaw/openclaw.json ] && cp .openclaw/openclaw.json "$HOME/.openclaw/openclaw.json" || true
+          [ -d .openclaw/skills ] && cp -r .openclaw/skills/* "$HOME/.openclaw/skills/" || true
+          npm install -g openclaw@latest >/dev/null 2>&1 || true
+          openclaw --version || echo "OpenClaw CLI unavailable on runner; bot will seamlessly use Native Gemini Brain."
 
       - name: Install Hybrid Hermes Agent CLI (Optional — Auto-Falls Back to Native Gemini)
         if: ${{ 'hybrid_hermes' == 'hybrid_hermes' }}
@@ -65,15 +80,19 @@ jobs:
           echo "$HOME/.local/bin" >> $GITHUB_PATH
           hermes --version || echo "Hermes CLI unavailable; bot will seamlessly use Native Gemini."
 
-      - name: Render 30fps HTML Anime Film, Run Pixel-Motion & Audio Audit, and Auto-Upload
+      - name: Run OpenClaw + Gemini Brain Router, Loop-Safe Film Render, Audit & Auto-Upload
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          OPENCLAW_GATEWAY_URL: ${{ secrets.OPENCLAW_GATEWAY_URL }}
+          YT_REFRESH_TOKEN_AMV: ${{ secrets.YT_REFRESH_TOKEN_AMV }}
+          YT_REFRESH_TOKEN_LORE: ${{ secrets.YT_REFRESH_TOKEN_LORE }}
           SLOT_MODE_OVERRIDE: ${{ github.event.inputs.slot_mode || 'auto' }}
           RENDERER_OVERRIDE: ${{ github.event.inputs.renderer_override || 'auto' }}
+          TOPIC_OVERRIDE: ${{ github.event.inputs.topic_override || 'auto' }}
         run: node bot/generate-and-upload.mjs
 
       - name: Save rendered Short & HTML Anime Film as GitHub Artifact (14 days)
@@ -87,11 +106,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Commit Upload Log & Self-Learning YouTube Memory
+      - name: Commit Upload Log, Gemini Brain Decisions & Self-Learning YouTube Memory
         run: |
           git config user.name "cutline-24x7-bot"
           git config user.email "bot@users.noreply.github.com"
           [ -f analytics/uploads.json ] && git add analytics/uploads.json || true
+          [ -f analytics/brain-decisions.json ] && git add analytics/brain-decisions.json || true
           [ -f analytics/memory.md ] && git add analytics/memory.md || true
-          git diff --staged --quiet || git commit -m "chore(analytics): log Short & update channel memory #${{ github.run_number }}"
+          [ -f analytics/genome.json ] && git add analytics/genome.json || true
+          git diff --staged --quiet || git commit -m "chore(analytics): log Gemini Brain Short & evolve genome #${{ github.run_number }}"
           git push
