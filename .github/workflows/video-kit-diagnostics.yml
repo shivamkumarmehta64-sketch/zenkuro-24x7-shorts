@@ -1,0 +1,37 @@
+name: Video Editing Kit 10s Diagnostics
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-video-editing-kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install FFmpeg, yt-dlp, edge-tts, Whisper & WhisperX
+        run: |
+          curl -fsSL "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz" -o /tmp/ffmpeg.tar.xz
+          tar -xJf /tmp/ffmpeg.tar.xz -C /tmp
+          sudo install -m 755 /tmp/ffmpeg-*/bin/ffmpeg /usr/local/bin/ffmpeg
+          sudo install -m 755 /tmp/ffmpeg-*/bin/ffprobe /usr/local/bin/ffprobe
+          python3 -m pip install --quiet yt-dlp edge-tts openai-whisper || true
+          python3 -m pip install --quiet git+https://github.com/m-bain/whisperX.git || true
+      - name: Clone 7 Skills & claude-code-video-toolkit + Run 10s Clip Test
+        run: node bot/test-video-kit.mjs
+      - name: Commit Kit Diagnostics Report
+        run: |
+          git config user.name "cutline-24x7-bot"
+          git config user.email "bot@users.noreply.github.com"
+          [ -f analytics/kit-diagnostics.json ] && git add analytics/kit-diagnostics.json || true
+          git diff --staged --quiet || git commit -m "chore(diagnostics): update 10s video kit test report"
+          git push
