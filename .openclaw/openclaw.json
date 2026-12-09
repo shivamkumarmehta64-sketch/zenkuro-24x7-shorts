@@ -1,0 +1,38 @@
+{
+  "models": {
+    "providers": {
+      "google": {
+        "api": "google-generative-ai",
+        "apiKeyEnv": "GEMINI_API_KEY"
+      }
+    }
+  },
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "google/gemini-4-hydrogen",
+        "fallbacks": [
+          "google/gemini-3.1-flash-lite"
+        ]
+      },
+      "workspace": ".openclaw"
+    },
+    "list": [
+      {
+        "id": "zenkuro-openclaw-showrunner",
+        "name": "@ZenkuroAnime Autonomous Shorts Showrunner",
+        "soulFile": ".openclaw/SOUL.md",
+        "skills": [
+          "zenkuro-shorts-controller"
+        ]
+      }
+    ]
+  },
+  "skills": {
+    "load": {
+      "extraDirs": [
+        ".openclaw/skills"
+      ]
+    }
+  }
+}
