@@ -1,0 +1,19 @@
+[
+  {
+    "decidedAt": "2026-12-09T09:56:28.812Z",
+    "animeTitle": "Solo Leveling Season 2 -Arise from the Shadow-",
+    "episodeNumber": 13,
+    "usedBrain": true,
+    "channelId": "ch-zenkuro-main",
+    "channelName": "Zenkuro Main — Shonen & Peak OP",
+    "channelHandle": "@ZenkuroAnime",
+    "refreshTokenSecretName": "YT_REFRESH_TOKEN",
+    "decisionAction": "hold_and_refine",
+    "slotMode": "narrator_recap",
+    "atmosphere": "peak_op_sakuga",
+    "voiceName": "Fenrir",
+    "language": "English",
+    "confidenceScore": 94,
+    "routingReason": "ch-zenkuro-main wins as the dedicated niche fit for Solo Leveling recaps, holding publication until its 24-hour cap resets rather than routing to an unconfigured AMV channel."
+  }
+]
