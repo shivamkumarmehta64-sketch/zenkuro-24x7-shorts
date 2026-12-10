@@ -1,0 +1,47 @@
+name: Cutline v14 CI — Tests, OAuth Diag & Dry-Run (Zero Secrets)
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feat/cutline-v14]
+  workflow_dispatch:
+
+concurrency:
+  group: cutline-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify-v14:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      - name: Syntax Check All Bot ES Modules
+        run: |
+          node --check bot/v14-core.mjs
+          node --check bot/check-oauth.mjs
+          node --check bot/migrate-analytics-state.mjs
+          node --check bot/generate-and-upload.mjs
+          node --check bot/publish-approved.mjs
+          node --check bot/v14.test.mjs
+          node --check bot/test-video-kit.mjs
+
+      - name: Run 14-Scenario Cutline v14 Test Suite (node --test)
+        run: node --test bot/v14.test.mjs
+
+      - name: Run Safe OAuth Readiness Diagnostic (Zero Secret Output)
+        run: node bot/check-oauth.mjs
+
+      - name: Run Stage A Dry-Run Verification (Zero Secrets / Zero Uploads)
+        run: node bot/generate-and-upload.mjs --dry-run
