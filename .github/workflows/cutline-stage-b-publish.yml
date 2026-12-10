@@ -1,0 +1,79 @@
+name: Cutline v14 Stage B — Publish Approved Artifact (@ZenkuroAnime)
+
+on:
+  workflow_dispatch:
+    inputs:
+      approval_confirmation:
+        description: 'Type APPROVE_PUBLISH to confirm you reviewed the Stage A video, thumbnail & Asset Rights Manifest'
+        required: true
+        default: ''
+      artifact_run_id:
+        description: 'GitHub Actions Run ID from Stage A containing cutline-stage-a-preview'
+        required: true
+        default: ''
+      target_visibility:
+        description: 'YouTube visibility (unlisted recommended first, or public)'
+        required: true
+        type: choice
+        options:
+          - unlisted
+          - public
+        default: 'unlisted'
+      target_channel_handle:
+        description: 'Target active channel handle from bot/config.json'
+        required: false
+        default: '@ZenkuroAnime'
+
+concurrency:
+  group: cutline-stage-b-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  stage-b-approved-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      - name: Download Reviewed Stage A Artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: cutline-stage-a-preview
+          run-id: ${{ github.event.inputs.artifact_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: output
+
+      - name: Verify Rights, Fail-Closed Channel ID, Mandatory Daily Cap & Publish to YouTube
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_REFRESH_TOKEN_AMV: ${{ secrets.YT_REFRESH_TOKEN_AMV }}
+          YT_REFRESH_TOKEN_LORE: ${{ secrets.YT_REFRESH_TOKEN_LORE }}
+          APPROVAL_CONFIRMATION: ${{ github.event.inputs.approval_confirmation }}
+          TARGET_VISIBILITY: ${{ github.event.inputs.target_visibility }}
+          TARGET_CHANNEL_HANDLE: ${{ github.event.inputs.target_channel_handle }}
+          ARTIFACT_DIR: output
+        run: node bot/publish-approved.mjs
+
+      - name: Commit Publication Audit Log Strictly
+        if: always()
+        run: |
+          git config user.name "cutline-shorts-bot"
+          git config user.email "bot@users.noreply.github.com"
+          if [ -f analytics/uploads.json ]; then git add analytics/uploads.json; fi
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(publish): record v14 Stage B publication audit #${{ github.run_number }}"
+            git pull --rebase --autostash origin HEAD
+            git push
+          fi
