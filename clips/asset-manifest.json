@@ -1,0 +1,6 @@
+{
+  "version": "v14",
+  "canonicalManifestPath": "assets/asset-manifest.json",
+  "instructions": "Register creator-owned or licensed MP4/MOV/WebM clips in assets/asset-manifest.json (or here) with verificationStatus: \"verified\". Unregistered clips are treated as unverified and blocked from Stage B publication.",
+  "clips": []
+}
