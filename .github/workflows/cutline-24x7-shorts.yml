@@ -1,11 +1,9 @@
-name: Cutline 24x7 Free Anime Shorts Bot (@ZenkuroAnime)
+name: Cutline Channel-Safe Anime Shorts Bot (@ZenkuroAnime)
 
 on:
   schedule:
-    # Slot 1 (10:00 UTC -> 10:00 UTC): narrator_recap
-    - cron: '0 10 * * *'
-    # Slot 2 (20:00 UTC -> 20:00 UTC): narrator_recap
-    - cron: '0 20 * * *'
+    # Safe 4x/week cadence (Mon, Wed, Fri, Sun at 10:00 UTC -> 10:00 UTC)
+    - cron: '0 10 * * 1,3,5,0'
   workflow_dispatch:
     inputs:
       slot_mode:
@@ -16,18 +14,18 @@ on:
         description: 'Visual renderer (auto, html_anime_film, multi_scene_motion)'
         required: false
         default: 'auto'
-      source_mode:
-        description: 'Stage 1 clip source mode (social_scout_first, html_anime_film, or auto)'
-        required: false
-        default: 'social_scout_first'
-      scout_query:
-        description: 'Optional Pinterest/Instagram/YouTube search query for Stage 1 Scout (default: auto)'
-        required: false
-        default: 'auto'
       topic_override:
-        description: 'Optional anime or topic for Gemini Brain to route (default: auto)'
+        description: 'Optional anime or topic override (default: auto)'
         required: false
         default: 'auto'
+      force_run:
+        description: 'Bypass hard 24h daily upload cap on manual run (true/false)'
+        required: false
+        default: 'false'
+
+concurrency:
+  group: cutline-shorts-bot-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -45,12 +43,12 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Setup Python 3.11 (for yt-dlp Scout, Free Neural edge-tts & Optional Faster-Whisper)
+      - name: Setup Python 3.11 (Free Neural edge-tts & Optional Faster-Whisper Karaoke)
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Install FFmpeg (Fast Static GPL Build) & Verify Headless Chrome
+      - name: Install FFmpeg (Static GPL Build) & Verify Headless Chrome
         run: |
           if ! command -v ffmpeg >/dev/null 2>&1; then
             curl -fsSL "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz" -o /tmp/ffmpeg.tar.xz
@@ -62,70 +60,51 @@ jobs:
           ffmpeg -version | head -n 1
           which google-chrome chromium chromium-browser || true
 
-      - name: Install Free Social Clip Scout (yt-dlp), Neural Voiceover (edge-tts) & Optional Karaoke (faster-whisper)
+      - name: Install Neural Voiceover (edge-tts) & Optional Word Timings (faster-whisper)
         run: |
-          python3 -m pip install --quiet --upgrade yt-dlp edge-tts
-          yt-dlp --version || true
+          python3 -m pip install --quiet edge-tts
           edge-tts --version || true
           python3 -m pip install --quiet faster-whisper || true
 
-      - name: Setup OpenClaw Autonomous Gemini Controller (Auto-Falls Back to Native Gemini)
-        if: ${{ 'true' == 'true' }}
-        continue-on-error: true
-        run: |
-          mkdir -p "$HOME/.openclaw/skills"
-          [ -f .openclaw/openclaw.json ] && cp .openclaw/openclaw.json "$HOME/.openclaw/openclaw.json" || true
-          [ -d .openclaw/skills ] && cp -r .openclaw/skills/* "$HOME/.openclaw/skills/" || true
-          npm install -g openclaw@latest >/dev/null 2>&1 || true
-          openclaw --version || echo "OpenClaw CLI unavailable on runner; bot will seamlessly use Native Gemini Brain."
-
-      - name: Install Hybrid Hermes Agent CLI (Optional — Auto-Falls Back to Native Gemini)
-        if: ${{ 'hybrid_hermes' == 'hybrid_hermes' }}
-        continue-on-error: true
-        run: |
-          python3 -m pip install --quiet pipx || true
-          pipx install hermes-agent || python3 -m pip install --quiet hermes-agent || true
-          export PATH="$HOME/.local/bin:$PATH"
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
-          hermes --version || echo "Hermes CLI unavailable; bot will seamlessly use Native Gemini."
-
-      - name: Run v10 6-Stage Zero-Touch Social Scout, 6-Layer Copyright Shield, Audit & Auto-Upload
+      - name: Run v13 Channel-Safe Native Gemini Shorts Pipeline
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-          IG_COOKIES_B64: ${{ secrets.IG_COOKIES_B64 }}
-          OPENCLAW_GATEWAY_URL: ${{ secrets.OPENCLAW_GATEWAY_URL }}
           YT_REFRESH_TOKEN_AMV: ${{ secrets.YT_REFRESH_TOKEN_AMV }}
           YT_REFRESH_TOKEN_LORE: ${{ secrets.YT_REFRESH_TOKEN_LORE }}
           SLOT_MODE_OVERRIDE: ${{ github.event.inputs.slot_mode || 'auto' }}
           RENDERER_OVERRIDE: ${{ github.event.inputs.renderer_override || 'auto' }}
-          SOURCE_MODE: ${{ github.event.inputs.source_mode || 'social_scout_first' }}
-          SCOUT_QUERY: ${{ github.event.inputs.scout_query || 'auto' }}
           TOPIC_OVERRIDE: ${{ github.event.inputs.topic_override || 'auto' }}
+          FORCE_RUN: ${{ github.event.inputs.force_run || 'false' }}
         run: node bot/generate-and-upload.mjs
 
-      - name: Save rendered Short & HTML Anime Film as GitHub Artifact (14 days)
+      - name: Save rendered Short, Thumbnail & HTML Film as GitHub Artifact (14 days)
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: cutline-short-${{ github.run_number }}
           path: |
             output/short-latest.mp4
+            output/thumbnail-latest.jpg
             output/film.html
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Commit Upload Log, Gemini Brain Decisions & Self-Learning YouTube Memory
+      - name: Sync & Commit Analytics Logs Safely (Rebase Before Push)
         run: |
-          git config user.name "cutline-24x7-bot"
+          git config user.name "cutline-shorts-bot"
           git config user.email "bot@users.noreply.github.com"
           [ -f analytics/uploads.json ] && git add analytics/uploads.json || true
           [ -f analytics/brain-decisions.json ] && git add analytics/brain-decisions.json || true
           [ -f analytics/memory.md ] && git add analytics/memory.md || true
           [ -f analytics/genome.json ] && git add analytics/genome.json || true
           [ -f analytics/director-dna.json ] && git add analytics/director-dna.json || true
-          git diff --staged --quiet || git commit -m "chore(analytics): log v11 Cinematic Director Short & evolve genome #${{ github.run_number }}"
-          git push
+          [ -f analytics/research-feedback.json ] && git add analytics/research-feedback.json || true
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(analytics): log v13 channel-safe Short #${{ github.run_number }}"
+            git pull --rebase --autostash origin HEAD || true
+            git push
+          fi
