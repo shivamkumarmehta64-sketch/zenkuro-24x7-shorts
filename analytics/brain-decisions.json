@@ -1,5 +1,22 @@
 [
   {
+    "decidedAt": "2026-12-10T09:20:15.002Z",
+    "animeTitle": "A Returner's Magic Should be Special Season 2",
+    "episodeNumber": 10,
+    "usedBrain": true,
+    "channelId": "ch-zenkuro-main",
+    "channelName": "Zenkuro Main — Shonen & Peak OP",
+    "channelHandle": "@ZenkuroAnime",
+    "refreshTokenSecretName": "YT_REFRESH_TOKEN",
+    "decisionAction": "upload_unlisted",
+    "slotMode": "narrator_recap",
+    "atmosphere": "peak_op_sakuga",
+    "voiceName": "Fenrir",
+    "language": "English",
+    "confidenceScore": 92,
+    "routingReason": "Zenkuro Main is the absolute best match for this high-stakes time-travel fantasy recap because its audience demands shonen progression and peak action sakuga narration."
+  },
+  {
     "decidedAt": "2026-12-10T08:43:19.178Z",
     "animeTitle": "The World's Strongest Witch",
     "episodeNumber": 10,

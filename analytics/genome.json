@@ -1,0 +1,22 @@
+{
+  "generation": 2,
+  "visualComplexityTier": 5,
+  "cutCadenceSec": 2.2,
+  "targetBpm": 124,
+  "winningHookPattern": "curiosity_gap",
+  "strategyMutatedFromLiveViews": false,
+  "signalFloorViews": 100,
+  "topPerformerTitle": "",
+  "trackedLoggedRuns": 9,
+  "humanShortsStudied": 0,
+  "botShortsExcluded": 7,
+  "avgViews": 0,
+  "avgViewsHistory": [
+    {
+      "gen": 2,
+      "avgViews": 0,
+      "at": "2026-12-10T09:20:12.922Z"
+    }
+  ],
+  "updatedAt": "2026-12-10T09:20:12.922Z"
+}
