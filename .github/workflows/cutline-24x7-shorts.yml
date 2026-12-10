@@ -59,7 +59,12 @@ jobs:
           fi
           ffmpeg -version | head -n 1
           ffprobe -version | head -n 1
-          which google-chrome chromium chromium-browser
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$CHROME_BIN" ]; then
+            echo "Headless Chrome/Chromium binary not found on runner" >&2
+            exit 1
+          fi
+          echo "Headless Chrome: $CHROME_BIN"
 
       - name: Install Pinned Neural Voiceover & Word Timing Packages
         if: ${{ github.event.inputs.dry_run != 'true' }}
@@ -105,6 +110,6 @@ jobs:
           done
           if ! git diff --staged --quiet; then
             git commit -m "chore(analytics): log v14 Stage A preview #${{ github.run_number }}"
-            git pull --rebase --autostash origin HEAD
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME:-main}"
             git push
           fi
