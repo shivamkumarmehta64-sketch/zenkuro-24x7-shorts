@@ -1,23 +1,37 @@
-# @ZenkuroAnime — Cutline Channel-Safe Anime Shorts Bot (v13)
+# @ZenkuroAnime — ZENKURO Cutline v14 (Production-Hardened Shorts Platform)
 
-Automated YouTube Shorts rendering and publishing workflow built for channel longevity, security, and original creator value.
+Channel-aware, rights-conscious, analytics-driven YouTube Shorts production pipeline built on Node.js 22, Google Gemini REST API, AniList metadata discovery, FFmpeg, Headless Chrome, Python 3.11 (pinned `edge-tts` & `faster-whisper`), YouTube Data API v3, and YouTube Analytics API v2.
 
-## Safety & Security Hardening (v13)
-- **No Copyright Evasion**: Third-party clip scraping (`yt-dlp`), `IG_COOKIES_B64`, horizontal mirroring, speed manipulation, and watermark cropping have been completely removed.
-- **Zero Unvetted Packages**: Uses the official Google Gemini REST API directly from Node 22. Unvetted packages (`openclaw`, `hermes-agent`) have been removed so your YouTube OAuth tokens are never exposed.
-- **Sustainable Cadence + Hard Daily Cap**: Scheduled 4x/week (Mon, Wed, Fri, Sun) with a hard 24h cap enforced directly in code.
-- **Safe Workflow Concurrency**: Uses a GitHub Actions `concurrency:` group and `git pull --rebase` before `git push`.
-- **Clean Titles & Honest Audit Gate**: Word-boundary title truncation with a single `#Shorts` tag and an honest 0–100 quality/originality check.
+## Schedule (Accurate 4×/Week Cadence)
+- **Stage A (Preview Generation)**: Runs **4× per week** — **Monday, Wednesday, Friday, and Sunday at 10:00 UTC** (10:00 UTC). *(Not a 24×7 upload loop.)*
+- **Stage B (Approved Publication)**: Runs **only on explicit manual human approval** via `Cutline v14 Stage B — Publish Approved Artifact`.
+
+## Key Upgrades in Cutline v14
+1. **Fail-Closed Multi-Channel OAuth & Safe Diagnostics**: Only `@ZenkuroAnime` starts active. Secondary channels (`@ZenkuroPhonkAMV`, `@ZenkuroLoreVault`) remain `active: false` until their own refresh token secret and `expectedChannelId` (`UC...`) are configured. Secondary-to-primary fallback to `YT_REFRESH_TOKEN` is permanently removed. Run `npm run check-oauth` to inspect missing credentials without printing any secret values.
+2. **Real YouTube Analytics API v2 + 3-Store Decontaminated Learning**: Queries `views`, `engagedViews`, `likes`, `comments`, `estimatedMinutesWatched`, `averageViewDuration`, `averageViewPercentage`, and `subscribersGained` via `yt-analytics.readonly`. Strictly separates **Creator Editing Memory** (`analytics/creator-editing-memory.json`), **Bot Performance Memory** (`analytics/bot-performance-memory.json`), and **Competitor Research Memory** (`analytics/competitor-research-memory.json`). Includes `npm run migrate-state` to back up existing state and strip any misclassified bot video IDs out of `analytics/director-dna.json`.
+3. **Canonical Asset Rights Manifest (`assets/asset-manifest.json`)**: Tracks all 12 required rights fields (`assetId`, `filename`, `originalUrl`, `sourceProvider`, `assetType`, `ownershipCategory`, `licenceName`, `licenceUrl`, `attributionRequired`, `attributionText`, `verificationDate`, `verificationStatus`), rejects AniList promotional artwork as licensed footage, validates audio licences, and preserves required attributions in generated YouTube descriptions. Technical quality is scored separately from legal rights verification.
+4. **Validated Creator Clip Vault (`clips/`)**: Priority chain: (1) Creator-owned original clips (MP4/MOV/WebM validated via `ffprobe` for resolution, portrait crop safety & SHA-256 deduplication) → (2) Verified licensed video assets → (3) Multi-template original 1080×1920 30fps kinetic motion graphics locked to `ARTIFACT_READY` / `artifact_only`.
+5. **10-State Two-Stage Human-Approved Publishing**: Uses explicit lifecycle states (`GENERATION_STARTED`, `RENDERED`, `QUALITY_BLOCKED`, `RIGHTS_BLOCKED`, `AUTH_BLOCKED`, `ARTIFACT_READY`, `AWAITING_APPROVAL`, `UPLOADED_UNLISTED`, `PUBLISHED`, `UPLOAD_FAILED`). Default mode is `artifact_only`, Gemini failure never falls back to public upload, mandatory daily caps cannot be bypassed with `FORCE_RUN`, and Stage B verifies post-upload status and exits non-zero on failure.
+6. **Pruned, SHA-Pinned GitHub Actions Security**: All actions pinned to 40-char commit SHAs, Python packages pinned, unused `yt-dlp` / cloned external repos removed from diagnostics, stale OpenClaw docs removed, and strict `git pull --rebase` (no `|| true`).
 
 ## Required GitHub Actions Secrets
-Add these under **Settings → Secrets and variables → Actions**:
-- `GEMINI_API_KEY` — Google Gemini API key
+Configure under **Settings → Secrets and variables → Actions**:
+- `GEMINI_API_KEY` — Google Gemini REST API key
 - `YT_CLIENT_ID` — Google OAuth Client ID
 - `YT_CLIENT_SECRET` — Google OAuth Client Secret
-- `YT_REFRESH_TOKEN` — YouTube OAuth Refresh Token (include `youtube.upload` + `youtube.readonly` scopes for live analytics sync)
-- `PEXELS_API_KEY` *(optional)* — Licensed vertical stock video fallback
+- `YT_REFRESH_TOKEN` — OAuth Refresh Token for `@ZenkuroAnime` with scopes:
+  - `https://www.googleapis.com/auth/youtube.upload`
+  - `https://www.googleapis.com/auth/youtube.readonly`
+  - `https://www.googleapis.com/auth/yt-analytics.readonly`
+- `YT_REFRESH_TOKEN_AMV` *(optional — only when activating `@ZenkuroPhonkAMV`)*
+- `YT_REFRESH_TOKEN_LORE` *(optional — only when activating `@ZenkuroLoreVault`)*
+- `PEXELS_API_KEY` *(optional — verified licensed vertical stock video fallback)*
+- `YOUTUBE_API_KEY` *(optional — YouTube Data API v3 competitor research)*
 
-## How to Make Your Channel Stand Out
-1. Drop your own edited vertical clips into `clips/` — the bot prioritizes your original footage first.
-2. Add licensed NCS / No Copyright Music MP3s into `music/` (credits map automatically via `music/credits.json`).
-3. Customize settings in `bot/config.json` and director style preferences in `analytics/director-dna.json`.
+## Local Verification Commands (Zero Production Secrets Required)
+```bash
+npm test              # Runs all 14 Cutline v14 unit tests (node --test)
+npm run check-oauth   # Safe credential & expectedChannelId diagnostic (never prints secrets)
+npm run migrate-state # Backs up analytics/ and strips any bot IDs from director-dna.json
+npm run dry-run       # Stage A validation dry-run (zero external APIs, zero uploads)
+```
