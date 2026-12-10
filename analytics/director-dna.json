@@ -1,59 +1,134 @@
 {
   "enabled": true,
-  "analyzedAt": 0,
+  "analyzedAt": 1796873559750,
   "channelHandle": "@ZenkuroAnime",
-  "humanShortsStudiedCount": 0,
+  "humanShortsStudiedCount": 8,
   "botShortsExcludedCount": 0,
-  "humanStyleSummary": "Cinematic human-first anime editing: clean upper-third subject framing with zero clutter over character eyes, calm tension build-up before a real bass drop, intentional 60/30/10 emotional color psychology, and cuts locked to actual No Copyright Music beat onsets.",
-  "whyPreviousOutputsFeltRobotic": "Previous bot outputs cycled random rainbow overlays over faces, shook continuously without breathing room, and cut on fixed timers instead of real music beat onsets and bass drops.",
+  "humanStyleSummary": "The creator utilizes a high-octane, rhythm-focused editing style that prioritizes emotional impact and character-driven highlights. The pacing relies on tight beat-syncing with heavy atmospheric phonk, keeping visual information centered to ensure rapid-fire cuts remain legible and punchy.",
+  "whyPreviousOutputsFeltRobotic": "Automated outputs fail because they lack 'intentional silence'—the brief pauses before a massive impact—and they tend to overlay graphical clutter that masks the core character emotion, which is the anchor for human interest.",
   "colorPsychology": {
-    "profileId": "awakening_gold",
-    "label": "Resolve & Awakening (Midnight Indigo / Solar Gold)",
-    "emotionTrigger": "Heroic transformation, awe, breakthrough — warm gold skin/highlight separation against deep night shadows",
-    "primaryShadowHex": "#080E1E",
-    "midtoneTintHex": "#142038",
-    "accentHighlightHex": "#F59E0B",
-    "contrast": 1.1,
-    "saturation": 1.1,
-    "vignetteStrength": 0.5,
-    "filmGrainPct": 3,
-    "ffmpegColorBalance": "rs=-0.02:gs=-0.01:bs=0.04:rm=0.02:gm=0.01:bm=-0.01:rh=0.05:gh=0.03:bh=-0.03"
+    "profileId": "tension_crimson",
+    "label": "Tension & Adrenaline (Obsidian / Crimson)",
+    "emotionTrigger": "High stakes, rivalry, rage, betrayal — triggers immediate visual urgency without neon fatigue",
+    "primaryShadowHex": "#0A0D14",
+    "midtoneTintHex": "#181E2B",
+    "accentHighlightHex": "#EF4444",
+    "contrast": 1.12,
+    "saturation": 1.08,
+    "vignetteStrength": 0.56,
+    "filmGrainPct": 4,
+    "ffmpegColorBalance": "rs=0.03:gs=-0.02:bs=-0.03:rm=0.04:gm=-0.01:bm=-0.02:rh=0.05:gh=-0.01:bh=-0.02"
   },
   "visualHierarchy": {
-    "focalEyeLinePct": 35,
+    "focalEyeLinePct": 38,
     "subjectCleanZone": true,
-    "cameraMotionStyle": "cinematic_velocity_ease",
-    "transitionStyle": "j_cut_flash_fade",
+    "cameraMotionStyle": "beat_whip_controlled",
+    "transitionStyle": "clean_hard_cut_on_beat",
     "captionPositionY": 74,
-    "typographyStyle": "editorial_minimal"
+    "typographyStyle": "cinema_bold_gold"
   },
   "audioMixProfile": {
-    "preferredBpm": 124,
-    "beatSyncStrictness": "strict_onset_lock",
+    "preferredBpm": 128,
+    "beatSyncStrictness": "phrase_and_drop_lock",
     "preDropBreathMs": 180,
-    "dropTimestampRatio": 0.34,
+    "dropTimestampRatio": 0.38,
     "musicUnderVoiceGain": 0.22,
     "sfxWhooshOnCut": true,
-    "ncsTrackPreference": "Dark atmospheric phonk / orchestral tension-to-drop NCS"
+    "ncsTrackPreference": "Dark aggressive phonk with heavy sub-bass and crisp orchestral brass stabs"
   },
   "humanEditingRules": [
-    "Keep the character face and eyes 100% unobstructed in the upper-third Rule-of-Thirds zone — never draw speedlines or HUD rings over faces.",
-    "Use 60/30/10 Human Color Psychology: deep shadow anchor, cohesive atmospheric midtone, and only 10% emotional accent highlight.",
-    "Hold a calm 2-3s emotional build-up with gentle push-in before the bass drop so the drop feels earned by human viewers.",
-    "Sync every visual cut, velocity ramp, and subtle air-whoosh SFX to the actual detected beat onsets and bass drop of the No Copyright Music track.",
-    "Mix voiceover warmly at -14 LUFS with smooth organic music breathing (slow release sidechain ducking) so music swells naturally between sentences."
+    "Prioritize the character's eye-line as the primary focal point; never let text or motion graphics obscure the character's face during key emotional shifts.",
+    "Utilize 'beat-anchored cuts' where the transition point aligns strictly with the kick-drum transient of the NCS track to ensure visceral physical engagement.",
+    "Implement 'negative-space buffering'—allow 1-2 seconds of relative visual calm before a major power-up or action climax to create anticipation.",
+    "Apply selective saturation masks on action-heavy frames to amplify the intensity of a character's aura without degrading image fidelity.",
+    "Maintain a 3-frame buffer for all whip-pan transitions to mimic physical camera movement and prevent digital stuttering.",
+    "Typography must be anchored at the 74% vertical mark to ensure legibility across all mobile aspect ratios without interfering with the subject's presence.",
+    "Use distinct, punchy SFX (impact thuds, sword clangs, air-whooshes) layered 3db above the music track to provide 'tactile' feedback for the audience."
   ],
-  "studiedHumanShorts": [],
-  "peerBenchmarks": [
+  "studiedHumanShorts": [
     {
-      "creatorOrVideo": "Top Human Anime AMV & Sakuga Shorts Editors",
-      "techniqueLearned": "Pre-drop silence breath (150-220ms) + air riser into exact beat-locked cut with velocity ease-out",
-      "howToApply": "Automatically detect the biggest bass drop in the NCS track, insert a subtle whoosh riser leading into it, and land the climax cut on that exact millisecond."
+      "videoId": "cgcIZDSjX6c",
+      "title": "Lily Breaks Her Limit! #TheLaidOffCheatGrantingMageEnjoysaSecondLeaseonLife #Lily #TheLaidOff",
+      "views": 17,
+      "likes": 0,
+      "durationSec": 45,
+      "thumbnailUrl": "https://i.ytimg.com/vi/cgcIZDSjX6c/mqdefault.jpg",
+      "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
     },
     {
-      "creatorOrVideo": "Cinematic Film Colorists (Teal/Amber & Obsidian/Crimson Split-Toning)",
-      "techniqueLearned": "Restrained 2-tone color psychology instead of oversaturated rainbow strobing",
-      "howToApply": "Apply cohesive filmic shadow/highlight color balance and subtle edge vignette so human eyes lock immediately onto the character."
+      "videoId": "B4I6Zrly-rI",
+      "title": "Monkey D. Luffy Shakes the Grand Line! | One Piece Ep 1180 #Shorts",
+      "views": 15,
+      "likes": 0,
+      "durationSec": 35,
+      "thumbnailUrl": "https://i.ytimg.com/vi/B4I6Zrly-rI/mqdefault.jpg",
+      "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
+    },
+    {
+      "videoId": "oYveMsOnG4E",
+      "title": "Asta's Desperate Raid on the Spade Kingdom! ⚔️ #Shorts",
+      "views": 10,
+      "likes": 0,
+      "durationSec": 35,
+      "thumbnailUrl": "https://i.ytimg.com/vi/oYveMsOnG4E/mqdefault.jpg",
+      "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
+    },
+    {
+      "videoId": "6yh421CqPQk",
+      "title": "Black Clover Goes HARD 🔥 | #asta & #yuno  Edit ⚡#blackcloverseason2  #shorts​ #animeshorts #reels",
+      "views": 9,
+      "likes": 0,
+      "durationSec": 35,
+      "thumbnailUrl": "https://i.ytimg.com/vi/6yh421CqPQk/mqdefault.jpg",
+      "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
+    },
+    {
+      "videoId": "IlVLDvbROIc",
+      "title": "THE MOST INSANE BLACK CLOVER MOMENT🔥🥶 #BlackClover #AnimeEdit #Shorts#newepisode #blackcloverseason2",
+      "views": 8,
+      "likes": 1,
+      "durationSec": 35,
+      "thumbnailUrl": "https://i.ytimg.com/vi/IlVLDvbROIc/mqdefault.jpg",
+      "whatWorkedForHumans": "The direct, high-contrast framing of the Black Clover moment immediately communicates intensity without needing context, driving instant re-watchability."
+    },
+    {
+      "videoId": "Ol7L2RpVIyU",
+      "title": "They Called Him a Loser… Until Toji Appeared#Shorts #zeninclan #jujutsukaisen #jjk  #TojiFushiguro",
+      "views": 7,
+      "likes": 1,
+      "durationSec": 35,
+      "thumbnailUrl": "https://i.ytimg.com/vi/Ol7L2RpVIyU/mqdefault.jpg",
+      "whatWorkedForHumans": "The use of the 'underdog turning point' narrative hook works perfectly as a 35s short, pulling viewers in by subverting their expectations of the character Toji."
+    },
+    {
+      "videoId": "A6se9a5vPM0",
+      "title": "THE ARRIVAL OF THE KING OF DEVILS. 👑💀 #anime  #blackclover #blackcloveredit #asta #lucifero#shorts",
+      "views": 6,
+      "likes": 1,
+      "durationSec": 35,
+      "thumbnailUrl": "https://i.ytimg.com/vi/A6se9a5vPM0/mqdefault.jpg",
+      "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
+    },
+    {
+      "videoId": "ky7ctrI729A",
+      "title": "Jujutsu Kaisen — Mahoraga \"Endure & Evolve\" Phonk Edit#Mahoraga #JJK #JJKedit #AnimeEdit #shorts#amv",
+      "views": 6,
+      "likes": 1,
+      "durationSec": 35,
+      "thumbnailUrl": "https://i.ytimg.com/vi/ky7ctrI729A/mqdefault.jpg",
+      "whatWorkedForHumans": "The thematic connection between Mahoraga's 'Endure & Evolve' concept and the track's driving rhythm creates a coherent narrative loop that feels authored, not random."
+    }
+  ],
+  "peerBenchmarks": [
+    {
+      "creatorOrVideo": "Alty Anime / Velocity Edit Specialists",
+      "techniqueLearned": "Velocity ramping on action impacts",
+      "howToApply": "Engine will apply 1.5x speed interpolation at the exact moment of character contact, dropping to 0.8x for the impact frame."
+    },
+    {
+      "creatorOrVideo": "Top tier AMV community",
+      "techniqueLearned": "Color grading consistent with the 'mood' of the specific arc",
+      "howToApply": "Engine will apply a 'Crimson' LUT when the character enters a high-stakes/battle phase to push the emotional temperature of the edit."
     }
   ],
   "peerReferenceUrls": []
