@@ -1,5 +1,22 @@
 [
   {
+    "decidedAt": "2026-12-10T00:32:19.541Z",
+    "animeTitle": "Reincarnated as a Sword Season 2",
+    "episodeNumber": 11,
+    "usedBrain": true,
+    "channelId": "ch-zenkuro-amv",
+    "channelName": "Zenkuro AMV — Phonk & Sakuga Edits",
+    "channelHandle": "@ZenkuroPhonkAMV",
+    "refreshTokenSecretName": "YT_REFRESH_TOKEN_AMV",
+    "decisionAction": "upload_public",
+    "slotMode": "silent_amv",
+    "atmosphere": "crimson_embers",
+    "voiceName": "Charon",
+    "language": "English",
+    "confidenceScore": 88,
+    "routingReason": "Routed to Zenkuro AMV via load balancing because Zenkuro Main has reached its daily cap of 2 uploads, making this high-action fantasy battle ideal for a phonk sakuga edit."
+  },
+  {
     "decidedAt": "2026-12-09T10:28:15.535Z",
     "animeTitle": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life",
     "episodeNumber": 10,
