@@ -70,7 +70,7 @@
         "dailyUploadCap": 2,
         "refreshTokenSecretName": "YT_REFRESH_TOKEN_AMV",
         "expectedChannelId": "",
-        "active": true
+        "active": false
       },
       {
         "id": "ch-zenkuro-lore",

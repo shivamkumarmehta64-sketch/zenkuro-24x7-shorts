@@ -74,6 +74,6 @@ jobs:
           if [ -f analytics/uploads.json ]; then git add analytics/uploads.json; fi
           if ! git diff --staged --quiet; then
             git commit -m "chore(publish): record v14 Stage B publication audit #${{ github.run_number }}"
-            git pull --rebase --autostash origin HEAD
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME:-main}"
             git push
           fi

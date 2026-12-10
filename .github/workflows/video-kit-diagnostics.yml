@@ -35,7 +35,12 @@ jobs:
           fi
           ffmpeg -version | head -n 1
           ffprobe -version | head -n 1
-          which google-chrome chromium chromium-browser
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$CHROME_BIN" ]; then
+            echo "Headless Chrome/Chromium binary not found on runner" >&2
+            exit 1
+          fi
+          echo "Headless Chrome: $CHROME_BIN"
           python3 -m pip install --quiet "edge-tts==7.0.2" "faster-whisper==1.1.0"
 
       - name: Run 10-Second Production Render & Toolchain Diagnostic
@@ -48,6 +53,6 @@ jobs:
           if [ -f analytics/kit-diagnostics.json ]; then git add analytics/kit-diagnostics.json; fi
           if ! git diff --staged --quiet; then
             git commit -m "chore(diagnostics): update v14 production toolchain report"
-            git pull --rebase --autostash origin HEAD
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME:-main}"
             git push
           fi

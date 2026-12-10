@@ -29,14 +29,24 @@ import {
   classifyStageAOutcome,
 } from './v14-core.mjs';
 
-test('1. JSON config validity: bot/config.json parses and activates only @ZenkuroAnime', () => {
+test('1. JSON config validity: bot/config.json parses and enforces fail-closed active channels', () => {
   const cfgPath = path.resolve('bot', 'config.json');
   const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
   const result = validateBotConfig(cfg);
   assert.equal(result.valid, true, `Config errors: ${result.errors.join(', ')}`);
   const activeChannels = cfg.geminiBrain.channelFleet.filter((c) => c.active);
-  assert.equal(activeChannels.length, 1);
+  assert.ok(activeChannels.length >= 1, 'At least primary channel must be active');
   assert.equal(activeChannels[0].handle, '@ZenkuroAnime');
+  assert.equal(activeChannels[0].refreshTokenSecretName, 'YT_REFRESH_TOKEN');
+  for (const ch of activeChannels) {
+    if (ch.refreshTokenSecretName !== 'YT_REFRESH_TOKEN') {
+      assert.match(
+        String(ch.expectedChannelId || ''),
+        /^UC[a-zA-Z0-9_-]{18,30}$/,
+        `Secondary channel ${ch.handle} cannot be active without a valid expectedChannelId`
+      );
+    }
+  }
 });
 
 test('2. OAuth token validation & check-oauth diagnostic never exposes secret values', async () => {
