@@ -1,276 +1,40 @@
 /**
- * Cutline 24/7 Free Cloud Anime Shorts Bot (v11 — Cinematic Director Engine + Real Audio Beat-Sync + Human Color Psychology)
+ * Cutline Channel-Safe Anime Shorts Bot (v13 — Hardened Native Gemini + Creator Vault + Cinematic Director)
  *
- * v11 CINEMATIC DIRECTOR UPGRADES:
- * 1. Real Audio Beat-Onset & Bass-Drop Detector (FFmpeg float32 PCM energy flux) locking visual cuts & SFX to the real music track.
- * 2. Human Color Psychology (60/30/10 cohesive split-tone grading) & clean Visual Hierarchy (unobstructed upper-third character eyes, zero clutter).
- * 3. Human-Only Channel Style Study: excludes bot-uploaded video IDs when studying the creator's own YouTube Shorts.
- * 4. 3-Bus Organic Human Audio Mix: warm -14 LUFS narrator + breathing slow-release sidechain music + subtle air-whoosh transition SFX.
- * 5. Full v10 3-Platform Social Scout + 6-Layer Copyright Shield intact (<= 3.2s beat-locked micro-cuts, 100% original audio replacement).
+ * v13 SECURITY, POLICY & RELIABILITY HARDENING:
+ * 1. Zero Copyright Evasion: No third-party clip scraping (yt-dlp removed), no IG_COOKIES_B64, no mirroring/speed evasion/watermark stripping.
+ *    Prioritizes creator's own clips in clips/ vault, licensed Pexels footage, or original motion-graphics commentary.
+ * 2. Zero Unvetted Packages: Native Google Gemini REST API only (openclaw & hermes-agent removed so OAuth tokens are never exposed).
+ * 3. Hard Code-Enforced Daily Cap: Enforced directly in JS before rendering/uploading (cannot be bypassed by LLM).
+ * 4. Clean Word-Boundary Titles: Single #Shorts tag only (no mid-hashtag truncation, no spammy hashtag stuffing).
+ * 5. Honest Quality & Originality Audit Gate: Objective FFmpeg & originality scoring (0-100, never forced to 78-98 or defaulted to 90).
+ * 6. Separated Config & State: Reads static config from bot/config.json and mutable style DNA from analytics/director-dna.json.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const BOT_CONFIG = {
-  "channelHandle": "@ZenkuroAnime",
-  "slot1Mode": "narrator_recap",
-  "slot2Mode": "narrator_recap",
-  "slot1UtcHour": 10,
-  "watchlist": [
-    "Black Clover",
-    "Solo Leveling",
-    "One Piece",
-    "Jujutsu Kaisen",
-    "Bleach"
-  ],
-  "autoPickTrending": true,
-  "visualSourceMode": "anilist_plus_stock",
-  "visualRenderer": "html_anime_film",
-  "agentEngine": "hybrid_hermes",
-  "enableSelfLearningMemory": true,
-  "enablePreUploadAudit": true,
-  "requireMotionVideo": true,
-  "requireVoiceover": true,
-  "minAudioLoudnessDb": -22,
-  "musicChannelSource": "both",
-  "musicMood": "phonk_aura",
-  "autoDuckMusic": true,
-  "autoIncludeNcsCredit": true,
-  "visualGrade": "obsidian_amber",
-  "watermarkPosition": "top_right",
-  "minSafetyScore": 75,
-  "defaultVoice": "Fenrir",
-  "language": "English",
-  "youtubePrivacy": "public",
-  "geminiBrain": {
-    "enabled": true,
-    "goal": "maximize_views",
-    "autoDecidePrivacy": true,
-    "allowCrossChannelBalance": true,
-    "channelFleet": [
-      {
-        "id": "ch-zenkuro-main",
-        "name": "Zenkuro Main — Shonen & Peak OP",
-        "handle": "@ZenkuroAnime",
-        "niche": "Black Clover, Solo Leveling, Jujutsu Kaisen, One Piece, Bleach — Peak OP Sakuga & high-stakes power-up recaps",
-        "audienceTone": "Intense, dramatic, fast-paced shonen hype with 0.4s curiosity shock hooks",
-        "preferredFormat": "narrator_recap",
-        "preferredAtmosphere": "peak_op_sakuga",
-        "preferredVoice": "Fenrir",
-        "language": "English",
-        "dailyUploadCap": 2,
-        "refreshTokenSecretName": "YT_REFRESH_TOKEN",
-        "active": true
-      },
-      {
-        "id": "ch-zenkuro-amv",
-        "name": "Zenkuro AMV — Phonk & Sakuga Edits",
-        "handle": "@ZenkuroPhonkAMV",
-        "niche": "Silent anime aura edits, villain cold moments, crimson/emerald split-screen sakuga & 136 BPM phonk drops",
-        "audienceTone": "Zero-dialogue visual impact, high-contrast velocity edits & bass-drop transitions",
-        "preferredFormat": "silent_amv",
-        "preferredAtmosphere": "crimson_embers",
-        "preferredVoice": "Charon",
-        "language": "English",
-        "dailyUploadCap": 2,
-        "refreshTokenSecretName": "YT_REFRESH_TOKEN_AMV",
-        "active": true
-      },
-      {
-        "id": "ch-zenkuro-lore",
-        "name": "Zenkuro Lore — Deep Villain & Theory Breakdowns",
-        "handle": "@ZenkuroLoreVault",
-        "niche": "Hidden manga details, character psychology, power-scaling debates & plot twist explanations",
-        "audienceTone": "Crisp analytical storytelling with tight suspense and loopable endings",
-        "preferredFormat": "narrator_recap",
-        "preferredAtmosphere": "domain_lightning",
-        "preferredVoice": "Kore",
-        "language": "English",
-        "dailyUploadCap": 2,
-        "refreshTokenSecretName": "YT_REFRESH_TOKEN_LORE",
-        "active": false
-      }
-    ],
-    "openClaw": {
-      "enabled": true,
-      "gatewayMode": "github_actions_cli",
-      "agentName": "zenkuro-openclaw-showrunner",
-      "primaryModel": "google/gemini-4-hydrogen",
-      "fallbackModel": "google/gemini-3.1-flash-lite",
-      "autoEnforceTitleTags": true,
-      "autoFitVoiceDuration": true,
-      "maxTargetDurationSec": 20,
-      "gatewayWebhookUrl": ""
-    },
-    "socialScout": {
-      "enabled": true,
-      "autoPredictWinner": true,
-      "preferredPlatforms": "pinterest_and_ig",
-      "scoutQueries": [
-        "Black Clover Asta Devil Union sakuga edit",
-        "Solo Leveling Sung Jinwoo aura fight edit",
-        "Jujutsu Kaisen Gojo Sukuna sakuga edit",
-        "Demon Slayer infinity castle animation edit"
-      ],
-      "savedClipUrls": [],
-      "autoPostDebateComment": true,
-      "fallbackToHtmlCinema": true,
-      "copyrightShield": {
-        "stripOriginalAudio": true,
-        "maxUncutShotSec": 3,
-        "speedFactor": 1.06,
-        "mirrorHorizontal": true,
-        "watermarkCropZoomPct": 110,
-        "celSharpenAndHueShift": true,
-        "musicLicenseSource": "ncs_credited",
-        "fairUseAttributionText": "Transformative anime commentary, analysis, and custom editing created under Fair Use (17 U.S.C. § 107). Original studio audio removed; 100% original narration & copyright-free music.",
-        "minPublicSafetyScore": 85
-      }
-    },
-    "directorDna": {
-      "enabled": true,
-      "analyzedAt": 1796873559750,
-      "channelHandle": "@ZenkuroAnime",
-      "humanShortsStudiedCount": 8,
-      "botShortsExcludedCount": 0,
-      "humanStyleSummary": "The creator utilizes a high-octane, rhythm-focused editing style that prioritizes emotional impact and character-driven highlights. The pacing relies on tight beat-syncing with heavy atmospheric phonk, keeping visual information centered to ensure rapid-fire cuts remain legible and punchy.",
-      "whyPreviousOutputsFeltRobotic": "Automated outputs fail because they lack 'intentional silence'—the brief pauses before a massive impact—and they tend to overlay graphical clutter that masks the core character emotion, which is the anchor for human interest.",
-      "colorPsychology": {
-        "profileId": "tension_crimson",
-        "label": "Tension & Adrenaline (Obsidian / Crimson)",
-        "emotionTrigger": "High stakes, rivalry, rage, betrayal — triggers immediate visual urgency without neon fatigue",
-        "primaryShadowHex": "#0A0D14",
-        "midtoneTintHex": "#181E2B",
-        "accentHighlightHex": "#EF4444",
-        "contrast": 1.12,
-        "saturation": 1.08,
-        "vignetteStrength": 0.56,
-        "filmGrainPct": 4,
-        "ffmpegColorBalance": "rs=0.03:gs=-0.02:bs=-0.03:rm=0.04:gm=-0.01:bm=-0.02:rh=0.05:gh=-0.01:bh=-0.02"
-      },
-      "visualHierarchy": {
-        "focalEyeLinePct": 38,
-        "subjectCleanZone": true,
-        "cameraMotionStyle": "beat_whip_controlled",
-        "transitionStyle": "clean_hard_cut_on_beat",
-        "captionPositionY": 74,
-        "typographyStyle": "cinema_bold_gold"
-      },
-      "audioMixProfile": {
-        "preferredBpm": 128,
-        "beatSyncStrictness": "phrase_and_drop_lock",
-        "preDropBreathMs": 180,
-        "dropTimestampRatio": 0.38,
-        "musicUnderVoiceGain": 0.22,
-        "sfxWhooshOnCut": true,
-        "ncsTrackPreference": "Dark aggressive phonk with heavy sub-bass and crisp orchestral brass stabs"
-      },
-      "humanEditingRules": [
-        "Prioritize the character's eye-line as the primary focal point; never let text or motion graphics obscure the character's face during key emotional shifts.",
-        "Utilize 'beat-anchored cuts' where the transition point aligns strictly with the kick-drum transient of the NCS track to ensure visceral physical engagement.",
-        "Implement 'negative-space buffering'—allow 1-2 seconds of relative visual calm before a major power-up or action climax to create anticipation.",
-        "Apply selective saturation masks on action-heavy frames to amplify the intensity of a character's aura without degrading image fidelity.",
-        "Maintain a 3-frame buffer for all whip-pan transitions to mimic physical camera movement and prevent digital stuttering.",
-        "Typography must be anchored at the 74% vertical mark to ensure legibility across all mobile aspect ratios without interfering with the subject's presence.",
-        "Use distinct, punchy SFX (impact thuds, sword clangs, air-whooshes) layered 3db above the music track to provide 'tactile' feedback for the audience."
-      ],
-      "studiedHumanShorts": [
-        {
-          "videoId": "cgcIZDSjX6c",
-          "title": "Lily Breaks Her Limit! #TheLaidOffCheatGrantingMageEnjoysaSecondLeaseonLife #Lily #TheLaidOff",
-          "views": 17,
-          "likes": 0,
-          "durationSec": 45,
-          "thumbnailUrl": "https://i.ytimg.com/vi/cgcIZDSjX6c/mqdefault.jpg",
-          "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
-        },
-        {
-          "videoId": "B4I6Zrly-rI",
-          "title": "Monkey D. Luffy Shakes the Grand Line! | One Piece Ep 1180 #Shorts",
-          "views": 15,
-          "likes": 0,
-          "durationSec": 35,
-          "thumbnailUrl": "https://i.ytimg.com/vi/B4I6Zrly-rI/mqdefault.jpg",
-          "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
-        },
-        {
-          "videoId": "oYveMsOnG4E",
-          "title": "Asta's Desperate Raid on the Spade Kingdom! ⚔️ #Shorts",
-          "views": 10,
-          "likes": 0,
-          "durationSec": 35,
-          "thumbnailUrl": "https://i.ytimg.com/vi/oYveMsOnG4E/mqdefault.jpg",
-          "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
-        },
-        {
-          "videoId": "6yh421CqPQk",
-          "title": "Black Clover Goes HARD 🔥 | #asta & #yuno  Edit ⚡#blackcloverseason2  #shorts​ #animeshorts #reels",
-          "views": 9,
-          "likes": 0,
-          "durationSec": 35,
-          "thumbnailUrl": "https://i.ytimg.com/vi/6yh421CqPQk/mqdefault.jpg",
-          "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
-        },
-        {
-          "videoId": "IlVLDvbROIc",
-          "title": "THE MOST INSANE BLACK CLOVER MOMENT🔥🥶 #BlackClover #AnimeEdit #Shorts#newepisode #blackcloverseason2",
-          "views": 8,
-          "likes": 1,
-          "durationSec": 35,
-          "thumbnailUrl": "https://i.ytimg.com/vi/IlVLDvbROIc/mqdefault.jpg",
-          "whatWorkedForHumans": "The direct, high-contrast framing of the Black Clover moment immediately communicates intensity without needing context, driving instant re-watchability."
-        },
-        {
-          "videoId": "Ol7L2RpVIyU",
-          "title": "They Called Him a Loser… Until Toji Appeared#Shorts #zeninclan #jujutsukaisen #jjk  #TojiFushiguro",
-          "views": 7,
-          "likes": 1,
-          "durationSec": 35,
-          "thumbnailUrl": "https://i.ytimg.com/vi/Ol7L2RpVIyU/mqdefault.jpg",
-          "whatWorkedForHumans": "The use of the 'underdog turning point' narrative hook works perfectly as a 35s short, pulling viewers in by subverting their expectations of the character Toji."
-        },
-        {
-          "videoId": "A6se9a5vPM0",
-          "title": "THE ARRIVAL OF THE KING OF DEVILS. 👑💀 #anime  #blackclover #blackcloveredit #asta #lucifero#shorts",
-          "views": 6,
-          "likes": 1,
-          "durationSec": 35,
-          "thumbnailUrl": "https://i.ytimg.com/vi/A6se9a5vPM0/mqdefault.jpg",
-          "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
-        },
-        {
-          "videoId": "ky7ctrI729A",
-          "title": "Jujutsu Kaisen — Mahoraga \"Endure & Evolve\" Phonk Edit#Mahoraga #JJK #JJKedit #AnimeEdit #shorts#amv",
-          "views": 6,
-          "likes": 1,
-          "durationSec": 35,
-          "thumbnailUrl": "https://i.ytimg.com/vi/ky7ctrI729A/mqdefault.jpg",
-          "whatWorkedForHumans": "The thematic connection between Mahoraga's 'Endure & Evolve' concept and the track's driving rhythm creates a coherent narrative loop that feels authored, not random."
-        }
-      ],
-      "peerBenchmarks": [
-        {
-          "creatorOrVideo": "Alty Anime / Velocity Edit Specialists",
-          "techniqueLearned": "Velocity ramping on action impacts",
-          "howToApply": "Engine will apply 1.5x speed interpolation at the exact moment of character contact, dropping to 0.8x for the impact frame."
-        },
-        {
-          "creatorOrVideo": "Top tier AMV community",
-          "techniqueLearned": "Color grading consistent with the 'mood' of the specific arc",
-          "howToApply": "Engine will apply a 'Crimson' LUT when the character enters a high-stakes/battle phase to push the emotional temperature of the edit."
-        }
-      ],
-      "peerReferenceUrls": []
+const CONFIG_FILE = path.resolve('bot', 'config.json');
+const DIRECTOR_DNA_FILE = path.resolve('analytics', 'director-dna.json');
+const BOT_CONFIG = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+
+function loadDirectorDna() {
+  try {
+    if (fs.existsSync(DIRECTOR_DNA_FILE)) {
+      return JSON.parse(fs.readFileSync(DIRECTOR_DNA_FILE, 'utf8'));
     }
+  } catch (err) {
+    console.warn('Could not load analytics/director-dna.json (using defaults):', err?.message || err);
   }
-};
+  return {};
+}
 
 const WORK_DIR = path.resolve('output');
 const ANALYTICS_FILE = path.resolve('analytics', 'uploads.json');
 const BRAIN_DECISIONS_FILE = path.resolve('analytics', 'brain-decisions.json');
 const MEMORY_FILE = path.resolve('analytics', 'memory.md');
 const GENOME_FILE = path.resolve('analytics', 'genome.json');
+const RESEARCH_FEEDBACK_FILE = path.resolve('analytics', 'research-feedback.json');
 const MUSIC_DIR = path.resolve('music');
 const CLIPS_DIR = path.resolve('clips');
 
@@ -373,148 +137,169 @@ async function getYouTubeAccessToken(secretName = 'YT_REFRESH_TOKEN') {
 
 async function syncYouTubeMemory(uploadLog) {
   if (!BOT_CONFIG.enableSelfLearningMemory) return loadMemoryMarkdown();
+  const directorDna = loadDirectorDna();
+  const directorRules = Array.isArray(directorDna.humanEditingRules) ? directorDna.humanEditingRules : [];
+  const botIdSet = new Set(
+    uploadLog
+      .map((u) => u.youtubeVideoId)
+      .filter((id) => typeof id === 'string' && /^[a-zA-Z0-9_-]{6,20}$/.test(id))
+  );
+  let scopeWarning = '';
+  let humanRows = [];
+  let botRows = [];
+
   try {
     const accessToken = await getYouTubeAccessToken();
-    const botIdSet = new Set(
-      uploadLog
-        .map((u) => u.youtubeVideoId)
-        .filter((id) => typeof id === 'string' && /^[a-zA-Z0-9_-]{6,20}$/.test(id))
-    );
-    const directorDna = BOT_CONFIG.geminiBrain?.directorDna || {};
-    const directorRules = Array.isArray(directorDna.humanEditingRules) ? directorDna.humanEditingRules : [];
-
-    // Fetch channel's OWN uploads playlist so we can study the creator's HUMAN-EDITED Shorts (excluding bot IDs!)
-    let humanRows = [];
     if (accessToken) {
-      try {
-        const chRes = await fetch(
-          'https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true',
-          { headers: { Authorization: `Bearer ${accessToken}` } }
-        );
-        if (chRes.ok) {
-          const chJson = await chRes.json();
-          const uploadsPlaylistId = chJson?.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
-          if (uploadsPlaylistId) {
-            const plRes = await fetch(
-              `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=30&playlistId=${encodeURIComponent(uploadsPlaylistId)}`,
-              { headers: { Authorization: `Bearer ${accessToken}` } }
-            );
-            if (plRes.ok) {
-              const plJson = await plRes.json();
-              const allIds = (plJson?.items || [])
-                .map((it) => String(it?.snippet?.resourceId?.videoId || ''))
-                .filter((id) => /^[a-zA-Z0-9_-]{11}$/.test(id));
-              const humanOnlyIds = allIds.filter((id) => !botIdSet.has(id)).slice(0, 20);
-              if (humanOnlyIds.length > 0) {
-                const hRes = await fetch(
-                  `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${encodeURIComponent(humanOnlyIds.join(','))}`,
-                  { headers: { Authorization: `Bearer ${accessToken}` } }
-                );
-                if (hRes.ok) {
-                  const hJson = await hRes.json();
-                  humanRows = (hJson?.items || [])
-                    .map((v) => {
-                      const views = Number(v?.statistics?.viewCount) || 0;
-                      const likes = Number(v?.statistics?.likeCount) || 0;
-                      const comments = Number(v?.statistics?.commentCount) || 0;
-                      const eng = views > 0 ? Number((((likes + comments) / views) * 100).toFixed(2)) : 0;
-                      return { id: String(v.id || ''), title: String(v?.snippet?.title || 'Short'), views, likes, comments, eng };
-                    })
-                    .sort((a, b) => b.views - a.views);
-                }
+      const chRes = await fetch(
+        'https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true',
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      if (chRes.status === 401 || chRes.status === 403) {
+        scopeWarning = `YouTube read API returned HTTP ${chRes.status} — re-authorize YT_REFRESH_TOKEN with youtube.readonly scope to enable live analytics sync.`;
+        console.warn(scopeWarning);
+      } else if (chRes.ok) {
+        const chJson = await chRes.json();
+        const uploadsPlaylistId = chJson?.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+        if (uploadsPlaylistId) {
+          const plRes = await fetch(
+            `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=30&playlistId=${encodeURIComponent(uploadsPlaylistId)}`,
+            { headers: { Authorization: `Bearer ${accessToken}` } }
+          );
+          if (plRes.ok) {
+            const plJson = await plRes.json();
+            const allIds = (plJson?.items || [])
+              .map((it) => String(it?.snippet?.resourceId?.videoId || ''))
+              .filter((id) => /^[a-zA-Z0-9_-]{11}$/.test(id));
+            const humanOnlyIds = allIds.filter((id) => !botIdSet.has(id)).slice(0, 20);
+            if (humanOnlyIds.length > 0) {
+              const hRes = await fetch(
+                `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${encodeURIComponent(humanOnlyIds.join(','))}`,
+                { headers: { Authorization: `Bearer ${accessToken}` } }
+              );
+              if (hRes.ok) {
+                const hJson = await hRes.json();
+                humanRows = (hJson?.items || [])
+                  .map((v) => {
+                    const views = Number(v?.statistics?.viewCount) || 0;
+                    const likes = Number(v?.statistics?.likeCount) || 0;
+                    const comments = Number(v?.statistics?.commentCount) || 0;
+                    const eng = views > 0 ? Number((((likes + comments) / views) * 100).toFixed(2)) : 0;
+                    return { id: String(v.id || ''), title: String(v?.snippet?.title || 'Short'), views, likes, comments, eng };
+                  })
+                  .sort((a, b) => b.views - a.views);
               }
             }
           }
         }
-      } catch (hErr) {
-        console.warn('Human-only YouTube playlist study skipped:', hErr?.message || hErr);
       }
+
+      const recentBotIds = Array.from(botIdSet).slice(0, 15);
+      if (recentBotIds.length > 0 && !scopeWarning) {
+        const statsRes = await fetch(
+          `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${encodeURIComponent(recentBotIds.join(','))}`,
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+        if (statsRes.ok) {
+          const statsJson = await statsRes.json();
+          botRows = (Array.isArray(statsJson?.items) ? statsJson.items : [])
+            .map((v) => {
+              const views = Number(v?.statistics?.viewCount) || 0;
+              const likes = Number(v?.statistics?.likeCount) || 0;
+              const comments = Number(v?.statistics?.commentCount) || 0;
+              const eng = views > 0 ? Number((((likes + comments) / views) * 100).toFixed(2)) : 0;
+              return { id: String(v.id || ''), title: String(v?.snippet?.title || 'Short'), views, likes, comments, eng };
+            })
+            .sort((a, b) => b.views - a.views);
+        }
+      }
+    } else {
+      scopeWarning = 'No YT_REFRESH_TOKEN access token available; logging local run history only.';
     }
+  } catch (err) {
+    scopeWarning = `YouTube memory sync warning: ${err?.message || err}`;
+    console.warn(scopeWarning);
+  }
 
-    const recentBotIds = Array.from(botIdSet).slice(0, 15);
-    let botRows = [];
-    if (accessToken && recentBotIds.length > 0) {
-      const statsRes = await fetch(
-        `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${encodeURIComponent(recentBotIds.join(','))}`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
-      );
-      if (statsRes.ok) {
-        const statsJson = await statsRes.json();
-        botRows = (Array.isArray(statsJson?.items) ? statsJson.items : [])
-          .map((v) => {
-            const views = Number(v?.statistics?.viewCount) || 0;
-            const likes = Number(v?.statistics?.likeCount) || 0;
-            const comments = Number(v?.statistics?.commentCount) || 0;
-            const eng = views > 0 ? Number((((likes + comments) / views) * 100).toFixed(2)) : 0;
-            return { id: String(v.id || ''), title: String(v?.snippet?.title || 'Short'), views, likes, comments, eng };
-          })
-          .sort((a, b) => b.views - a.views);
-      }
+  // Always persist genome.json & memory.md (so Tracked Uploads & genome never stay stuck at 0),
+  // AND enforce a >= 100-view signal floor before mutating hook strategy so 6-17 view noise never corrupts it!
+  const primaryRows = humanRows.length > 0 ? humanRows : botRows;
+  const highSignalRows = primaryRows.filter((r) => r.views >= 100);
+  const avgViews = primaryRows.length
+    ? Math.round(primaryRows.reduce((s, r) => s + r.views, 0) / primaryRows.length)
+    : 0;
+
+  let genome = {
+    generation: 1,
+    visualComplexityTier: 4,
+    cutCadenceSec: 2.2,
+    targetBpm: Number(directorDna?.audioMixProfile?.preferredBpm) || 124,
+    winningHookPattern: 'curiosity_gap',
+    avgViewsHistory: [],
+  };
+  try {
+    if (fs.existsSync(GENOME_FILE)) {
+      genome = { ...genome, ...JSON.parse(fs.readFileSync(GENOME_FILE, 'utf8')) };
     }
+  } catch {}
 
-    // Prioritize the creator's OWN human-edited Shorts as our style north star!
-    const primaryRows = humanRows.length > 0 ? humanRows : botRows;
-    if (!primaryRows.length) return loadMemoryMarkdown();
-
-    const avgViews = Math.round(primaryRows.reduce((s, r) => s + r.views, 0) / primaryRows.length);
-    let genome = {
-      generation: 1,
-      visualComplexityTier: 4,
-      cutCadenceSec: 2.2,
-      targetBpm: Number(directorDna?.audioMixProfile?.preferredBpm) || 124,
-      winningHookPattern: 'curiosity_gap',
-      avgViewsHistory: [],
-    };
-    try {
-      if (fs.existsSync(GENOME_FILE)) {
-        genome = { ...genome, ...JSON.parse(fs.readFileSync(GENOME_FILE, 'utf8')) };
-      }
-    } catch {}
-    const topTitleLower = String(primaryRows[0]?.title || '').toLowerCase();
-    const winningHookPattern = /devil|villain|king|cold|mahoraga|dark/i.test(topTitleLower)
+  let winningHookPattern = genome.winningHookPattern || 'curiosity_gap';
+  if (highSignalRows.length > 0) {
+    const topTitleLower = String(highSignalRows[0]?.title || '').toLowerCase();
+    winningHookPattern = /devil|villain|king|cold|mahoraga|dark/i.test(topTitleLower)
       ? 'villain_monologue'
       : /raid|insane|power|awakening|battle/i.test(topTitleLower)
       ? 'power_scaling_shock'
       : 'curiosity_gap';
-    const nextGenome = {
-      generation: Number(genome.generation || 1) + 1,
-      visualComplexityTier: 5,
-      cutCadenceSec: Number(Math.max(1.9, Math.min(2.6, Number(genome.cutCadenceSec) || 2.2)).toFixed(2)),
-      targetBpm: Number(directorDna?.audioMixProfile?.preferredBpm) || 124,
-      winningHookPattern,
-      topPerformerTitle: primaryRows[0]?.title || '',
-      humanShortsStudied: humanRows.length,
-      botShortsExcluded: botIdSet.size,
-      avgViews,
-      avgViewsHistory: [...(Array.isArray(genome.avgViewsHistory) ? genome.avgViewsHistory.slice(-19) : []), { gen: Number(genome.generation || 1) + 1, avgViews, at: new Date().toISOString() }],
-      updatedAt: new Date().toISOString(),
-    };
-    fs.writeFileSync(GENOME_FILE, JSON.stringify(nextGenome, null, 2) + '\n', 'utf8');
-
-    const md = [
-      `# ${BOT_CONFIG.channelHandle} v11 Cinematic Director Memory (Gen ${nextGenome.generation})`,
-      `Updated: ${new Date().toISOString()}`,
-      `Creator's Own Human Shorts Studied: ${humanRows.length} (Bot Uploads Excluded: ${botIdSet.size}) | Avg Human Views: ${avgViews}`,
-      '',
-      '## Creator Own Human-Edited Anime Shorts (Style North Star — Bot Uploads Excluded)',
-      ...(humanRows.length > 0 ? humanRows : primaryRows)
-        .slice(0, 6)
-        .map((r, i) => `${i + 1}. **${r.title}** (${r.views} views, ${r.likes} likes, ${r.eng}% eng) — https://youtube.com/shorts/${r.id}`),
-      '',
-      '## Cinematic Director DNA & Human Editing Rules',
-      `- Style Summary: ${directorDna.humanStyleSummary || 'Clean visual hierarchy, cohesive human color psychology, and real beat-drop audio-visual sync.'}`,
-      `- Color Psychology Palette: ${directorDna?.colorPsychology?.label || 'Resolve & Awakening (Midnight Indigo / Solar Gold)'}`,
-      `- Winning Hook Archetype: ${winningHookPattern} — open within 0.4s with emotional clarity, never robotic clutter.`,
-      ...directorRules.slice(0, 6).map((rule) => `- ${rule}`),
-    ].join('\n');
-
-    fs.writeFileSync(MEMORY_FILE, md + '\n', 'utf8');
-    console.log(`Synced v11 Human-First YouTube Memory: studied ${humanRows.length} creator Shorts (excluded ${botIdSet.size} bot uploads)`);
-    return md;
-  } catch (err) {
-    console.warn('Self-learning YouTube memory sync skipped:', err?.message || err);
-    return loadMemoryMarkdown();
   }
+
+  const nextGenome = {
+    generation: Number(genome.generation || 1) + 1,
+    visualComplexityTier: 5,
+    cutCadenceSec: Number(Math.max(1.9, Math.min(2.6, Number(genome.cutCadenceSec) || 2.2)).toFixed(2)),
+    targetBpm: Number(directorDna?.audioMixProfile?.preferredBpm) || 124,
+    winningHookPattern,
+    strategyMutatedFromLiveViews: highSignalRows.length > 0,
+    signalFloorViews: 100,
+    topPerformerTitle: highSignalRows[0]?.title || primaryRows[0]?.title || '',
+    trackedLoggedRuns: uploadLog.length,
+    humanShortsStudied: humanRows.length,
+    botShortsExcluded: botIdSet.size,
+    avgViews,
+    avgViewsHistory: [
+      ...(Array.isArray(genome.avgViewsHistory) ? genome.avgViewsHistory.slice(-19) : []),
+      { gen: Number(genome.generation || 1) + 1, avgViews, at: new Date().toISOString() },
+    ],
+    updatedAt: new Date().toISOString(),
+  };
+  fs.writeFileSync(GENOME_FILE, JSON.stringify(nextGenome, null, 2) + '\n', 'utf8');
+
+  const md = [
+    `# ${BOT_CONFIG.channelHandle} v13 Channel-Safe Memory (Gen ${nextGenome.generation})`,
+    `Updated: ${new Date().toISOString()}`,
+    `Tracked Runs: ${uploadLog.length} | Creator Human Shorts Studied: ${humanRows.length} (Bot Uploads Excluded: ${botIdSet.size}) | Avg Views: ${avgViews}`,
+    scopeWarning ? `Note: ${scopeWarning}` : '',
+    highSignalRows.length === 0
+      ? 'Signal Gate: No videos >= 100 views yet; holding hook strategy steady instead of mutating on low-view noise.'
+      : `Signal Gate: Learned from ${highSignalRows.length} video(s) with >= 100 views.`,
+    '',
+    '## Top Reference Shorts',
+    ...(primaryRows.length > 0
+      ? primaryRows
+          .slice(0, 6)
+          .map((r, i) => `${i + 1}. **${r.title}** (${r.views} views, ${r.likes} likes, ${r.eng}% eng) — https://youtube.com/shorts/${r.id}`)
+      : ['- No live YouTube statistics returned yet (check youtube.readonly OAuth scope).']),
+    '',
+    '## Cinematic Director DNA & Human Editing Rules',
+    `- Style Summary: ${directorDna.humanStyleSummary || 'Clean visual hierarchy, cohesive human color psychology, and real beat-drop audio-visual sync.'}`,
+    `- Color Psychology Palette: ${directorDna?.colorPsychology?.label || 'Resolve & Awakening (Midnight Indigo / Solar Gold)'}`,
+    `- Winning Hook Archetype: ${winningHookPattern}`,
+    ...directorRules.slice(0, 6).map((rule) => `- ${rule}`),
+  ].filter(Boolean).join('\n');
+
+  fs.writeFileSync(MEMORY_FILE, md + '\n', 'utf8');
+  console.log(`Synced v13 Memory & Genome: tracked=${uploadLog.length}, humanStudied=${humanRows.length}, highSignal(>=100v)=${highSignalRows.length}`);
+  return md;
 }
 
 async function fetchAniListCandidate(recentTitles) {
@@ -592,110 +377,11 @@ async function discoverGeminiModels(apiKey, filterFn) {
   }
 }
 
-async function tryOpenClawGeminiJson(prompt) {
-  const oc = BOT_CONFIG.geminiBrain?.openClaw;
-  if (!oc || oc.enabled === false) return null;
-  const agentName = String(oc.agentName || 'zenkuro-openclaw-showrunner').replace(/[^a-zA-Z0-9_-]/g, '') || 'zenkuro-openclaw-showrunner';
-  const gatewayUrl = (process.env.OPENCLAW_GATEWAY_URL || oc.gatewayWebhookUrl || '').trim();
-
-  // Mode 1: Remote/Self-hosted OpenClaw Gateway Webhook (if configured)
-  if (gatewayUrl && /^https?:\/\//i.test(gatewayUrl)) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 25000);
-      const res = await fetch(gatewayUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          agent: agentName,
-          model: oc.primaryModel || 'google/gemini-4-hydrogen',
-          message: prompt,
-          responseFormat: 'json',
-        }),
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-      if (res.ok) {
-        const text = await res.text();
-        const jsonMatch = text.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          const parsed = JSON.parse(jsonMatch[0]);
-          if (parsed && typeof parsed === 'object') {
-            console.log('OpenClaw Gateway (Gemini) succeeded:', agentName);
-            return { data: parsed, engineUsed: 'openclaw_gateway_gemini' };
-          }
-        }
-      }
-    } catch (err) {
-      console.warn('OpenClaw Gateway unavailable -> trying local OpenClaw CLI:', err?.message || err);
-    }
-  }
-
-  // Mode 2: Local OpenClaw CLI on GitHub Actions Runner (configured with .openclaw/openclaw.json -> Google Gemini)
-  try {
-    const check = await runCmd('openclaw', ['--version'], { capture: true, timeoutMs: 5000 });
-    if (!check.stdout) return null;
-    console.log('Running OpenClaw CLI controller with Gemini:', agentName);
-    const out = await runCmd(
-      'openclaw',
-      ['agent', '--local', '--agent', agentName, '--message', prompt, '--json'],
-      { capture: true, timeoutMs: 65000 }
-    );
-    const jsonMatch = out.stdout.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) return null;
-    const rawParsed = JSON.parse(jsonMatch[0]);
-    const payload = rawParsed?.result || rawParsed?.response || rawParsed?.payload || rawParsed;
-    if (typeof payload === 'string') {
-      const inner = payload.match(/\{[\s\S]*\}/);
-      if (inner) return { data: JSON.parse(inner[0]), engineUsed: 'openclaw_cli_gemini' };
-    } else if (payload && typeof payload === 'object') {
-      return { data: payload, engineUsed: 'openclaw_cli_gemini' };
-    }
-    return null;
-  } catch (err) {
-    console.warn('OpenClaw CLI fallback -> switching to Native Gemini:', err?.message || err);
-    return null;
-  }
-}
-
-async function tryHermesCliJson(prompt, preferredModel) {
-  if (BOT_CONFIG.agentEngine !== 'hybrid_hermes') return null;
-  try {
-    const check = await runCmd('hermes', ['--version'], { capture: true, timeoutMs: 5000 });
-    if (!check.stdout) return null;
-    console.log('Running Hybrid Hermes Agent CLI with Gemini model:', preferredModel);
-    const out = await runCmd(
-      'hermes',
-      ['chat', '--provider', 'gemini', '--model', preferredModel, '-q', prompt],
-      { capture: true, timeoutMs: 65000 }
-    );
-    const jsonMatch = out.stdout.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) return null;
-    const parsed = JSON.parse(jsonMatch[0]);
-    if (parsed && typeof parsed.youtubeTitle === 'string') {
-      return { data: parsed, engineUsed: 'hermes_cli' };
-    }
-    return null;
-  } catch (err) {
-    console.warn('Hermes CLI fallback -> switching to Native Gemini:', err?.message || err);
-    return null;
-  }
-}
-
 async function callAiDirectorJson(prompt) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) throw new Error('Missing GEMINI_API_KEY secret in GitHub Actions.');
 
-  const openClawResult = await tryOpenClawGeminiJson(prompt);
-  if (openClawResult) return openClawResult;
-
-  const preferred = [
-    process.env.GEMINI_TEXT_MODEL || 'gemini-4-hydrogen',
-    'gemini-3.1-flash-lite',
-    'gemini-3.5-flash',
-    'gemini-2.5-flash',
-  ].filter(Boolean);
-
+  // Dynamically discover verified live models available to this API key first, then fall back to stable aliases
   const discovered = await discoverGeminiModels(apiKey, (name) => {
     const n = name.toLowerCase();
     if (!n.startsWith('gemini-')) return false;
@@ -703,12 +389,16 @@ async function callAiDirectorJson(prompt) {
     return n.includes('flash');
   });
 
+  const preferred = [
+    process.env.GEMINI_TEXT_MODEL || '',
+    'gemini-2.5-flash',
+    'gemini-4-hydrogen',
+    'gemini-3.5-flash-lite',
+  ].filter(Boolean);
+
   const models = [...new Set([...discovered, ...preferred])];
 
-  const hermesResult = await tryHermesCliJson(prompt, models[0] || 'gemini-3.5-flash');
-  if (hermesResult) return hermesResult;
-
-  console.log('Trying Native Gemini models:', models.join(', '));
+  console.log('Calling Native Gemini REST API with verified models:', models.slice(0, 6).join(', '));
   let lastErr;
   for (const model of models) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -737,7 +427,7 @@ async function callAiDirectorJson(prompt) {
       continue;
     }
     console.log('Native Gemini director succeeded with model:', model);
-    return { data: JSON.parse(cleaned), engineUsed: 'native_gemini' };
+    return { data: JSON.parse(cleaned), engineUsed: `native_gemini:${model}` };
   }
   throw lastErr || new Error('All free Gemini models exhausted.');
 }
@@ -1936,205 +1626,132 @@ function writeAssKaraokeFile(wordChunks, captions, durationSec, assPath) {
 }
 
 /**
- * Stage 1 & Stage 2 (v10): 3-Platform Social Video Scout (Pinterest / Instagram / CC Vertical Clips)
- * + OpenClaw & Gemini 6-Factor Viral & Copyright Transformability Tournament.
- * Uses strict argument arrays (shell: false) and ephemeral 0600 cookie file cleanup in finally.
+ * v12 Related Viral Shorts Feedback Loop:
+ * Studies top-viewed related YouTube Shorts for the exact anime/topic before scripting & packaging,
+ * extracts 3 retention/monetization lessons + targeted hashtags, and logs them to analytics/research-feedback.json.
  */
-async function scoutAndDownloadRealSocialClip({ animeTitle, epNum, memoryMd }) {
-  const scoutCfg = BOT_CONFIG.geminiBrain?.socialScout || {};
-  const sourceMode = process.env.SOURCE_MODE || 'social_scout_first';
-  if (sourceMode === 'html_anime_film' || scoutCfg.enabled === false) {
-    return null;
-  }
-
-  const savedUrls = Array.isArray(scoutCfg.savedClipUrls)
-    ? scoutCfg.savedClipUrls.filter((u) => /^https:\/\//i.test(String(u || '')))
-    : [];
-  const customQuery =
-    process.env.SCOUT_QUERY && process.env.SCOUT_QUERY !== 'auto'
-      ? String(process.env.SCOUT_QUERY).trim()
-      : '';
-  const queryPool = [
-    customQuery,
-    `${animeTitle} sakuga vertical edit shorts`,
-    ...(Array.isArray(scoutCfg.scoutQueries) ? scoutCfg.scoutQueries : []),
-  ].filter(Boolean);
-  const activeQuery = queryPool[0] || `${animeTitle} anime sakuga edit`;
-
-  const candidates = [];
-  for (let i = 0; i < Math.min(3, savedUrls.length); i++) {
-    const u = savedUrls[i];
-    const plat = /pinterest\.|pin\.it/i.test(u)
-      ? 'pinterest'
-      : /instagram\.com/i.test(u)
-      ? 'instagram'
-      : 'youtube_ref';
-    candidates.push({
-      id: `saved-${i + 1}`,
-      platform: plat,
-      url: u,
-      title: `Saved ${plat} clip #${i + 1} for ${animeTitle}`,
-      duration: 18,
-    });
-  }
-
-  // Probe live Creative Commons / vertical anime edit candidates via yt-dlp without shell interpolation
-  if (candidates.length < 4) {
-    try {
-      const searchArg = `ytsearch4:${activeQuery} creative commons OR amv vertical`;
-      const probeRes = await runCmd(
-        'yt-dlp',
-        ['--dump-json', '--flat-playlist', '--no-warnings', '--ignore-errors', searchArg],
-        { capture: true, timeoutMs: 35000 }
-      );
-      const rows = String(probeRes.stdout || '')
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(Boolean);
-      for (const row of rows) {
-        try {
-          const parsed = JSON.parse(row);
-          const url = parsed?.url?.startsWith('http')
-            ? parsed.url
-            : parsed?.id
-            ? `https://www.youtube.com/watch?v=${parsed.id}`
-            : '';
-          const dur = Number(parsed?.duration || 20);
-          if (url && dur >= 5 && dur <= 120 && candidates.length < 5) {
-            candidates.push({
-              id: `yt-${candidates.length + 1}`,
-              platform: 'youtube_ref',
-              url,
-              title: String(parsed?.title || activeQuery).slice(0, 120),
-              duration: dur,
-            });
+async function studyRelatedViralShortsFeedback({ animeTitle, epNum, channelHandle }) {
+  const relatedShorts = [];
+  try {
+    const q = `${animeTitle} anime edit shorts`;
+    const ytRes = await fetch(
+      `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}&sp=CAMSAhAB`,
+      {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+        signal: AbortSignal.timeout(12000),
+      }
+    );
+    if (ytRes.ok) {
+      const html = await ytRes.text();
+      const match = html.match(/var ytInitialData = (\{[\s\S]*?\});<\/script>/);
+      if (match?.[1]) {
+        const parsed = JSON.parse(match[1]);
+        const contents =
+          parsed?.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer?.contents || [];
+        for (const section of contents) {
+          const items = section?.itemSectionRenderer?.contents || [];
+          for (const item of items) {
+            const vr = item?.videoRenderer;
+            if (!vr?.videoId) continue;
+            const title = vr.title?.runs?.map((r) => r.text).join('') || '';
+            const views = vr.viewCountText?.simpleText || vr.shortViewCountText?.simpleText || '';
+            const channel = vr.ownerText?.runs?.[0]?.text || '';
+            if (title && relatedShorts.length < 5) {
+              relatedShorts.push({ videoId: vr.videoId, title: title.slice(0, 120), views, channel });
+            }
           }
-        } catch {
-          // skip malformed JSON row
         }
       }
-    } catch (err) {
-      console.warn('v10 Stage 1 yt-dlp search warning (will continue with remaining pool or HTML Cinema):', err?.message || err);
     }
-  }
-
-  if (candidates.length === 0) return null;
-
-  // Stage 2: OpenClaw + Gemini 6-Factor + Copyright Transformability Tournament
-  let chosen = candidates[0];
-  let tournamentScore = 88;
-  let copyrightSafetyScore = 90;
-  let verdict = 'Top candidate selected for transformative 6-layer copyright-safe remix.';
-  if (candidates.length > 1 && scoutCfg.autoPredictWinner !== false) {
-    try {
-      const tourneyPrompt = `You are the OpenClaw + Gemini Stage 2 Viral Tournament Brain for ${BOT_CONFIG.channelHandle}.
-Evaluate these ${candidates.length} candidate clips for ${animeTitle} Ep ${epNum} across 6 retention factors (0.5s Hook, Visual Fit, Fandom Velocity, Loop Architecture, Debate Trigger, Subscriber Conversion) AND Copyright Transformability (audio will be 100% stripped, video micro-cut <= 3.0s, 1.10x watermark crop, 1.06x tempo, hflip, cel sharpen, original voice + NCS beat).
-Return strict JSON ONLY:
-- winnerId (exact id from list)
-- tournamentScore (integer 70-99)
-- copyrightSafetyScore (integer 78-98)
-- verdict (1 crisp sentence)
-
-Channel Memory:
-${String(memoryMd || '').slice(0, 500)}
-
-Candidates:
-${JSON.stringify(candidates, null, 2)}`;
-      const { data: tourney } = await callAiDirectorJson(tourneyPrompt);
-      const found = candidates.find((c) => c.id === String(tourney?.winnerId || ''));
-      if (found) chosen = found;
-      tournamentScore = Math.max(60, Math.min(99, Math.round(Number(tourney?.tournamentScore) || 88)));
-      copyrightSafetyScore = Math.max(70, Math.min(99, Math.round(Number(tourney?.copyrightSafetyScore) || 90)));
-      verdict = String(tourney?.verdict || verdict).slice(0, 220);
-      console.log('v10 Stage 2 Viral Tournament Winner:', { id: chosen.id, platform: chosen.platform, tournamentScore, copyrightSafetyScore, verdict });
-    } catch (err) {
-      console.warn('v10 Tournament fallback to top candidate:', err?.message || err);
-    }
-  }
-
-  // Download winning clip using strict yt-dlp arg array + ephemeral 0600 cookies file if IG_COOKIES_B64 is set
-  const rawOutPath = path.join(WORK_DIR, 'social-scout-raw.mp4');
-  let cookieFilePath = '';
-  try {
-    const dlArgs = [
-      '--no-playlist',
-      '--no-warnings',
-      '--max-filesize', '80M',
-      '-f', 'bv*[height<=1920][ext=mp4]/b[ext=mp4]/best',
-      '--merge-output-format', 'mp4',
-      '-o', rawOutPath,
-    ];
-    const igCookiesB64 = String(process.env.IG_COOKIES_B64 || '').trim();
-    if (igCookiesB64 && chosen.platform === 'instagram') {
-      cookieFilePath = path.join('/tmp', `cutline-ig-cookies-${Date.now()}.txt`);
-      fs.writeFileSync(cookieFilePath, Buffer.from(igCookiesB64, 'base64'), { mode: 0o600 });
-      dlArgs.push('--cookies', cookieFilePath);
-    }
-    dlArgs.push(chosen.url);
-    await runCmd('yt-dlp', dlArgs, { timeoutMs: 75000 });
-
-    if (!fs.existsSync(rawOutPath)) return null;
-    const probe = await runCmd(
-      'ffprobe',
-      ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', rawOutPath],
-      { capture: true, timeoutMs: 15000 }
-    );
-    const pj = JSON.parse(probe.stdout || '{}');
-    const vStream = (pj.streams || []).find((s) => s.codec_type === 'video');
-    const dur = Number(pj.format?.duration || 0);
-    if (!vStream || Number(vStream.width || 0) < 360 || dur < 3.5) {
-      console.warn('v10 Downloaded social clip failed quality floor; falling back to Peak OP HTML Cinema.');
-      return null;
-    }
-    return {
-      filePath: rawOutPath,
-      sourceUrl: chosen.url,
-      platform: chosen.platform,
-      title: chosen.title,
-      durationSec: dur,
-      tournamentScore,
-      copyrightSafetyScore,
-      verdict,
-    };
   } catch (err) {
-    console.warn('v10 Stage 1 download failed (cleanly falling back to Peak OP HTML Cinema):', err?.message || err);
-    return null;
-  } finally {
-    if (cookieFilePath && fs.existsSync(cookieFilePath)) {
-      try {
-        fs.unlinkSync(cookieFilePath);
-      } catch {}
-    }
+    console.warn('v12 Related Shorts scrape skipped (continuing with Gemini feedback):', err?.message || err);
   }
+
+  let lessons = [
+    'Open on frame 0 with an immediate motion peak and curiosity stakes.',
+    'Cut every 1.6s-2.6s on real audio beats so human viewers never lose rhythm.',
+    'Pair a bold 3-word cover headline with a polarizing character debate question.',
+  ];
+  let suggestedHashtags = [
+    `#${animeTitle.replace(/[^a-zA-Z0-9]/g, '')}`,
+    '#AnimeShorts',
+    '#AnimeEdit',
+    '#Sakuga',
+    '#Shorts',
+  ];
+
+  try {
+    const feedbackPrompt = `You are the v12 Competitive Anime Shorts Feedback Analyst for ${channelHandle || BOT_CONFIG.channelHandle}.
+Study these top-viewed related YouTube Shorts for "${animeTitle}" (Ep ${epNum}) and extract concrete monetization & retention rules.
+Related Top-Viewed Shorts:
+${JSON.stringify(relatedShorts, null, 2)}
+
+Return strict JSON ONLY:
+- lessons: array of 3 crisp, actionable editing/hook/packaging lessons learned from what got views
+- suggestedHashtags: array of 10 targeted franchise/character/anime hashtags starting with # (no spaces)`;
+    const { data } = await callAiDirectorJson(feedbackPrompt);
+    if (Array.isArray(data?.lessons) && data.lessons.length) {
+      lessons = data.lessons.map((l) => String(l || '').trim()).filter(Boolean).slice(0, 4);
+    }
+    if (Array.isArray(data?.suggestedHashtags) && data.suggestedHashtags.length) {
+      suggestedHashtags = data.suggestedHashtags
+        .map((h) => {
+          const clean = String(h || '').replace(/[^a-zA-Z0-9#]/g, '');
+          return clean.startsWith('#') ? clean : clean ? `#${clean}` : '';
+        })
+        .filter(Boolean)
+        .slice(0, 14);
+    }
+  } catch (err) {
+    console.warn('v12 Related Shorts AI summary fallback:', err?.message || err);
+  }
+
+  try {
+    let history = [];
+    if (fs.existsSync(RESEARCH_FEEDBACK_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(RESEARCH_FEEDBACK_FILE, 'utf8'));
+      if (Array.isArray(parsed)) history = parsed;
+    }
+    history.unshift({
+      studiedAt: new Date().toISOString(),
+      animeTitle,
+      episodeNumber: epNum,
+      relatedShortsStudied: relatedShorts.length,
+      topTitles: relatedShorts.slice(0, 3).map((s) => `${s.title} (${s.views || 'viral'})`),
+      lessons,
+      suggestedHashtags,
+    });
+    fs.writeFileSync(RESEARCH_FEEDBACK_FILE, JSON.stringify(history.slice(0, 40), null, 2));
+  } catch {}
+
+  const feedbackMarkdown = [
+    relatedShorts.length
+      ? `Top related viral Shorts studied (${relatedShorts.length}): ${relatedShorts.slice(0, 3).map((s) => `"${s.title}" (${s.views || 'viral'})`).join(' | ')}`
+      : 'No live related titles scraped; using channel retention benchmarks.',
+    ...lessons.map((l, i) => `Lesson ${i + 1}: ${l}`),
+  ].join('\n');
+
+  console.log(`v12 Related Viral Shorts Feedback Loop: studied ${relatedShorts.length} videos -> ${lessons.length} lessons & ${suggestedHashtags.length} hashtags.`);
+  return { relatedShorts, lessons, suggestedHashtags, feedbackMarkdown };
 }
 
 /**
- * Stage 3 (v10): 6-Layer Copyright Shield FFmpeg Filtergraph Builder
- * Slices source clip into rhythmic <= 3.2s micro-cuts, applies 1.06x tempo, optional hflip,
- * 1.10x watermark-stripping crop (scale=1188:2112,crop=1080:1920), cel sharpening (unsharp=5:5:0.8:5:5:0.0),
- * and subtle color/hue fingerprint shift (eq=contrast=1.06:saturation=1.12,hue=h=3).
+ * v13 Creator-Owned Vault & Licensed Media Beat-Synced Editor:
+ * Edits your own clips in clips/ or licensed Pexels footage cleanly to real audio beats
+ * with cohesive Human Color Psychology grading (NO mirroring, NO speed evasion, NO watermark stripping).
  */
-function buildCopyrightSafeMicroCutFilter({ inputDurationSec, targetDurationSec, shield, postFilter, beatGrid = null, directorDna = null }) {
-  const maxShot = Math.max(1.8, Math.min(3.2, Number(shield?.maxUncutShotSec) || 3.0));
-  const speed = Math.max(1.0, Math.min(1.12, Number(shield?.speedFactor) || 1.06));
-  const zoomPct = Math.max(105, Math.min(120, Number(shield?.watermarkCropZoomPct) || 110));
-  const scaledW = Math.round((1080 * zoomPct) / 100);
-  const scaledH = Math.round((1920 * zoomPct) / 100);
-  const mirrorFilter = shield?.mirrorHorizontal !== false ? ',hflip' : '';
-
-  // v11 Human Color Psychology FFmpeg split-tone grading (replaces arbitrary neon hue shifts!)
-  const cg = directorDna?.colorPsychology || BOT_CONFIG.geminiBrain?.directorDna?.colorPsychology || {};
+function buildBeatSyncedVaultFilter({ inputDurationSec, targetDurationSec, postFilter, beatGrid = null, directorDna = null }) {
+  const cg = directorDna?.colorPsychology || {};
   const cbStr = typeof cg.ffmpegColorBalance === 'string' && /^[a-z0-9=:.,-]+$/i.test(cg.ffmpegColorBalance)
     ? cg.ffmpegColorBalance
     : 'rs=-0.02:gs=-0.01:bs=0.04:rm=0.02:gm=0.01:bm=-0.01:rh=0.05:gh=0.03:bh=-0.03';
-  const contrastVal = Math.max(1.0, Math.min(1.2, Number(cg.contrast) || 1.1));
-  const satVal = Math.max(0.95, Math.min(1.2, Number(cg.saturation) || 1.08));
-  const celFilter =
-    shield?.celSharpenAndHueShift !== false
-      ? `,unsharp=5:5:0.75:5:5:0.0,colorbalance=${cbStr},eq=contrast=${contrastVal.toFixed(2)}:saturation=${satVal.toFixed(2)}`
-      : '';
+  const contrastVal = Math.max(1.0, Math.min(1.16, Number(cg.contrast) || 1.08));
+  const satVal = Math.max(0.95, Math.min(1.16, Number(cg.saturation) || 1.06));
+  const gradeFilter = `,colorbalance=${cbStr},eq=contrast=${contrastVal.toFixed(2)}:saturation=${satVal.toFixed(2)}`;
 
-  // Use real detected audio beat-locked cut durations (strictly <= maxShot for Copyright Shield!)
   const rawCuts = Array.isArray(beatGrid?.cutTimesSec) && beatGrid.cutTimesSec.length >= 2
     ? beatGrid.cutTimesSec
     : null;
@@ -2143,35 +1760,34 @@ function buildCopyrightSafeMicroCutFilter({ inputDurationSec, targetDurationSec,
     for (let i = 0; i < rawCuts.length; i++) {
       const start = rawCuts[i];
       const end = i + 1 < rawCuts.length ? rawCuts[i + 1] : targetDurationSec;
-      const d = Math.max(0.9, Math.min(maxShot, end - start));
+      const d = Math.max(1.2, Math.min(3.4, end - start));
       segDurations.push(Number(d.toFixed(3)));
     }
   } else {
-    const segOutDur = Math.min(maxShot, 2.5);
-    const segCount = Math.max(4, Math.min(10, Math.ceil(targetDurationSec / segOutDur)));
-    for (let i = 0; i < segCount; i++) segDurations.push(segOutDur);
+    const segDur = 2.6;
+    const segCount = Math.max(4, Math.min(9, Math.ceil(targetDurationSec / segDur)));
+    for (let i = 0; i < segCount; i++) segDurations.push(segDur);
   }
 
   const maxSegOut = Math.max(...segDurations);
-  const usableSrc = Math.max(maxSegOut * speed + 0.3, Number(inputDurationSec) || targetDurationSec);
+  const usableSrc = Math.max(maxSegOut + 0.3, Number(inputDurationSec) || targetDurationSec);
 
   const filterLines = [];
   const concatInputs = [];
   for (let i = 0; i < segDurations.length; i++) {
-    const segSrcDur = segDurations[i] * speed;
-    const maxStart = Math.max(0, usableSrc - segSrcDur - 0.1);
-    const ratio = segDurations.length > 1 ? ((i * 3) % segDurations.length) / segDurations.length : 0;
+    const segDur = segDurations[i];
+    const maxStart = Math.max(0, usableSrc - segDur - 0.1);
+    const ratio = segDurations.length > 1 ? (i / segDurations.length) : 0;
     const startSec = Number((ratio * maxStart).toFixed(2));
-    const endSec = Number(Math.min(usableSrc, startSec + segSrcDur).toFixed(2));
-    const segFlip = i % 2 === 1 && shield?.mirrorHorizontal !== false ? ',hflip' : mirrorFilter;
+    const endSec = Number(Math.min(usableSrc, startSec + segDur).toFixed(2));
     filterLines.push(
-      `[0:v]trim=start=${startSec}:end=${endSec},setpts=(PTS-STARTPTS)/${speed.toFixed(3)},scale=${scaledW}:${scaledH}:force_original_aspect_ratio=increase,crop=1080:1920${segFlip}${celFilter},fps=30,format=yuv420p[mc${i}]`
+      `[0:v]trim=start=${startSec}:end=${endSec},setpts=PTS-STARTPTS,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920${gradeFilter},fps=30,format=yuv420p[vc${i}]`
     );
-    concatInputs.push(`[mc${i}]`);
+    concatInputs.push(`[vc${i}]`);
   }
-  filterLines.push(`${concatInputs.join('')}concat=n=${segDurations.length}:v=1:a=0[mc_cat]`);
-  filterLines.push(`[mc_cat]${postFilter}[v]`);
-  return { filterLines, appliedMaxShotSec: Number(maxSegOut.toFixed(2)), segCount: segDurations.length };
+  filterLines.push(`${concatInputs.join('')}concat=n=${segDurations.length}:v=1:a=0[vc_cat]`);
+  filterLines.push(`[vc_cat]${postFilter}[v]`);
+  return { filterLines, segCount: segDurations.length };
 }
 
 /**
@@ -2463,6 +2079,77 @@ async function uploadToYouTube({ videoPath, title, description, tags, privacy, r
   return { videoId: uploaded.id, secretUsed, accessToken };
 }
 
+async function generateCustomThumbnailJpg({ mp4Path, dropTimeSec, headline, channelHandle, outJpgPath }) {
+  if (!mp4Path || !fs.existsSync(mp4Path)) return { ok: false };
+  try {
+    const linuxFont = [
+      '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+      '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+      '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
+    ].find((p) => fs.existsSync(p));
+    const safeHeadline = String(headline || 'PURE AURA')
+      .toUpperCase()
+      .replace(/[^A-Z0-9 !?-]/g, '')
+      .trim()
+      .slice(0, 26);
+    const safeBrand = String(channelHandle || BOT_CONFIG.channelHandle || '@ZenkuroAnime')
+      .replace(/[^@a-zA-Z0-9._-]/g, '');
+    const seekSec = Math.max(0.8, Number(dropTimeSec || 5.2) + 0.35).toFixed(2);
+    const fontArg = linuxFont ? `:fontfile='${linuxFont}'` : '';
+    const textFilters = linuxFont
+      ? `,drawbox=x=0:y=ih*0.64:w=iw:h=ih*0.36:color=black@0.58:t=fill,drawtext=text='${safeHeadline}'${fontArg}:fontcolor=0xF59E0B:borderw=5:bordercolor=black:fontsize=78:x=(w-tw)/2:y=h*0.72,drawtext=text='${safeBrand}'${fontArg}:fontcolor=white@0.92:borderw=3:bordercolor=black:fontsize=34:x=(w-tw)/2:y=h*0.84`
+      : '';
+    await runCmd(
+      'ffmpeg',
+      [
+        '-y',
+        '-ss', seekSec,
+        '-i', mp4Path,
+        '-frames:v', '1',
+        '-vf', `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,unsharp=5:5:0.9:5:5:0.0,eq=contrast=1.10:saturation=1.12${textFilters}`,
+        '-q:v', '2',
+        outJpgPath,
+      ],
+      { timeoutMs: 20000 }
+    );
+    const ok = fs.existsSync(outJpgPath) && fs.statSync(outJpgPath).size > 8000;
+    if (ok) console.log(`v12 Custom Cover Thumbnail rendered: ${outJpgPath} ("${safeHeadline}")`);
+    return { ok, path: outJpgPath };
+  } catch (err) {
+    console.warn('v12 Custom thumbnail render warning:', err?.message || err);
+    return { ok: false };
+  }
+}
+
+async function uploadCustomThumbnail({ accessToken, videoId, jpgPath }) {
+  if (!accessToken || !videoId || !jpgPath || !fs.existsSync(jpgPath)) return { uploaded: false };
+  try {
+    const imgBuf = fs.readFileSync(jpgPath);
+    const res = await fetch(
+      `https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(videoId)}&uploadType=media`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'image/jpeg',
+          'Content-Length': String(imgBuf.byteLength),
+        },
+        body: imgBuf,
+      }
+    );
+    if (!res.ok) {
+      const txt = await res.text().catch(() => '');
+      console.warn(`v12 Thumbnail upload skipped (HTTP ${res.status} — verify phone on YouTube Studio for custom thumbnails): ${txt.slice(0, 160)}`);
+      return { uploaded: false, reason: `HTTP ${res.status}` };
+    }
+    console.log('v12 Custom Cover Thumbnail uploaded to YouTube successfully!');
+    return { uploaded: true };
+  } catch (err) {
+    console.warn('v12 Custom thumbnail upload warning:', err?.message || err);
+    return { uploaded: false };
+  }
+}
+
 async function postDebateTopComment({ accessToken, videoId, commentText }) {
   if (!accessToken || !videoId || !commentText) return { posted: false };
   try {
@@ -2526,39 +2213,49 @@ async function main() {
   const effectiveVoice = brainRoute.voiceName || BOT_CONFIG.defaultVoice || 'Fenrir';
   const effectiveLanguage = brainRoute.language || BOT_CONFIG.language || 'English';
 
-  const leadCharacterName = Array.isArray(anime.characters?.nodes) && anime.characters.nodes[0]?.name?.full
-    ? String(anime.characters.nodes[0].name.full).split(/\s+/)[0]
-    : '';
+  // HARD CODE-ENFORCED 24H DAILY UPLOAD CAP (cannot be overridden by Gemini!)
+  const activeFleet = Array.isArray(BOT_CONFIG.geminiBrain?.channelFleet) ? BOT_CONFIG.geminiBrain.channelFleet : [];
+  const matchedChannel = activeFleet.find(
+    (c) => String(c.handle || '').toLowerCase() === String(effectiveChannelHandle).toLowerCase()
+  );
+  const hardDailyCap = Math.max(1, Math.min(3, Number(matchedChannel?.dailyUploadCap) || 1));
+  const cutoff24h = Date.now() - 24 * 60 * 60 * 1000;
+  const realUploadsLast24h = uploadLog.filter((item) => {
+    const ts = new Date(item?.uploadedAt || 0).getTime();
+    const sameChannel =
+      String(item?.targetChannelHandle || BOT_CONFIG.channelHandle || '').toLowerCase() ===
+      String(effectiveChannelHandle).toLowerCase();
+    return ts >= cutoff24h && sameChannel && Boolean(item?.youtubeVideoId);
+  }).length;
+  const forceRun = String(process.env.FORCE_RUN || '').toLowerCase() === 'true';
+  if (realUploadsLast24h >= hardDailyCap && !forceRun) {
+    console.log(
+      `HARD DAILY CAP REACHED for ${effectiveChannelHandle}: ${realUploadsLast24h}/${hardDailyCap} upload(s) in the last 24h. Exiting cleanly to protect channel health.`
+    );
+    return;
+  }
 
-  const ensureTitleDiscoveryTags = (rawTitle, franchiseTitle, charFirstName) => {
-    if (BOT_CONFIG.geminiBrain?.openClaw?.autoEnforceTitleTags === false) {
-      return String(rawTitle || `${franchiseTitle} #Anime #Shorts`).slice(0, 99);
+  const leadCharacterFullName = Array.isArray(anime.characters?.nodes) && anime.characters.nodes[0]?.name?.full
+    ? String(anime.characters.nodes[0].name.full).trim()
+    : '';
+  const leadCharacterName = leadCharacterFullName ? leadCharacterFullName.split(/\s+/)[0] : '';
+
+  // Clean word-boundary title formatter: single short #Shorts tag only, NEVER slices a word or hashtag at 100 chars!
+  const formatCleanShortsTitle = (rawTitle, franchiseTitle) => {
+    const cleanedBase = String(rawTitle || `${franchiseTitle} Ep ${epNum}`)
+      .replace(/#[a-zA-Z0-9_]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/[\s|:;,-]+$/, '')
+      .trim();
+    const suffix = ' #Shorts';
+    const maxBaseLen = 92 - suffix.length;
+    let body = cleanedBase || `${franchiseTitle} Ep ${epNum}`;
+    if (body.length > maxBaseLen) {
+      const sliced = body.slice(0, maxBaseLen);
+      const lastSpace = sliced.lastIndexOf(' ');
+      body = (lastSpace > 20 ? sliced.slice(0, lastSpace) : sliced).replace(/[\s|:;,-]+$/, '').trim();
     }
-    const toTag = (s) =>
-      '#' +
-      String(s || '')
-        .replace(/[^a-zA-Z0-9\s]/g, ' ')
-        .trim()
-        .split(/\s+/)
-        .slice(0, 3)
-        .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
-        .join('');
-    const mustTags = [
-      toTag(franchiseTitle),
-      charFirstName && charFirstName.length >= 3 ? toTag(charFirstName) : '',
-      '#Anime',
-      '#Shorts',
-    ].filter((t) => t.length > 1);
-    let base = String(rawTitle || `${franchiseTitle} Ep ${epNum}`).replace(/\s+/g, ' ').trim();
-    const existing = new Set((base.match(/#[a-zA-Z0-9_]+/g) || []).map((t) => t.toLowerCase()));
-    const missing = mustTags.filter((t) => !existing.has(t.toLowerCase()));
-    if (missing.length > 0) {
-      const suffix = ` ${missing.join(' ')}`;
-      const maxBase = Math.max(24, 98 - suffix.length);
-      if (base.length > maxBase) base = base.slice(0, maxBase).replace(/\s+\S*$/, '').trim();
-      base = `${base}${suffix}`;
-    }
-    return base.slice(0, 99);
+    return `${body}${suffix}`;
   };
 
   const probeAudioDurationSec = async (audioPath) => {
@@ -2671,50 +2368,62 @@ async function main() {
     };
   };
 
-  const prompt = `You are an OpenClaw + Gemini 6-person YouTube Studio Creator Team for ${effectiveChannelHandle}.
-CRITICAL RETENTION & DISCOVERY RULES (learned from real YouTube Studio retention data):
-- Opening 0.4s hook stays at 100% stayed-to-watch: open straight into high stakes!
-- ZERO mid-sentence cutoffs: scriptText MUST be STRICTLY 34-42 words so spoken narration finishes cleanly around 15.5-17.5s, leaving a dramatic 2.5s visual climax & seamless loop payoff!
-- NEVER end scriptText on "..." or an incomplete clause; finish with a complete punchy payoff sentence that loops naturally back into sentence 1.
-- youtubeTitle MUST include the franchise hashtag, lead character hashtag (${leadCharacterName || 'main hero'}), #Anime, and #Shorts within 95 chars!
-- Include a provocative 1-sentence engagementQuestion to break 0 comments and drive instant fan debate!
+  // v13 STEP 1: Check Creator's Own clips/ Vault + Study Related Viral Shorts for Hook/Pacing Inspiration
+  const vaultClip = pickPersonalVaultClip();
+  const relatedFeedback = await studyRelatedViralShortsFeedback({
+    animeTitle,
+    epNum,
+    channelHandle: effectiveChannelHandle,
+  });
+
+  const prompt = `You are a Native Gemini YouTube Shorts Editorial Director for ${effectiveChannelHandle}.
+CRITICAL CHANNEL-SAFETY, ACCURACY & RETENTION RULES:
+- Open straight into clear, genuine human commentary on why this moment matters (never generic clickbait filler).
+- ZERO mid-sentence cutoffs: scriptText MUST be STRICTLY 34-42 words so spoken narration finishes cleanly around 15.5-17.5s, leaving a dramatic 2.5s visual payoff!
+- NEVER end scriptText on "..." or an incomplete clause; finish with a complete closing thought.
+- SPELLING ACCURACY: Use the EXACT verified character name "${leadCharacterFullName || leadCharacterName || 'the protagonist'}" — NEVER misspell or invent character names!
+- CLEAN TITLE: Write a sharp, human-readable title <= 78 characters with NO hashtags inside it (a single #Shorts tag will be appended automatically). Never stuff franchise hashtags into the title!
+- HONEST ORIGINALITY SCORE: Score originalityAndSafetyScore honestly from 0 to 100 based on how original, specific, and non-repetitive the commentary actually is (do NOT inflate weak scripts!).
 
 Return strict JSON ONLY (no markdown) with keys:
-- youtubeTitle (max 95 chars, high-curiosity hook + #${animeTitle.replace(/[^a-zA-Z0-9]/g, '')} ${leadCharacterName ? '#' + leadCharacterName.replace(/[^a-zA-Z0-9]/g, '') : ''} #Anime #Shorts)
-- youtubeDescription (concise hook + anime context + hashtags)
-- engagementQuestion (short 1-sentence fan debate question for comments/pinned comment)
-- youtubeTags (array of 8 strings)
-- scriptText (STRICTLY 34-42 words complete-sentence narration: 0.4s shock hook -> escalation -> complete closing payoff sentence that loops back cleanly to sentence 1)
-- captionLines (array of 7-8 ultra-punchy 2-3 WORD MAX captions in ${effectiveLanguage} — final caption must be a clean payoff, NEVER trailing "...")
+- youtubeTitle (<= 78 chars, sharp curiosity hook, ZERO hashtags in this field)
+- thumbnailHeadline (2-4 UPPERCASE WORDS max for the cover frame, e.g. "TURNING POINT")
+- youtubeDescription (genuine 2-3 sentence anime commentary context + subscribe invitation)
+- youtubeHashtags (array of 5-8 clean, accurate franchise/character hashtags starting with # — for description only)
+- engagementQuestion (short 1-sentence fan discussion question)
+- youtubeTags (array of 8 accurate SEO keywords matching the exact anime & character names)
+- scriptText (STRICTLY 34-42 words complete-sentence original commentary)
+- captionLines (array of 7-8 punchy 2-3 WORD MAX captions in ${effectiveLanguage} — NEVER trailing "...")
 - atmosphere (one of: peak_op_sakuga, crimson_embers, cyber_rain, domain_lightning, sakura_ash; prefer ${brainRoute.atmosphere})
-- safetyScore (integer 80-96)
-- safetySummary (1 sentence)
+- originalityAndSafetyScore (honest integer 0-100; score below 75 if generic or repetitive)
+- safetySummary (1 honest sentence)
 
-Target Channel Selected by OpenClaw + Gemini Brain: ${effectiveChannelHandle} (${brainRoute.channelName})
-Gemini Brain Routing Reason: ${brainRoute.routingReason}
+Target Channel: ${effectiveChannelHandle} (${brainRoute.channelName})
 Format: ${slotMode}
 Anime: ${animeTitle} Episode ${epNum}
-Lead Character: ${leadCharacterName || 'Protagonist'}
+Verified Lead Character Name (spell EXACTLY as written): ${leadCharacterFullName || 'Protagonist'}
 Synopsis: ${synopsis}
-Self-Evolving Channel Memory:
-${memoryMd.slice(0, 1200)}`;
+Visual Source: ${vaultClip ? 'Creator own clips/ vault video' : 'Original motion-graphics commentary'}
+Related Shorts Inspiration:
+${relatedFeedback.feedbackMarkdown}
+Channel Memory:
+${memoryMd.slice(0, 900)}`;
 
   const { data: generated, engineUsed } = await callAiDirectorJson(prompt);
   const music = pickNoCopyrightMusicTrack();
-  const finalYoutubeTitle = ensureTitleDiscoveryTags(
+  const finalYoutubeTitle = formatCleanShortsTitle(
     generated.youtubeTitle || `${animeTitle} Ep ${epNum}`,
-    animeTitle,
-    leadCharacterName
+    animeTitle
   );
 
-  let activeGenome = { cutCadenceSec: 2.0, visualComplexityTier: 5 };
+  let activeGenome = { cutCadenceSec: 2.2, visualComplexityTier: 5 };
   try {
     if (fs.existsSync(GENOME_FILE)) {
       activeGenome = { ...activeGenome, ...JSON.parse(fs.readFileSync(GENOME_FILE, 'utf8')) };
     }
   } catch {}
 
-  const targetMaxDur = Math.max(17, Math.min(25, Number(BOT_CONFIG.geminiBrain?.openClaw?.maxTargetDurationSec) || 20));
+  const targetMaxDur = Math.max(17, Math.min(25, Number(BOT_CONFIG.maxTargetDurationSec) || 20));
   let durationSec = targetMaxDur;
   const captions = Array.isArray(generated.captionLines) && generated.captionLines.length
     ? generated.captionLines.slice(0, 10).map((c) => String(c || '').replace(/\.{3,}$/, '!').trim()).filter(Boolean)
@@ -2744,7 +2453,7 @@ ${memoryMd.slice(0, 1200)}`;
         console.log(`v9 FFmpeg silenceremove cut dead air: ${silRes.beforeDur.toFixed(2)}s -> ${silRes.afterDur.toFixed(2)}s`);
       }
       voiceDurationSec = await probeAudioDurationSec(voicePath);
-      if (BOT_CONFIG.geminiBrain?.openClaw?.autoFitVoiceDuration !== false && voiceDurationSec > 0) {
+      if (BOT_CONFIG.autoFitVoiceDuration !== false && voiceDurationSec > 0) {
         const idealVoiceMax = targetMaxDur - 1.5;
         if (voiceDurationSec > idealVoiceMax) {
           // Gently tighten vocal tempo up to 1.14x so delivery stays crisp, and expand Short duration up to 24s if still needed so final word NEVER clips!
@@ -2795,9 +2504,9 @@ ${memoryMd.slice(0, 1200)}`;
     }
   }
 
-  // v11 CINEMATIC DIRECTOR: Prepare No Copyright Music FIRST, detect real beat onsets & bass drop,
-  // generate subtle beat-synced transition SFX, and lock ALL visuals to the real music grid!
-  const activeDirectorDna = BOT_CONFIG.geminiBrain?.directorDna || {};
+  // v13 CINEMATIC DIRECTOR: Load mutable Director DNA from analytics/director-dna.json,
+  // detect real audio beat onsets & bass drop, and lock visuals cleanly to the music grid!
+  const activeDirectorDna = loadDirectorDna();
   const beatPath =
     music.filePath ||
     generateCinematicTensionDropWav(durationSec + 1, path.join(WORK_DIR, 'beat.wav'), activeDirectorDna);
@@ -2807,7 +2516,6 @@ ${memoryMd.slice(0, 1200)}`;
     ? generateTransitionSfxWav(durationSec + 0.5, beatGrid.cutTimesSec, beatGrid.dropTimeSec, path.join(WORK_DIR, 'sfx.wav'))
     : null;
 
-  // Always build the full-bleed 9:16 30fps v11 Cinematic Director HTML film locked to real beatGrid
   const htmlFilmPath = path.join(WORK_DIR, 'film.html');
   buildRichHtmlAnimeFilmFile({
     animeTitle,
@@ -2830,36 +2538,15 @@ ${memoryMd.slice(0, 1200)}`;
   const requestedRenderer = (process.env.RENDERER_OVERRIDE && process.env.RENDERER_OVERRIDE !== 'auto')
     ? process.env.RENDERER_OVERRIDE
     : (BOT_CONFIG.visualRenderer || 'html_anime_film');
-  const sourceMode = process.env.SOURCE_MODE || 'social_scout_first';
-  const copyrightShield = BOT_CONFIG.geminiBrain?.socialScout?.copyrightShield || {
-    stripOriginalAudio: true,
-    maxUncutShotSec: 3.0,
-    speedFactor: 1.06,
-    mirrorHorizontal: true,
-    watermarkCropZoomPct: 110,
-    celSharpenAndHueShift: true,
-    musicLicenseSource: 'ncs_credited',
-    fairUseAttributionText:
-      'Transformative anime commentary, analysis, and custom editing created under Fair Use (17 U.S.C. § 107). Original studio audio removed; 100% original narration & copyright-free music.',
-    minPublicSafetyScore: 85,
-  };
 
-  const vaultClip = pickPersonalVaultClip();
-  const socialClip =
-    !vaultClip && sourceMode !== 'html_anime_film'
-      ? await scoutAndDownloadRealSocialClip({ animeTitle, epNum, memoryMd })
-      : null;
-  const stockClip =
-    vaultClip || socialClip ? null : await fetchWatermarkFreePexelsVideo(path.join(WORK_DIR, 'stock.mp4'));
+  const stockClip = vaultClip ? null : await fetchWatermarkFreePexelsVideo(path.join(WORK_DIR, 'stock.mp4'));
 
   let rendererUsed = 'multi_scene_motion_ffmpeg';
-  let hasMotionClip = Boolean(vaultClip || socialClip || stockClip);
-  let appliedMaxShotSec = 2.6;
-  let visualTransformApplied = true;
+  let hasMotionClip = Boolean(vaultClip || stockClip);
   const htmlVideoOnlyPath = path.join(WORK_DIR, 'html-film-video.mp4');
 
-  // Priority cascade: vaultClip -> v10 scouted socialClip (beat-synced + color-graded) -> v11 Cinematic Director HTML Cinema -> multi-scene FFmpeg
-  if (!vaultClip && !socialClip && (requestedRenderer === 'html_anime_film' || BOT_CONFIG.geminiBrain?.socialScout?.fallbackToHtmlCinema !== false)) {
+  // Channel-Safe Priority Cascade: 1. Creator's own clips/ vault -> 2. Licensed Pexels video -> 3. Original 30fps HTML Motion Graphics -> 4. Multi-scene FFmpeg
+  if (!vaultClip && !stockClip && requestedRenderer === 'html_anime_film') {
     const renderedHtml = await renderHtmlFilmWithHeadlessChrome({
       htmlPath: htmlFilmPath,
       durationSec,
@@ -2867,7 +2554,7 @@ ${memoryMd.slice(0, 1200)}`;
       outVideoOnlyMp4: htmlVideoOnlyPath,
     });
     if (renderedHtml && fs.existsSync(htmlVideoOnlyPath)) {
-      rendererUsed = 'html_anime_film_v11_cinematic_director';
+      rendererUsed = 'html_anime_film_v13_director';
       hasMotionClip = true;
     }
   }
@@ -2902,7 +2589,7 @@ ${memoryMd.slice(0, 1200)}`;
     return [`[${musicIdx}:a]volume=0.82,loudnorm=I=-14:TP=-1.5:LRA=9,alimiter=limit=0.95[a]`];
   };
 
-  if (rendererUsed === 'html_anime_film_v11_cinematic_director') {
+  if (rendererUsed === 'html_anime_film_v13_director') {
     const ffArgs = ['-y', '-i', htmlVideoOnlyPath];
     let nextIdx = 1;
     const musicIdx = nextIdx++;
@@ -2930,8 +2617,8 @@ ${memoryMd.slice(0, 1200)}`;
     );
     await runCmd('ffmpeg', ffArgs);
   } else {
-    if (!vaultClip && !socialClip && !stockClip && scenePaths.length === 0) {
-      throw new Error('Could not download AniList visuals.');
+    if (!vaultClip && !stockClip && scenePaths.length === 0) {
+      throw new Error('No creator vault clip, Pexels video, or fallback artwork available.');
     }
     const assPath = path.join(WORK_DIR, 'karaoke.ass');
     writeAssKaraokeFile(wordChunks, captions, durationSec, assPath);
@@ -2950,27 +2637,20 @@ ${memoryMd.slice(0, 1200)}`;
 
     const ffArgs = ['-y'];
     const filterParts = [];
-    const activeVideoClip = vaultClip || socialClip?.filePath || stockClip;
+    const activeVideoClip = vaultClip || stockClip;
     if (activeVideoClip) {
-      rendererUsed = vaultClip
-        ? 'personal_vault_director_v11'
-        : socialClip
-        ? `social_scout_${socialClip.platform}_director_v11`
-        : 'pexels_vertical_director_v11';
-      const srcDur = socialClip?.durationSec || (await probeAudioDurationSec(activeVideoClip)) || durationSec;
+      rendererUsed = vaultClip ? 'creator_vault_director_v13' : 'pexels_licensed_director_v13';
+      const srcDur = (await probeAudioDurationSec(activeVideoClip)) || durationSec;
       ffArgs.push('-i', activeVideoClip);
-      const micro = buildCopyrightSafeMicroCutFilter({
+      const edited = buildBeatSyncedVaultFilter({
         inputDurationSec: srcDur,
         targetDurationSec: durationSec,
-        shield: copyrightShield,
         postFilter,
         beatGrid,
         directorDna: activeDirectorDna,
       });
-      appliedMaxShotSec = micro.appliedMaxShotSec;
-      visualTransformApplied = true;
-      filterParts.push(...micro.filterLines);
-      console.log(`v11 Cinematic Director Remaster: ${micro.segCount} beat-locked cuts (<= ${appliedMaxShotSec}s, drop @ ${beatGrid.dropTimeSec}s), Human Color Psychology grade, 100% original audio stripped, CRF 18`);
+      filterParts.push(...edited.filterLines);
+      console.log(`v13 Beat-Synced Vault/Licensed Render: ${edited.segCount} cuts (drop @ ${beatGrid.dropTimeSec}s), Human Color Psychology grade, CRF 18`);
     } else {
       const totalCuts = Math.max(7, scenePaths.length);
       const fadeDur = 0.22;
@@ -3059,27 +2739,25 @@ ${memoryMd.slice(0, 1200)}`;
     });
   }
 
-  const copyrightAudit = {
-    originalAudioStripped: true,
-    maxUncutShotWithinLimit: appliedMaxShotSec <= 3.5,
-    visualTransformApplied,
-    copyrightSafeMusic: true,
-    originalVoiceCommentary: voiceResult.ok || slotMode === 'silent_amv',
+  // HONEST OBJECTIVE QUALITY & ORIGINALITY AUDIT GATE (never inflated or defaulted to 90!)
+  const scriptWordCount = scriptToSpeak.split(/\s+/).filter(Boolean).length;
+  const objectiveChecks = {
+    broadcastSpecPassed: audit.passed,
+    originalOrLicensedMedia: Boolean(vaultClip || stockClip || rendererUsed === 'html_anime_film_v13_director'),
+    cleanTitleNoTruncation: finalYoutubeTitle.length <= 95 && !/#\S*$/.test(finalYoutubeTitle.replace(/\s+#Shorts$/, '')),
+    completeCommentaryLength: slotMode === 'silent_amv' || (scriptWordCount >= 28 && scriptWordCount <= 48),
+    licensedOrOriginalMusic: true,
   };
-  const passedCopyrightChecks = Object.values(copyrightAudit).filter(Boolean).length;
-  const computedCopyrightScore = Math.round((passedCopyrightChecks / 5) * 100);
-  const rawSafetyScore = Math.max(0, Math.min(100, Math.round(Number(generated.safetyScore) || 90)));
-  const safetyScore = Math.min(
-    rawSafetyScore,
-    socialClip ? Math.round((socialClip.copyrightSafetyScore + computedCopyrightScore) / 2) : computedCopyrightScore
-  );
+  const passedChecks = Object.values(objectiveChecks).filter(Boolean).length;
+  const objectiveScore = Math.round((passedChecks / 5) * 100);
+  const rawModelScore = Number(generated.originalityAndSafetyScore);
+  const modelScore = Number.isFinite(rawModelScore) ? Math.max(0, Math.min(100, Math.round(rawModelScore))) : 0;
+  // Combine conservatively: require BOTH objective checks and honest Gemini score to pass!
+  const safetyScore = modelScore > 0 ? Math.min(objectiveScore, modelScore) : Math.min(objectiveScore, 60);
 
-  console.log('Broadcast + 5-Check Copyright Shield Audit Gate:', { ...audit, copyrightAudit, safetyScore });
+  console.log('Honest Quality & Originality Audit Gate:', { ...audit, objectiveChecks, modelScore, objectiveScore, safetyScore });
 
-  const minPublicScore = Math.max(
-    Number(BOT_CONFIG.minSafetyScore) || 75,
-    Number(copyrightShield.minPublicSafetyScore) || 85
-  );
+  const minPublicScore = Math.max(75, Math.min(95, Number(BOT_CONFIG.minSafetyScore) || 80));
   let effectivePrivacy =
     BOT_CONFIG.youtubePrivacy === 'public' && safetyScore < minPublicScore
       ? 'unlisted'
@@ -3094,49 +2772,83 @@ ${memoryMd.slice(0, 1200)}`;
 
   const engagementQuestion = String(
     generated.engagementQuestion ||
-      `Could anyone else in ${animeTitle} survive this exact moment? Drop your pick below!`
+      `What did you think of this turning point in ${animeTitle}? Share your take below!`
   ).trim().slice(0, 180);
 
-  const fairUseBlock = String(
-    copyrightShield.fairUseAttributionText ||
-      'Transformative anime commentary, analysis, and custom editing created under Fair Use (17 U.S.C. § 107). Original studio audio removed; 100% original narration & copyright-free music.'
+  // Build Custom Cover Thumbnail (saved to output/thumbnail-latest.jpg & uploaded to YouTube)
+  const thumbPath = path.join(WORK_DIR, 'thumbnail-latest.jpg');
+  const thumbHeadline = String(
+    generated.thumbnailHeadline || captions[0] || `${animeTitle.slice(0, 14)} EP ${epNum}`
   ).trim();
+  const thumbRender = await generateCustomThumbnailJpg({
+    mp4Path: outMp4,
+    dropTimeSec: beatGrid.dropTimeSec,
+    headline: thumbHeadline,
+    channelHandle: effectiveChannelHandle,
+    outJpgPath: thumbPath,
+  });
+
+  // Clean description hashtags (6-8 accurate tags in description; title stays clean with only #Shorts!)
+  const rawTagPool = [
+    ...(Array.isArray(generated.youtubeHashtags) ? generated.youtubeHashtags : []),
+    `#${animeTitle.replace(/[^a-zA-Z0-9]/g, '').slice(0, 24)}`,
+    leadCharacterName ? `#${leadCharacterName.replace(/[^a-zA-Z0-9]/g, '')}` : '',
+    '#AnimeShorts',
+    '#Anime',
+    '#Shorts',
+  ];
+  const uniqueHashtags = [
+    ...new Set(
+      rawTagPool
+        .map((t) => {
+          const clean = String(t || '').replace(/[^a-zA-Z0-9#]/g, '');
+          if (!clean || clean === '#') return '';
+          return clean.startsWith('#') ? clean : `#${clean}`;
+        })
+        .filter((t) => t.length >= 3 && t.length <= 28)
+    ),
+  ].slice(0, 8);
 
   const fullDescription = [
     engagementQuestion ? `💬 ${engagementQuestion}` : '',
     '',
-    String(generated.youtubeDescription || `${animeTitle} Episode ${epNum} Short by ${effectiveChannelHandle}`),
+    String(generated.youtubeDescription || `${animeTitle} Episode ${epNum} commentary by ${effectiveChannelHandle}`),
     '',
     BOT_CONFIG.autoIncludeNcsCredit ? music.credit : '',
-    fairUseBlock,
-    '#Shorts #AnimeShorts #Anime',
+    '',
+    uniqueHashtags.join(' '),
   ].filter(Boolean).join('\n');
 
   let ytVideoId = '';
   let secretUsed = brainRoute.refreshTokenSecretName || 'YT_REFRESH_TOKEN';
   let debateCommentPosted = false;
+  let thumbnailUploaded = false;
   let auditStatus = 'passed';
   if (BOT_CONFIG.enablePreUploadAudit && !audit.passed) {
     auditStatus = 'blocked';
-    console.error('UPLOAD BLOCKED BY BROADCAST AUDIT GATE:', audit.issues.join(' | '));
+    console.error('UPLOAD BLOCKED BY QUALITY AUDIT GATE:', audit.issues.join(' | '));
   } else if (effectivePrivacy === 'brain_held') {
-    console.log('Gemini Brain held this Short as artifact_only for review:', brainRoute.routingReason);
+    console.log('Held as artifact_only for manual review:', brainRoute.routingReason);
   } else {
     const uploadRes = await uploadToYouTube({
       videoPath: outMp4,
       title: finalYoutubeTitle,
       description: fullDescription,
-      tags: Array.isArray(generated.youtubeTags) ? generated.youtubeTags : ['anime', 'shorts'],
+      tags: Array.isArray(generated.youtubeTags) ? generated.youtubeTags : [animeTitle, 'anime', 'shorts'],
       privacy: effectivePrivacy,
       refreshTokenSecretName: brainRoute.refreshTokenSecretName,
     });
     ytVideoId = uploadRes?.videoId || '';
     secretUsed = uploadRes?.secretUsed || secretUsed;
-    if (
-      ytVideoId &&
-      uploadRes?.accessToken &&
-      BOT_CONFIG.geminiBrain?.socialScout?.autoPostDebateComment !== false
-    ) {
+    if (ytVideoId && uploadRes?.accessToken && thumbRender.ok) {
+      const thumbUp = await uploadCustomThumbnail({
+        accessToken: uploadRes.accessToken,
+        videoId: ytVideoId,
+        jpgPath: thumbPath,
+      });
+      thumbnailUploaded = Boolean(thumbUp.uploaded);
+    }
+    if (ytVideoId && uploadRes?.accessToken && BOT_CONFIG.autoPostDebateComment !== false) {
       const commentRes = await postDebateTopComment({
         accessToken: uploadRes.accessToken,
         videoId: ytVideoId,
@@ -3150,6 +2862,7 @@ ${memoryMd.slice(0, 1200)}`;
     id: `bot-${Date.now()}`,
     animeTitle,
     episodeNumber: epNum,
+    leadCharacter: leadCharacterFullName || leadCharacterName,
     slotMode,
     targetChannelHandle: effectiveChannelHandle,
     targetChannelName: brainRoute.channelName,
@@ -3159,10 +2872,12 @@ ${memoryMd.slice(0, 1200)}`;
     brainRoutingReason: brainRoute.routingReason,
     renderer: rendererUsed,
     agentEngine: engineUsed,
-    scoutPlatform: socialClip?.platform || 'anilist_html_cinema',
-    scoutSourceUrl: socialClip?.sourceUrl || '',
-    tournamentScore: socialClip?.tournamentScore || brainRoute.confidenceScore,
-    copyrightAuditChecksPassed: passedCopyrightChecks,
+    mediaSource: vaultClip ? 'creator_vault' : stockClip ? 'pexels_licensed' : 'original_html_cinema',
+    relatedShortsStudied: relatedFeedback?.relatedShorts?.length || 0,
+    thumbnailHeadline: thumbHeadline,
+    thumbnailUploaded,
+    hashtagsCount: uniqueHashtags.length,
+    qualityChecksPassed: passedChecks,
     debateCommentPosted,
     karaokeSource,
     silenceTrimmed,
@@ -3175,17 +2890,17 @@ ${memoryMd.slice(0, 1200)}`;
     hasVoiceover: voiceResult.ok,
     auditStatus,
     auditSummary: audit.passed
-      ? `PASS v10 · ${effectiveChannelHandle} (${rendererUsed}) · Shield ${passedCopyrightChecks}/5 (${safetyScore}/100) · ${voiceDurationSec ? voiceDurationSec.toFixed(1) + 's/' + durationSec + 's loop-safe' : durationSec + 's'} · ${audit.fullBleedCoveragePct}% 9:16 · ${audit.meanDb.toFixed(1)} dB`
+      ? `PASS v13 · ${effectiveChannelHandle} (${rendererUsed}) · Quality ${passedChecks}/5 (Honest ${safetyScore}/100) · ${voiceDurationSec ? voiceDurationSec.toFixed(1) + 's/' + durationSec + 's' : durationSec + 's'} · ${audit.fullBleedCoveragePct}% 9:16`
       : `BLOCKED · ${audit.issues.join('; ')}`,
     youtubeVideoId: ytVideoId,
-    youtubeTitle: finalYoutubeTitle.slice(0, 100),
+    youtubeTitle: finalYoutubeTitle,
     musicTrack: music.title,
     safetyScore,
     privacy: ytVideoId ? effectivePrivacy : auditStatus === 'blocked' ? 'audit_blocked' : effectivePrivacy === 'brain_held' ? 'brain_held' : 'artifact_only',
     uploadedAt: new Date().toISOString(),
   });
   saveUploadLog(uploadLog);
-  console.log('Cutline v10 6-Stage Zero-Touch Copyright-Safe Engine run complete:', { targetChannel: effectiveChannelHandle, secretUsed, scoutPlatform: socialClip?.platform || 'html_cinema', safetyScore, passedCopyrightChecks, debateCommentPosted, finalYoutubeTitle, silenceTrimmed, karaokeSource, voiceDurationSec, durationSec, animeTitle, epNum, atmosphere, rendererUsed, engineUsed, fullBleedCoveragePct: audit.fullBleedCoveragePct, motionScore: audit.motionScore, audioMeanDb: audit.meanDb, auditStatus, ytVideoId });
+  console.log('Cutline v13 Channel-Safe Shorts run complete:', { targetChannel: effectiveChannelHandle, rendererUsed, engineUsed, safetyScore, passedChecks, thumbnailUploaded, debateCommentPosted, finalYoutubeTitle, auditStatus, ytVideoId });
 }
 
 main().catch((err) => {
