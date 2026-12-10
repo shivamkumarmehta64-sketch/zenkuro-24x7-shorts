@@ -1,15 +1,14 @@
 /**
- * Cutline 24/7 Free Cloud Anime Shorts Bot (v7 — Gemini Autonomous Multi-Channel Brain + Peak OP Sakuga 30fps Cinema)
+ * Cutline 24/7 Free Cloud Anime Shorts Bot (v11 — Cinematic Director Engine + Real Audio Beat-Sync + Human Color Psychology)
  *
- * AUTONOMOUS GEMINI BRAIN + PEAK OP SAKUGA v6 + YT STUDIO CREATOR TEAM v5:
- * 1. Gemini Multi-Channel Brain Router: evaluates every active YouTube channel in BOT_CONFIG.geminiBrain.channelFleet,
- *    checks 24h daily upload caps, picks the single best-fit channel + refresh token secret + format + atmosphere + voice + privacy,
- *    and logs every autonomous routing rationale into analytics/brain-decisions.json.
- * 2. Full-Bleed 9:16 Zero-HUD Cinema: mobile:false + exact 720x1280 CDP capture + cropdetect >=92% gate.
- * 3. Peak OP Sakuga Variable-Rhythm Montage across up to 10 AniList character portraits (0.55s rapid bursts + split duality).
- * 4. Voice-First Broadcast Audio: FFmpeg sidechaincompress ducking + 1.2-2.8 kHz vocal EQ carve so narrator always leads.
+ * v11 CINEMATIC DIRECTOR UPGRADES:
+ * 1. Real Audio Beat-Onset & Bass-Drop Detector (FFmpeg float32 PCM energy flux) locking visual cuts & SFX to the real music track.
+ * 2. Human Color Psychology (60/30/10 cohesive split-tone grading) & clean Visual Hierarchy (unobstructed upper-third character eyes, zero clutter).
+ * 3. Human-Only Channel Style Study: excludes bot-uploaded video IDs when studying the creator's own YouTube Shorts.
+ * 4. 3-Bus Organic Human Audio Mix: warm -14 LUFS narrator + breathing slow-release sidechain music + subtle air-whoosh transition SFX.
+ * 5. Full v10 3-Platform Social Scout + 6-Layer Copyright Shield intact (<= 3.2s beat-locked micro-cuts, 100% original audio replacement).
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -128,6 +127,141 @@ const BOT_CONFIG = {
         "fairUseAttributionText": "Transformative anime commentary, analysis, and custom editing created under Fair Use (17 U.S.C. § 107). Original studio audio removed; 100% original narration & copyright-free music.",
         "minPublicSafetyScore": 85
       }
+    },
+    "directorDna": {
+      "enabled": true,
+      "analyzedAt": 1796873559750,
+      "channelHandle": "@ZenkuroAnime",
+      "humanShortsStudiedCount": 8,
+      "botShortsExcludedCount": 0,
+      "humanStyleSummary": "The creator utilizes a high-octane, rhythm-focused editing style that prioritizes emotional impact and character-driven highlights. The pacing relies on tight beat-syncing with heavy atmospheric phonk, keeping visual information centered to ensure rapid-fire cuts remain legible and punchy.",
+      "whyPreviousOutputsFeltRobotic": "Automated outputs fail because they lack 'intentional silence'—the brief pauses before a massive impact—and they tend to overlay graphical clutter that masks the core character emotion, which is the anchor for human interest.",
+      "colorPsychology": {
+        "profileId": "tension_crimson",
+        "label": "Tension & Adrenaline (Obsidian / Crimson)",
+        "emotionTrigger": "High stakes, rivalry, rage, betrayal — triggers immediate visual urgency without neon fatigue",
+        "primaryShadowHex": "#0A0D14",
+        "midtoneTintHex": "#181E2B",
+        "accentHighlightHex": "#EF4444",
+        "contrast": 1.12,
+        "saturation": 1.08,
+        "vignetteStrength": 0.56,
+        "filmGrainPct": 4,
+        "ffmpegColorBalance": "rs=0.03:gs=-0.02:bs=-0.03:rm=0.04:gm=-0.01:bm=-0.02:rh=0.05:gh=-0.01:bh=-0.02"
+      },
+      "visualHierarchy": {
+        "focalEyeLinePct": 38,
+        "subjectCleanZone": true,
+        "cameraMotionStyle": "beat_whip_controlled",
+        "transitionStyle": "clean_hard_cut_on_beat",
+        "captionPositionY": 74,
+        "typographyStyle": "cinema_bold_gold"
+      },
+      "audioMixProfile": {
+        "preferredBpm": 128,
+        "beatSyncStrictness": "phrase_and_drop_lock",
+        "preDropBreathMs": 180,
+        "dropTimestampRatio": 0.38,
+        "musicUnderVoiceGain": 0.22,
+        "sfxWhooshOnCut": true,
+        "ncsTrackPreference": "Dark aggressive phonk with heavy sub-bass and crisp orchestral brass stabs"
+      },
+      "humanEditingRules": [
+        "Prioritize the character's eye-line as the primary focal point; never let text or motion graphics obscure the character's face during key emotional shifts.",
+        "Utilize 'beat-anchored cuts' where the transition point aligns strictly with the kick-drum transient of the NCS track to ensure visceral physical engagement.",
+        "Implement 'negative-space buffering'—allow 1-2 seconds of relative visual calm before a major power-up or action climax to create anticipation.",
+        "Apply selective saturation masks on action-heavy frames to amplify the intensity of a character's aura without degrading image fidelity.",
+        "Maintain a 3-frame buffer for all whip-pan transitions to mimic physical camera movement and prevent digital stuttering.",
+        "Typography must be anchored at the 74% vertical mark to ensure legibility across all mobile aspect ratios without interfering with the subject's presence.",
+        "Use distinct, punchy SFX (impact thuds, sword clangs, air-whooshes) layered 3db above the music track to provide 'tactile' feedback for the audience."
+      ],
+      "studiedHumanShorts": [
+        {
+          "videoId": "cgcIZDSjX6c",
+          "title": "Lily Breaks Her Limit! #TheLaidOffCheatGrantingMageEnjoysaSecondLeaseonLife #Lily #TheLaidOff",
+          "views": 17,
+          "likes": 0,
+          "durationSec": 45,
+          "thumbnailUrl": "https://i.ytimg.com/vi/cgcIZDSjX6c/mqdefault.jpg",
+          "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
+        },
+        {
+          "videoId": "B4I6Zrly-rI",
+          "title": "Monkey D. Luffy Shakes the Grand Line! | One Piece Ep 1180 #Shorts",
+          "views": 15,
+          "likes": 0,
+          "durationSec": 35,
+          "thumbnailUrl": "https://i.ytimg.com/vi/B4I6Zrly-rI/mqdefault.jpg",
+          "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
+        },
+        {
+          "videoId": "oYveMsOnG4E",
+          "title": "Asta's Desperate Raid on the Spade Kingdom! ⚔️ #Shorts",
+          "views": 10,
+          "likes": 0,
+          "durationSec": 35,
+          "thumbnailUrl": "https://i.ytimg.com/vi/oYveMsOnG4E/mqdefault.jpg",
+          "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
+        },
+        {
+          "videoId": "6yh421CqPQk",
+          "title": "Black Clover Goes HARD 🔥 | #asta & #yuno  Edit ⚡#blackcloverseason2  #shorts​ #animeshorts #reels",
+          "views": 9,
+          "likes": 0,
+          "durationSec": 35,
+          "thumbnailUrl": "https://i.ytimg.com/vi/6yh421CqPQk/mqdefault.jpg",
+          "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
+        },
+        {
+          "videoId": "IlVLDvbROIc",
+          "title": "THE MOST INSANE BLACK CLOVER MOMENT🔥🥶 #BlackClover #AnimeEdit #Shorts#newepisode #blackcloverseason2",
+          "views": 8,
+          "likes": 1,
+          "durationSec": 35,
+          "thumbnailUrl": "https://i.ytimg.com/vi/IlVLDvbROIc/mqdefault.jpg",
+          "whatWorkedForHumans": "The direct, high-contrast framing of the Black Clover moment immediately communicates intensity without needing context, driving instant re-watchability."
+        },
+        {
+          "videoId": "Ol7L2RpVIyU",
+          "title": "They Called Him a Loser… Until Toji Appeared#Shorts #zeninclan #jujutsukaisen #jjk  #TojiFushiguro",
+          "views": 7,
+          "likes": 1,
+          "durationSec": 35,
+          "thumbnailUrl": "https://i.ytimg.com/vi/Ol7L2RpVIyU/mqdefault.jpg",
+          "whatWorkedForHumans": "The use of the 'underdog turning point' narrative hook works perfectly as a 35s short, pulling viewers in by subverting their expectations of the character Toji."
+        },
+        {
+          "videoId": "A6se9a5vPM0",
+          "title": "THE ARRIVAL OF THE KING OF DEVILS. 👑💀 #anime  #blackclover #blackcloveredit #asta #lucifero#shorts",
+          "views": 6,
+          "likes": 1,
+          "durationSec": 35,
+          "thumbnailUrl": "https://i.ytimg.com/vi/A6se9a5vPM0/mqdefault.jpg",
+          "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
+        },
+        {
+          "videoId": "ky7ctrI729A",
+          "title": "Jujutsu Kaisen — Mahoraga \"Endure & Evolve\" Phonk Edit#Mahoraga #JJK #JJKedit #AnimeEdit #shorts#amv",
+          "views": 6,
+          "likes": 1,
+          "durationSec": 35,
+          "thumbnailUrl": "https://i.ytimg.com/vi/ky7ctrI729A/mqdefault.jpg",
+          "whatWorkedForHumans": "The thematic connection between Mahoraga's 'Endure & Evolve' concept and the track's driving rhythm creates a coherent narrative loop that feels authored, not random."
+        }
+      ],
+      "peerBenchmarks": [
+        {
+          "creatorOrVideo": "Alty Anime / Velocity Edit Specialists",
+          "techniqueLearned": "Velocity ramping on action impacts",
+          "howToApply": "Engine will apply 1.5x speed interpolation at the exact moment of character contact, dropping to 0.8x for the impact frame."
+        },
+        {
+          "creatorOrVideo": "Top tier AMV community",
+          "techniqueLearned": "Color grading consistent with the 'mood' of the specific arc",
+          "howToApply": "Engine will apply a 'Crimson' LUT when the character enters a high-stakes/battle phase to push the emotional temperature of the edit."
+        }
+      ],
+      "peerReferenceUrls": []
     }
   }
 };
@@ -241,38 +375,93 @@ async function syncYouTubeMemory(uploadLog) {
   if (!BOT_CONFIG.enableSelfLearningMemory) return loadMemoryMarkdown();
   try {
     const accessToken = await getYouTubeAccessToken();
-    const recentIds = uploadLog
-      .map((u) => u.youtubeVideoId)
-      .filter((id) => typeof id === 'string' && /^[a-zA-Z0-9_-]{6,20}$/.test(id))
-      .slice(0, 15);
-    if (!accessToken || recentIds.length === 0) return loadMemoryMarkdown();
-
-    const statsRes = await fetch(
-      `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${encodeURIComponent(recentIds.join(','))}`,
-      { headers: { Authorization: `Bearer ${accessToken}` } }
+    const botIdSet = new Set(
+      uploadLog
+        .map((u) => u.youtubeVideoId)
+        .filter((id) => typeof id === 'string' && /^[a-zA-Z0-9_-]{6,20}$/.test(id))
     );
-    if (!statsRes.ok) return loadMemoryMarkdown();
-    const statsJson = await statsRes.json();
-    const items = Array.isArray(statsJson?.items) ? statsJson.items : [];
-    if (!items.length) return loadMemoryMarkdown();
+    const directorDna = BOT_CONFIG.geminiBrain?.directorDna || {};
+    const directorRules = Array.isArray(directorDna.humanEditingRules) ? directorDna.humanEditingRules : [];
 
-    const rows = items
-      .map((v) => {
-        const views = Number(v?.statistics?.viewCount) || 0;
-        const likes = Number(v?.statistics?.likeCount) || 0;
-        const comments = Number(v?.statistics?.commentCount) || 0;
-        const eng = views > 0 ? Number((((likes + comments) / views) * 100).toFixed(2)) : 0;
-        return { id: String(v.id || ''), title: String(v?.snippet?.title || 'Short'), views, likes, comments, eng };
-      })
-      .sort((a, b) => b.views - a.views);
+    // Fetch channel's OWN uploads playlist so we can study the creator's HUMAN-EDITED Shorts (excluding bot IDs!)
+    let humanRows = [];
+    if (accessToken) {
+      try {
+        const chRes = await fetch(
+          'https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true',
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+        if (chRes.ok) {
+          const chJson = await chRes.json();
+          const uploadsPlaylistId = chJson?.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+          if (uploadsPlaylistId) {
+            const plRes = await fetch(
+              `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=30&playlistId=${encodeURIComponent(uploadsPlaylistId)}`,
+              { headers: { Authorization: `Bearer ${accessToken}` } }
+            );
+            if (plRes.ok) {
+              const plJson = await plRes.json();
+              const allIds = (plJson?.items || [])
+                .map((it) => String(it?.snippet?.resourceId?.videoId || ''))
+                .filter((id) => /^[a-zA-Z0-9_-]{11}$/.test(id));
+              const humanOnlyIds = allIds.filter((id) => !botIdSet.has(id)).slice(0, 20);
+              if (humanOnlyIds.length > 0) {
+                const hRes = await fetch(
+                  `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${encodeURIComponent(humanOnlyIds.join(','))}`,
+                  { headers: { Authorization: `Bearer ${accessToken}` } }
+                );
+                if (hRes.ok) {
+                  const hJson = await hRes.json();
+                  humanRows = (hJson?.items || [])
+                    .map((v) => {
+                      const views = Number(v?.statistics?.viewCount) || 0;
+                      const likes = Number(v?.statistics?.likeCount) || 0;
+                      const comments = Number(v?.statistics?.commentCount) || 0;
+                      const eng = views > 0 ? Number((((likes + comments) / views) * 100).toFixed(2)) : 0;
+                      return { id: String(v.id || ''), title: String(v?.snippet?.title || 'Short'), views, likes, comments, eng };
+                    })
+                    .sort((a, b) => b.views - a.views);
+                }
+              }
+            }
+          }
+        }
+      } catch (hErr) {
+        console.warn('Human-only YouTube playlist study skipped:', hErr?.message || hErr);
+      }
+    }
 
-    const avgViews = Math.round(rows.reduce((s, r) => s + r.views, 0) / rows.length);
-    // v4 Self-Evolving Channel Genome: auto-promote winning hooks, tighten pacing, and compound visual tier
+    const recentBotIds = Array.from(botIdSet).slice(0, 15);
+    let botRows = [];
+    if (accessToken && recentBotIds.length > 0) {
+      const statsRes = await fetch(
+        `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${encodeURIComponent(recentBotIds.join(','))}`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      if (statsRes.ok) {
+        const statsJson = await statsRes.json();
+        botRows = (Array.isArray(statsJson?.items) ? statsJson.items : [])
+          .map((v) => {
+            const views = Number(v?.statistics?.viewCount) || 0;
+            const likes = Number(v?.statistics?.likeCount) || 0;
+            const comments = Number(v?.statistics?.commentCount) || 0;
+            const eng = views > 0 ? Number((((likes + comments) / views) * 100).toFixed(2)) : 0;
+            return { id: String(v.id || ''), title: String(v?.snippet?.title || 'Short'), views, likes, comments, eng };
+          })
+          .sort((a, b) => b.views - a.views);
+      }
+    }
+
+    // Prioritize the creator's OWN human-edited Shorts as our style north star!
+    const primaryRows = humanRows.length > 0 ? humanRows : botRows;
+    if (!primaryRows.length) return loadMemoryMarkdown();
+
+    const avgViews = Math.round(primaryRows.reduce((s, r) => s + r.views, 0) / primaryRows.length);
     let genome = {
       generation: 1,
-      visualComplexityTier: 3,
-      cutCadenceSec: 3.4,
-      targetBpm: 132,
+      visualComplexityTier: 4,
+      cutCadenceSec: 2.2,
+      targetBpm: Number(directorDna?.audioMixProfile?.preferredBpm) || 124,
       winningHookPattern: 'curiosity_gap',
       avgViewsHistory: [],
     };
@@ -281,7 +470,7 @@ async function syncYouTubeMemory(uploadLog) {
         genome = { ...genome, ...JSON.parse(fs.readFileSync(GENOME_FILE, 'utf8')) };
       }
     } catch {}
-    const topTitleLower = String(rows[0]?.title || '').toLowerCase();
+    const topTitleLower = String(primaryRows[0]?.title || '').toLowerCase();
     const winningHookPattern = /devil|villain|king|cold|mahoraga|dark/i.test(topTitleLower)
       ? 'villain_monologue'
       : /raid|insane|power|awakening|battle/i.test(topTitleLower)
@@ -289,11 +478,13 @@ async function syncYouTubeMemory(uploadLog) {
       : 'curiosity_gap';
     const nextGenome = {
       generation: Number(genome.generation || 1) + 1,
-      visualComplexityTier: Math.min(5, Math.max(3, Number(genome.visualComplexityTier || 3) + (rows.length >= 3 ? 1 : 0))),
-      cutCadenceSec: Number(Math.max(2.1, (Number(genome.cutCadenceSec) || 3.4) - 0.15).toFixed(2)),
-      targetBpm: Math.min(144, Number(genome.targetBpm || 132) + 1),
+      visualComplexityTier: 5,
+      cutCadenceSec: Number(Math.max(1.9, Math.min(2.6, Number(genome.cutCadenceSec) || 2.2)).toFixed(2)),
+      targetBpm: Number(directorDna?.audioMixProfile?.preferredBpm) || 124,
       winningHookPattern,
-      topPerformerTitle: rows[0]?.title || '',
+      topPerformerTitle: primaryRows[0]?.title || '',
+      humanShortsStudied: humanRows.length,
+      botShortsExcluded: botIdSet.size,
       avgViews,
       avgViewsHistory: [...(Array.isArray(genome.avgViewsHistory) ? genome.avgViewsHistory.slice(-19) : []), { gen: Number(genome.generation || 1) + 1, avgViews, at: new Date().toISOString() }],
       updatedAt: new Date().toISOString(),
@@ -301,22 +492,24 @@ async function syncYouTubeMemory(uploadLog) {
     fs.writeFileSync(GENOME_FILE, JSON.stringify(nextGenome, null, 2) + '\n', 'utf8');
 
     const md = [
-      `# ${BOT_CONFIG.channelHandle} Self-Evolving YouTube Memory (Gen ${nextGenome.generation})`,
+      `# ${BOT_CONFIG.channelHandle} v11 Cinematic Director Memory (Gen ${nextGenome.generation})`,
       `Updated: ${new Date().toISOString()}`,
-      `Tracked Uploads: ${rows.length} | Avg Views: ${avgViews} | Visual Tier: ${nextGenome.visualComplexityTier}/5 | Cut Cadence: ${nextGenome.cutCadenceSec}s`,
+      `Creator's Own Human Shorts Studied: ${humanRows.length} (Bot Uploads Excluded: ${botIdSet.size}) | Avg Human Views: ${avgViews}`,
       '',
-      '## Top Performing Hooks & Titles',
-      ...rows.slice(0, 5).map((r, i) => `${i + 1}. **${r.title}** (${r.views} views, ${r.likes} likes, ${r.eng}% eng) — https://youtube.com/shorts/${r.id}`),
+      '## Creator Own Human-Edited Anime Shorts (Style North Star — Bot Uploads Excluded)',
+      ...(humanRows.length > 0 ? humanRows : primaryRows)
+        .slice(0, 6)
+        .map((r, i) => `${i + 1}. **${r.title}** (${r.views} views, ${r.likes} likes, ${r.eng}% eng) — https://youtube.com/shorts/${r.id}`),
       '',
-      '## Evolved Creative Rules Enforced',
-      `- Winning Hook Archetype: ${winningHookPattern} — open within 0.4s with high-stakes contrast, never generic summaries.`,
-      `- Visual Tier ${nextGenome.visualComplexityTier}/5: 30fps HTML Anime Film with razor manga slashes, chromatic beat-drop bursts, dynamic Dutch-angle parallax, and ${nextGenome.cutCadenceSec}s cut rhythm.`,
-      '- Seamless loop ending: write the final caption line so it loops smoothly back into the opening hook.',
-      `- Loud ${nextGenome.targetBpm} BPM dark anime phonk beat mastered above -20 dB + crisp neural narration (Gemini TTS + edge-tts).`,
+      '## Cinematic Director DNA & Human Editing Rules',
+      `- Style Summary: ${directorDna.humanStyleSummary || 'Clean visual hierarchy, cohesive human color psychology, and real beat-drop audio-visual sync.'}`,
+      `- Color Psychology Palette: ${directorDna?.colorPsychology?.label || 'Resolve & Awakening (Midnight Indigo / Solar Gold)'}`,
+      `- Winning Hook Archetype: ${winningHookPattern} — open within 0.4s with emotional clarity, never robotic clutter.`,
+      ...directorRules.slice(0, 6).map((rule) => `- ${rule}`),
     ].join('\n');
 
     fs.writeFileSync(MEMORY_FILE, md + '\n', 'utf8');
-    console.log(`Evolved channel genome to Gen ${nextGenome.generation} (Tier ${nextGenome.visualComplexityTier}, ${nextGenome.cutCadenceSec}s cuts) from ${rows.length} Shorts`);
+    console.log(`Synced v11 Human-First YouTube Memory: studied ${humanRows.length} creator Shorts (excluded ${botIdSet.size} bot uploads)`);
     return md;
   } catch (err) {
     console.warn('Self-learning YouTube memory sync skipped:', err?.message || err);
@@ -672,27 +865,216 @@ function pickNoCopyrightMusicTrack() {
   };
 }
 
-function generateDarkAnimeBeatWav(durationSec, outPath) {
+/**
+ * v11 Real Audio Beat-Onset & Bass-Drop Detector:
+ * Decodes the ACTUAL No Copyright Music file (NCS MP3 or original tension-to-drop WAV)
+ * into mono 22.05kHz float32 PCM via FFmpeg, tracks low-pass sub-bass onset flux,
+ * and returns exact beatTimesSec[], the single biggest dropTimeSec, and copyright-safe cutTimesSec[].
+ */
+function analyzeAudioBeatGrid(audioPath, durationSec, directorDna = {}) {
+  const prefBpm = Math.max(105, Math.min(142, Number(directorDna?.audioMixProfile?.preferredBpm) || 124));
+  const targetDropRatio = Math.max(0.24, Math.min(0.48, Number(directorDna?.audioMixProfile?.dropTimestampRatio) || 0.34));
+  const fallbackDrop = Number((durationSec * targetDropRatio).toFixed(2));
+  const beatTimesSec = [];
+  let dropTimeSec = fallbackDrop;
+  let detectedBpm = prefBpm;
+
+  try {
+    if (audioPath && fs.existsSync(audioPath)) {
+      const sampleRate = 22050;
+      const res = spawnSync(
+        'ffmpeg',
+        ['-v', 'error', '-i', audioPath, '-t', String(durationSec), '-ac', '1', '-ar', String(sampleRate), '-f', 'f32le', 'pipe:1'],
+        { maxBuffer: 24 * 1024 * 1024 }
+      );
+      if (res.status === 0 && res.stdout && res.stdout.length >= 4096) {
+        const sampleCount = Math.floor(res.stdout.length / 4);
+        const hop = Math.floor(sampleRate * 0.025); // 25ms energy frames
+        const numFrames = Math.floor(sampleCount / hop);
+        const bassEnergy = new Float64Array(numFrames);
+        const totalEnergy = new Float64Array(numFrames);
+
+        // Simple 1-pole IIR low-pass around ~160Hz to isolate real kick/808 sub-bass transients
+        const rc = 1 / (2 * Math.PI * 160);
+        const dt = 1 / sampleRate;
+        const alpha = dt / (rc + dt);
+        let lp = 0;
+
+        for (let f = 0; f < numFrames; f++) {
+          let sumBass = 0;
+          let sumAll = 0;
+          const base = f * hop;
+          for (let j = 0; j < hop; j++) {
+            const s = res.stdout.readFloatLE((base + j) * 4);
+            lp += alpha * (s - lp);
+            sumBass += lp * lp;
+            sumAll += s * s;
+          }
+          bassEnergy[f] = Math.sqrt(sumBass / hop);
+          totalEnergy[f] = Math.sqrt(sumAll / hop);
+        }
+
+        // Compute bass onset flux + find the biggest genuine energy step-up (Bass Drop)
+        const flux = new Float64Array(numFrames);
+        let meanFlux = 0;
+        for (let f = 1; f < numFrames; f++) {
+          const df = Math.max(0, bassEnergy[f] - bassEnergy[f - 1] * 0.92);
+          flux[f] = df;
+          meanFlux += df;
+        }
+        meanFlux /= Math.max(1, numFrames - 1);
+
+        // Peak-pick real beat onsets (min gap 0.44s)
+        const minGapFrames = Math.round(0.44 / 0.025);
+        let lastPeak = -minGapFrames;
+        for (let f = 2; f < numFrames - 2; f++) {
+          if (
+            f - lastPeak >= minGapFrames &&
+            flux[f] > meanFlux * 1.65 &&
+            flux[f] >= flux[f - 1] &&
+            flux[f] >= flux[f + 1]
+          ) {
+            beatTimesSec.push(Number((f * 0.025).toFixed(3)));
+            lastPeak = f;
+          }
+        }
+
+        // Identify the single strongest bass drop between 22% and 58% of duration
+        const winStart = Math.max(4, Math.floor((durationSec * 0.22) / 0.025));
+        const winEnd = Math.min(numFrames - 12, Math.floor((durationSec * 0.58) / 0.025));
+        let bestDropScore = 0;
+        let bestDropFrame = -1;
+        for (let f = winStart; f < winEnd; f++) {
+          let before = 0;
+          let after = 0;
+          const look = 12; // 300ms window before vs after
+          for (let k = 1; k <= look; k++) {
+            if (f - k >= 0) before += bassEnergy[f - k] + totalEnergy[f - k] * 0.5;
+            if (f + k < numFrames) after += bassEnergy[f + k] + totalEnergy[f + k] * 0.5;
+          }
+          const score = (after - before * 1.15) + flux[f] * 3.5;
+          if (score > bestDropScore) {
+            bestDropScore = score;
+            bestDropFrame = f;
+          }
+        }
+        if (bestDropFrame > 0 && bestDropScore > meanFlux * 0.8) {
+          dropTimeSec = Number((bestDropFrame * 0.025).toFixed(3));
+        }
+
+        // Estimate BPM from median inter-onset interval
+        if (beatTimesSec.length >= 4) {
+          const diffs = [];
+          for (let i = 1; i < beatTimesSec.length; i++) {
+            const d = beatTimesSec[i] - beatTimesSec[i - 1];
+            if (d >= 0.35 && d <= 0.85) diffs.push(d);
+          }
+          if (diffs.length >= 2) {
+            diffs.sort((a, b) => a - b);
+            const med = diffs[Math.floor(diffs.length / 2)];
+            detectedBpm = Math.max(96, Math.min(150, Math.round(60 / med)));
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Beat onset analyzer fallback activated:', err?.message || err);
+  }
+
+  // Fallback synthetic beat grid if audio was sparse/ambient
+  if (beatTimesSec.length < 6) {
+    const step = 60 / detectedBpm;
+    beatTimesSec.length = 0;
+    for (let t = 0; t < durationSec; t += step) {
+      beatTimesSec.push(Number(t.toFixed(3)));
+    }
+  }
+
+  // Build Copyright-Safe & Human-Paced Beat-Locked Cut Timestamps (strictly <= 3.0s max shot!)
+  // Act 1 (Pre-drop): calmer 2.2-2.9s story framing -> exact cut ON dropTimeSec -> energetic 1.4-2.3s beat-locked post-drop cuts
+  const cutTimesSec = [0];
+  const findNearestBeat = (target, minT, maxT) => {
+    let best = target;
+    let bestDist = 999;
+    for (const bt of beatTimesSec) {
+      if (bt >= minT && bt <= maxT) {
+        const dist = Math.abs(bt - target);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = bt;
+        }
+      }
+    }
+    return Number(best.toFixed(3));
+  };
+
+  let cursor = 0;
+  // Pre-drop cuts leading cleanly into dropTimeSec
+  while (dropTimeSec - cursor > 3.0) {
+    const nextT = findNearestBeat(cursor + 2.4, cursor + 1.8, Math.min(cursor + 2.95, dropTimeSec - 1.1));
+    if (nextT <= cursor + 0.5) break;
+    cutTimesSec.push(nextT);
+    cursor = nextT;
+  }
+  if (dropTimeSec > cursor + 0.8 && dropTimeSec < durationSec - 1.5) {
+    cutTimesSec.push(Number(dropTimeSec.toFixed(3)));
+    cursor = dropTimeSec;
+  }
+  // Post-drop energetic beat-locked cuts (1.4s - 2.3s, strictly <= 2.9s)
+  let postIdx = 0;
+  while (durationSec - cursor > 2.6) {
+    const desiredLen = postIdx % 3 === 0 ? 1.55 : postIdx % 3 === 1 ? 1.95 : 2.35;
+    const nextT = findNearestBeat(cursor + desiredLen, cursor + 1.25, Math.min(cursor + 2.85, durationSec - 1.1));
+    if (nextT <= cursor + 0.5) break;
+    cutTimesSec.push(nextT);
+    cursor = nextT;
+    postIdx++;
+  }
+
+  console.log(`v11 Audio Beat-Sync: detected ${beatTimesSec.length} onsets (~${detectedBpm} BPM), Bass Drop @ ${dropTimeSec}s, ${cutTimesSec.length} beat-locked cuts`);
+  return { beatTimesSec, dropTimeSec, cutTimesSec, detectedBpm };
+}
+
+/**
+ * v11 Cinematic 3-Act Tension-to-Drop No Copyright Music Synthesizer:
+ * Act 1: Warm dark atmospheric pad + subtle heartbeat pulse
+ * Pre-Drop Breath: Clean 180ms dramatic air silence + sub-riser
+ * Act 2: Deep warm 808 sub-bass + crisp snare + restrained stereo groove with open vocal pocket
+ * Act 3: Smooth ambient loop bridge back to frame 1
+ */
+function generateCinematicTensionDropWav(durationSec, outPath, directorDna = {}) {
   const sampleRate = 44100;
   const channels = 2;
   const totalSamples = Math.floor(durationSec * sampleRate);
   const pcm = Buffer.alloc(totalSamples * channels * 2);
-  const bpm = 132;
+  const bpm = Math.max(105, Math.min(142, Number(directorDna?.audioMixProfile?.preferredBpm) || 124));
   const beatDur = 60 / bpm;
   const stepDur = beatDur / 4;
-  // Clean vocal-pocket dark anime phonk groove: deep sub-bass + tight transient kick + subtle high pluck
-  const melodyHz = [
-    523.25, 0, 659.25, 0,
-    587.33, 0, 493.88, 0,
-    523.25, 0, 783.99, 0,
-    659.25, 0, 587.33, 0,
+  const dropRatio = Math.max(0.24, Math.min(0.48, Number(directorDna?.audioMixProfile?.dropTimestampRatio) || 0.34));
+  const breathSec = Math.max(0.12, Math.min(0.26, (Number(directorDna?.audioMixProfile?.preDropBreathMs) || 180) / 1000));
+  const dropTime = Math.round((durationSec * dropRatio) / beatDur) * beatDur;
+  const breathStart = Math.max(0.5, dropTime - breathSec);
+
+  // Dark D-minor cinematic motif (stays out of 1.2-2.8kHz narrator vocal clarity zone)
+  const bassRoots = [73.42, 58.27, 65.41, 55.0]; // D2, Bb1, C2, A1
+  const padChords = [
+    [146.83, 220.0, 349.23],
+    [116.54, 174.61, 293.66],
+    [130.81, 196.0, 329.63],
+    [110.0, 164.81, 261.63],
   ];
-  const bassRoots = [65.41, 55.0, 61.74, 49.0];
-  let noiseSeed = 1234567;
+  const melodyHz = [
+    293.66, 0, 349.23, 0,
+    329.63, 0, 261.63, 0,
+    293.66, 0, 440.0, 0,
+    392.0, 0, 349.23, 0,
+  ];
+  let noiseSeed = 9876543;
   const nextNoise = () => {
     noiseSeed = (noiseSeed * 1664525 + 1013904223) >>> 0;
     return (noiseSeed / 2147483648) - 1;
   };
+  let lpNoise = 0;
 
   for (let i = 0; i < totalSamples; i++) {
     const t = i / sampleRate;
@@ -701,51 +1083,179 @@ function generateDarkAnimeBeatWav(durationSec, outPath) {
     const stepInBar = stepIdx % 16;
     const barIdx = Math.floor(stepIdx / 16) % 4;
     const n = nextNoise();
+    lpNoise += 0.08 * (n - lpNoise);
 
-    let kick = 0;
-    if (stepInBar === 0 || stepInBar === 6 || stepInBar === 10 || (barIdx === 3 && stepInBar === 14)) {
-      const kEnv = Math.exp(-stepT * 16);
-      const kFreq = 48 + 115 * Math.exp(-stepT * 42);
-      const click = Math.exp(-stepT * 180) * Math.sin(2 * Math.PI * 950 * stepT) * 0.25;
-      kick = Math.sin(2 * Math.PI * kFreq * stepT) * kEnv * 0.55 + click;
+    const chord = padChords[barIdx];
+    const pad =
+      (Math.sin(2 * Math.PI * chord[0] * t) * 0.45 +
+        Math.sin(2 * Math.PI * chord[1] * t) * 0.30 +
+        Math.sin(2 * Math.PI * chord[2] * t) * 0.18) *
+      (0.14 + 0.04 * Math.sin(2 * Math.PI * 0.35 * t));
+
+    let sampleL = 0;
+    let sampleR = 0;
+
+    if (t < breathStart) {
+      // ACT 1: Calm emotional tension build + soft deep heartbeat pulse
+      const buildProg = t / Math.max(0.5, breathStart);
+      const hb = stepInBar === 0 || stepInBar === 8
+        ? Math.sin(2 * Math.PI * (52 + 45 * Math.exp(-stepT * 26)) * stepT) * Math.exp(-stepT * 11) * (0.28 + buildProg * 0.16)
+        : 0;
+      const riser = Math.pow(buildProg, 2.2) * lpNoise * 0.22;
+      sampleL = pad * (0.85 + buildProg * 0.35) + hb + riser * 0.9;
+      sampleR = pad * (0.85 + buildProg * 0.35) + hb + riser * 1.1;
+    } else if (t < dropTime) {
+      // PRE-DROP BREATH: Dramatic near-silence + rising airy sweep so human ears anticipate the bass drop
+      const bp = (t - breathStart) / Math.max(0.05, dropTime - breathStart);
+      const sweep = Math.sin(2 * Math.PI * (140 + bp * 520) * t) * bp * 0.10 + lpNoise * bp * 0.26;
+      sampleL = sweep * 0.95;
+      sampleR = sweep * 1.05;
+    } else if (t < durationSec - 1.1) {
+      // ACT 2: Full Cinematic Bass Drop + Clean Pocket Groove
+      const dropT = t - dropTime;
+      const dropImpact = dropT < 0.45
+        ? Math.sin(2 * Math.PI * (44 + 78 * Math.exp(-dropT * 18)) * dropT) * Math.exp(-dropT * 5.2) * 0.58
+        : 0;
+      let kick = 0;
+      if (stepInBar === 0 || stepInBar === 6 || stepInBar === 10 || (barIdx === 3 && stepInBar === 14)) {
+        const kEnv = Math.exp(-stepT * 14);
+        const kFreq = 46 + 108 * Math.exp(-stepT * 38);
+        kick = Math.sin(2 * Math.PI * kFreq * stepT) * kEnv * 0.56;
+      }
+      let snare = 0;
+      if (stepInBar === 4 || stepInBar === 12) {
+        snare = n * Math.exp(-stepT * 28) * 0.28 + Math.sin(2 * Math.PI * 188 * stepT) * Math.exp(-stepT * 34) * 0.22;
+      }
+      let hat = 0;
+      if (stepInBar % 2 === 0) {
+        hat = n * Math.exp(-stepT * 88) * 0.075;
+      }
+      let lead = 0;
+      const freq = melodyHz[stepInBar];
+      if (freq > 0) {
+        const lEnv = Math.exp(-stepT * 11) * (1 - Math.exp(-stepT * 200));
+        lead = (Math.sin(2 * Math.PI * freq * t) + Math.sin(2 * Math.PI * freq * 2 * t) * 0.16) * lEnv * 0.14;
+      }
+      const root = bassRoots[barIdx];
+      const bass = Math.sin(2 * Math.PI * root * t) * 0.34 * Math.exp(-(t % (beatDur * 2)) * 1.3);
+      sampleL = pad * 0.72 + dropImpact + kick + snare + hat * 0.75 + lead * 0.92 + bass;
+      sampleR = pad * 0.72 + dropImpact + kick + snare + hat * 1.15 + lead * 1.05 + bass;
+    } else {
+      // ACT 3: Smooth seamless loop-back bridge
+      const tailProg = Math.max(0, (durationSec - t) / 1.1);
+      sampleL = pad * 0.9 * tailProg;
+      sampleR = pad * 0.9 * tailProg;
     }
-    let snare = 0;
-    if (stepInBar === 4 || stepInBar === 12) {
-      snare = n * Math.exp(-stepT * 30) * 0.34 + Math.sin(2 * Math.PI * 195 * stepT) * Math.exp(-stepT * 38) * 0.22;
-    }
-    let hat = 0;
-    if (stepInBar % 2 === 0 || (barIdx === 3 && stepInBar >= 12)) {
-      hat = n * Math.exp(-stepT * 95) * 0.10;
-    }
-    let lead = 0;
-    const freq = melodyHz[stepInBar];
-    if (freq > 0) {
-      const lEnv = Math.exp(-stepT * 14) * (1 - Math.exp(-stepT * 240));
-      // Softened midrange pluck so neural voiceover stays 100% intelligible in the 500Hz-3kHz vocal pocket
-      lead = (Math.sin(2 * Math.PI * freq * t) + Math.sin(2 * Math.PI * freq * 2 * t) * 0.22) * lEnv * 0.16;
-    }
-    const root = bassRoots[barIdx];
-    const bass = (Math.sin(2 * Math.PI * root * t) * 0.30 + Math.sin(2 * Math.PI * root * 2 * t) * 0.10) * Math.exp(-(t % (beatDur * 2)) * 1.5);
-    const env = Math.min(1, t / 0.25) * Math.min(1, Math.max(0, (durationSec - t) / 0.6));
-    const sampleL = Math.tanh((kick + snare + hat * 0.8 + lead * 0.95 + bass) * env * 0.95) * 0.62;
-    const sampleR = Math.tanh((kick + snare + hat * 1.1 + lead * 0.85 + bass) * env * 0.95) * 0.62;
+
+    const masterEnv = Math.min(1, t / 0.18) * Math.min(1, Math.max(0, (durationSec - t) / 0.35));
+    const outL = Math.tanh(sampleL * masterEnv * 0.98) * 0.68;
+    const outR = Math.tanh(sampleR * masterEnv * 0.98) * 0.68;
     const offset = i * 4;
-    pcm.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(sampleL * 32767))), offset);
-    pcm.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(sampleR * 32767))), offset + 2);
+    pcm.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(outL * 32767))), offset);
+    pcm.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(outR * 32767))), offset + 2);
+  }
+  fs.writeFileSync(outPath, wrapPcmAsWav(pcm, sampleRate, channels, 16));
+  return outPath;
+}
+
+function generateDarkAnimeBeatWav(durationSec, outPath) {
+  return generateCinematicTensionDropWav(durationSec, outPath, BOT_CONFIG.geminiBrain?.directorDna || {});
+}
+
+/**
+ * v11 Beat-Synced Transition SFX Generator:
+ * Places subtle cinema air-whooshes 140ms before major beat-locked cuts + a deep warm sub-hit on dropTimeSec.
+ */
+function generateTransitionSfxWav(durationSec, cutTimesSec, dropTimeSec, outPath) {
+  const sampleRate = 44100;
+  const channels = 2;
+  const totalSamples = Math.floor(durationSec * sampleRate);
+  const pcm = Buffer.alloc(totalSamples * channels * 2);
+  const cuts = Array.isArray(cutTimesSec) ? cutTimesSec.filter((t) => t > 0.4 && t < durationSec - 0.3) : [];
+  let seed = 4242421;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return (seed / 2147483648) - 1;
+  };
+  let lp = 0;
+
+  for (let i = 0; i < totalSamples; i++) {
+    const t = i / sampleRate;
+    const rawN = rand();
+    lp += 0.11 * (rawN - lp);
+    const bp = lp - rawN * 0.18;
+    let sfx = 0;
+
+    // Subtle tactile air-whoosh leading into beat-locked cuts
+    for (let c = 0; c < cuts.length; c++) {
+      const dt = t - cuts[c];
+      if (dt >= -0.15 && dt <= 0.12) {
+        const bell = Math.exp(-Math.pow((dt + 0.02) / 0.065, 2));
+        sfx += bp * bell * 0.42;
+      }
+    }
+
+    // Warm cinematic sub-thump locked to the real Bass Drop timestamp
+    if (Number.isFinite(dropTimeSec)) {
+      const dd = t - dropTimeSec;
+      if (dd >= 0 && dd <= 0.38) {
+        const sub = Math.sin(2 * Math.PI * (42 + 62 * Math.exp(-dd * 22)) * dd) * Math.exp(-dd * 7.5);
+        sfx += sub * 0.65;
+      }
+    }
+
+    const clipped = Math.tanh(sfx) * 0.72;
+    const offset = i * 4;
+    const val = Math.max(-32767, Math.min(32767, Math.round(clipped * 32767)));
+    pcm.writeInt16LE(val, offset);
+    pcm.writeInt16LE(val, offset + 2);
   }
   fs.writeFileSync(outPath, wrapPcmAsWav(pcm, sampleRate, channels, 16));
   return outPath;
 }
 
 /**
- * v6 Peak OP Sakuga 30fps Full-Bleed 9:16 HTML Anime Film Builder:
- * - Exact viewport meta + position:fixed 720x1280 canvas (eliminates Chrome mobile 980px shrink!)
- * - Variable-rhythm Peak OP montage: 0.55s rapid-fire character bursts, Crimson/Emerald split-screen duality,
- *   cubic velocity-curve whip zooms, additive volumetric anime bloom, 4-point star glints & white-out exposure flashes
- * - Zero HUD clutter in peak_op_sakuga mode (no bulky top bar or equalizer strip)
- * - Auto-fit YouTube Shorts Safe-Zone kinetic captions (<= 78% width, max 3 words/row — zero clipping!)
+ * v11 Cinematic Director 30fps Full-Bleed 9:16 HTML Cinema Engine:
+ * - Visual Hierarchy: Character face/eyes stay 100% unobstructed in the upper-third Rule-of-Thirds focal zone
+ *   (ZERO speedlines over faces, ZERO rotating dashed HUD rings, ZERO seizure invert flashes!).
+ * - Human Color Psychology: Cohesive 60/30/10 split-tone grade from Director DNA (no chaotic rainbow strobing).
+ * - Real Audio Beat-Onset & Bass-Drop Sync: Cuts, calm pre-drop build-up, velocity whip-zoom ease, and subtle exposure bloom
+ *   are locked directly to the REAL detected cutTimesSec[] and dropTimeSec of the No Copyright Music track!
  */
-function buildRichHtmlAnimeFilmFile({ animeTitle, epNum, channelHandle, captions, wordChunks = [], sceneDataUrls, atmosphere, durationSec, cutCadenceSec = 2.0, visualTier = 5, outPath }) {
+function buildRichHtmlAnimeFilmFile({
+  animeTitle,
+  epNum,
+  channelHandle,
+  captions,
+  wordChunks = [],
+  sceneDataUrls,
+  atmosphere,
+  durationSec,
+  cutCadenceSec = 2.0,
+  visualTier = 5,
+  directorDna = null,
+  beatGrid = null,
+  outPath,
+}) {
+  const dna = directorDna || BOT_CONFIG.geminiBrain?.directorDna || {};
+  const colorGrade = dna.colorPsychology || {
+    profileId: 'awakening_gold',
+    primaryShadowHex: '#080E1E',
+    midtoneTintHex: '#142038',
+    accentHighlightHex: '#F59E0B',
+    contrast: 1.1,
+    saturation: 1.1,
+    vignetteStrength: 0.5,
+    filmGrainPct: 3,
+  };
+  const vh = dna.visualHierarchy || {
+    focalEyeLinePct: 35,
+    subjectCleanZone: true,
+    cameraMotionStyle: 'cinematic_velocity_ease',
+    transitionStyle: 'j_cut_flash_fade',
+    captionPositionY: 74,
+    typographyStyle: 'editorial_minimal',
+  };
   const safePayload = JSON.stringify({
     animeTitle,
     epNum,
@@ -757,7 +1267,17 @@ function buildRichHtmlAnimeFilmFile({ animeTitle, epNum, channelHandle, captions
     durationSec,
     cutCadenceSec: Math.max(1.6, Math.min(2.8, Number(cutCadenceSec) || 2.0)),
     visualTier: Math.max(4, Math.min(5, Number(visualTier) || 5)),
-    bpm: 136,
+    bpm: Number(beatGrid?.detectedBpm) || Number(dna?.audioMixProfile?.preferredBpm) || 124,
+    beatTimesSec: Array.isArray(beatGrid?.beatTimesSec) ? beatGrid.beatTimesSec : [],
+    dropTimeSec: Number.isFinite(Number(beatGrid?.dropTimeSec))
+      ? Number(beatGrid.dropTimeSec)
+      : Number((durationSec * 0.34).toFixed(2)),
+    cutTimesSec: Array.isArray(beatGrid?.cutTimesSec) && beatGrid.cutTimesSec.length >= 2
+      ? beatGrid.cutTimesSec
+      : [0, durationSec * 0.25, durationSec * 0.34, durationSec * 0.55, durationSec * 0.78],
+    preDropBreathSec: Math.max(0.12, Math.min(0.26, (Number(dna?.audioMixProfile?.preDropBreathMs) || 180) / 1000)),
+    colorGrade,
+    vh,
   }).replace(/</g, '\\u003c');
 
   const html = `<!DOCTYPE html>
@@ -765,10 +1285,10 @@ function buildRichHtmlAnimeFilmFile({ animeTitle, epNum, channelHandle, captions
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=720, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
-<title>${animeTitle} Ep ${epNum} — Peak OP Sakuga v6</title>
+<title>${animeTitle} Ep ${epNum} — v11 Cinematic Director</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { position: fixed; inset: 0; width: 720px; height: 1280px; overflow: hidden; background: #05070E; }
+  html, body { position: fixed; inset: 0; width: 720px; height: 1280px; overflow: hidden; background: #070A12; }
   canvas { position: fixed; top: 0; left: 0; width: 720px; height: 1280px; display: block; }
 </style>
 </head>
@@ -776,14 +1296,6 @@ function buildRichHtmlAnimeFilmFile({ animeTitle, epNum, channelHandle, captions
 <canvas id="c" width="720" height="1280"></canvas>
 <script>
 const D = ${safePayload};
-const THEMES = {
-  peak_op_sakuga: { bgTop: '#07112B', bgBottom: '#050814', accent: '#FF2A4B', secondary: '#22FF66', particle: '#FFD23F' },
-  crimson_embers: { bgTop: '#1A060B', bgBottom: '#06070B', accent: '#F59E0B', secondary: '#EF4444', particle: '#FF6B35' },
-  cyber_rain: { bgTop: '#061526', bgBottom: '#05070D', accent: '#38BDF8', secondary: '#818CF8', particle: '#7DD3FC' },
-  domain_lightning: { bgTop: '#16082E', bgBottom: '#06070D', accent: '#C084FC', secondary: '#F59E0B', particle: '#E879F9' },
-  sakura_ash: { bgTop: '#1F0C18', bgBottom: '#08080F', accent: '#FB7185', secondary: '#FBBF24', particle: '#FDA4AF' },
-};
-const PEAK_AURAS = ['#FF2A4B', '#38BDF8', '#22FF66', '#A855F7', '#FFD23F'];
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const W = 720, H = 1280;
@@ -810,14 +1322,22 @@ function hash(n) {
   return x - Math.floor(x);
 }
 
-// After Effects-style cubic velocity-curve ease-out (fast whip snap-in, smooth slow-mo drift)
+// Smooth human-editor cubic velocity ease-out (fast confident entry, silky cinematic glide)
 function velEase(p) {
   const c = Math.max(0, Math.min(1, p));
-  return 1 - Math.pow(1 - c, 3.6);
+  return 1 - Math.pow(1 - c, 3.2);
 }
 
-// Guaranteed 100% full-bleed cover draw with clamped offsets & portrait upper-third face framing
-function drawCover(im, scale, ox, oy) {
+function hexToRgba(hex, a) {
+  const clean = String(hex || '#F59E0B').replace('#', '');
+  const r = parseInt(clean.slice(0, 2), 16) || 245;
+  const g = parseInt(clean.slice(2, 4), 16) || 158;
+  const b = parseInt(clean.slice(4, 6), 16) || 11;
+  return 'rgba(' + r + ',' + g + ',' + b + ',' + a.toFixed(3) + ')';
+}
+
+// Guaranteed 100% full-bleed cover draw framing character eyes cleanly at Rule-of-Thirds focalEyeLinePct
+function drawCover(im, scale, ox, oy, eyeBiasPct) {
   if (!im || !im.naturalWidth) return;
   const ir = im.naturalWidth / Math.max(1, im.naturalHeight);
   const cr = W / H;
@@ -828,446 +1348,216 @@ function drawCover(im, scale, ox, oy) {
   const maxOx = Math.max(0, (dw - W) / 2);
   const maxOy = Math.max(0, (dh - H) / 2);
   const clampedOx = Math.max(-maxOx, Math.min(maxOx, ox));
-  const portraitBiasY = -Math.min(maxOy * 0.36, H * 0.04);
+  const targetRatio = Math.max(0.28, Math.min(0.45, (eyeBiasPct || 35) / 100));
+  const portraitBiasY = -Math.min(maxOy * 0.42, H * (0.42 - targetRatio));
   const clampedOy = Math.max(-maxOy, Math.min(maxOy, oy + portraitBiasY));
   ctx.drawImage(im, (W - dw) / 2 + clampedOx, (H - dh) / 2 + clampedOy, dw, dh);
 }
 
-// Draw cover image constrained into a horizontal half-frame for split-screen duality
-function drawCoverInRect(im, rx, ry, rw, rh, scale, ox, oy) {
-  if (!im || !im.naturalWidth) return;
-  const ir = im.naturalWidth / Math.max(1, im.naturalHeight);
-  const cr = rw / Math.max(1, rh);
-  const safeScale = Math.max(1.15, scale);
-  let dw = rw, dh = rh;
-  if (ir > cr) { dh = rh * safeScale; dw = dh * ir; }
-  else { dw = rw * safeScale; dh = dw / ir; }
-  const maxOx = Math.max(0, (dw - rw) / 2);
-  const maxOy = Math.max(0, (dh - rh) / 2);
-  const cx = Math.max(-maxOx, Math.min(maxOx, ox));
-  const cy = Math.max(-maxOy, Math.min(maxOy, oy - Math.min(maxOy * 0.45, rh * 0.08)));
-  ctx.drawImage(im, rx + (rw - dw) / 2 + cx, ry + (rh - dh) / 2 + cy, dw, dh);
+// Compute real beat pulse from detected audio beatTimesSec[] (never fake unsynced timers!)
+function getRealBeatPulse(t) {
+  const beats = Array.isArray(D.beatTimesSec) && D.beatTimesSec.length ? D.beatTimesSec : null;
+  if (beats) {
+    let minDt = 99;
+    for (let i = 0; i < beats.length; i++) {
+      const dt = t - beats[i];
+      if (dt >= 0 && dt < minDt) minDt = dt;
+    }
+    if (minDt < 0.35) return Math.exp(-minDt * 12);
+    return 0;
+  }
+  const period = 60 / (D.bpm || 124);
+  return Math.exp(-((t % period) / period) * 9);
 }
 
-// Crisp 4-point anime star glint (learned from pin.it/1oOs9yAEq frames 8, 10, 14)
-function drawStarGlint(x, y, radius, color, alpha) {
-  if (alpha <= 0.02) return;
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = Math.min(1, alpha);
-  ctx.translate(x, y);
-  const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 1.15);
-  grad.addColorStop(0, '#FFFFFF');
-  grad.addColorStop(0.28, color);
-  grad.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.arc(0, 0, radius * 1.15, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = '#FFFFFF';
-  ctx.beginPath();
-  ctx.moveTo(0, -radius * 1.65);
-  ctx.quadraticCurveTo(radius * 0.14, -radius * 0.14, radius * 1.65, 0);
-  ctx.quadraticCurveTo(radius * 0.14, radius * 0.14, 0, radius * 1.65);
-  ctx.quadraticCurveTo(-radius * 0.14, radius * 0.14, -radius * 1.65, 0);
-  ctx.quadraticCurveTo(-radius * 0.14, -radius * 0.14, 0, -radius * 1.65);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
-// Resolve variable-rhythm Peak OP Sakuga timeline phase
-function getPeakOpPhase(t, totalDur) {
-  const s = totalDur / 20;
-  if (t < 1.8 * s) {
-    return { mode: 'hero_reveal', slotIdx: 0, prog: t / (1.8 * s), aura: '#FF2A4B', flashOnEntry: true };
+// Resolve current beat-locked shot from real cutTimesSec[]
+function getBeatLockedShot(t, totalDur) {
+  const cuts = Array.isArray(D.cutTimesSec) && D.cutTimesSec.length >= 2
+    ? D.cutTimesSec
+    : [0, totalDur * 0.34, totalDur * 0.66];
+  let idx = 0;
+  for (let i = 0; i < cuts.length; i++) {
+    if (t >= cuts[i]) idx = i;
   }
-  if (t < 4.8 * s) {
-    const localT = t - 1.8 * s;
-    const step = 0.55 * s;
-    const idx = Math.floor(localT / step);
-    return { mode: 'rapid_montage', slotIdx: 1 + idx, prog: (localT % step) / step, aura: PEAK_AURAS[idx % PEAK_AURAS.length], flashOnEntry: true };
-  }
-  if (t < 8.4 * s) {
-    const localT = t - 4.8 * s;
-    const half = 1.8 * s;
-    const pairIdx = Math.floor(localT / half);
-    return { mode: 'split_duality', slotIdx: 6 + pairIdx * 2, prog: (localT % half) / half, aura: pairIdx === 0 ? '#22FF66' : '#A855F7', flashOnEntry: true };
-  }
-  if (t < 12.6 * s) {
-    const localT = t - 8.4 * s;
-    const step = 1.4 * s;
-    const idx = Math.floor(localT / step);
-    return { mode: 'velocity_cinema', slotIdx: 2 + idx * 2, prog: (localT % step) / step, aura: idx === 1 ? '#FFD23F' : '#38BDF8', flashOnEntry: false };
-  }
-  if (t < 15.6 * s) {
-    const localT = t - 12.6 * s;
-    const step = 0.50 * s;
-    const idx = Math.floor(localT / step);
-    return { mode: 'climax_strobe', slotIdx: idx, prog: (localT % step) / step, aura: PEAK_AURAS[(idx + 2) % PEAK_AURAS.length], flashOnEntry: true };
-  }
-  const localT = t - 15.6 * s;
-  const dur = Math.max(0.5, totalDur - 15.6 * s);
-  return { mode: 'solar_finale', slotIdx: 0, prog: localT / dur, aura: '#FFD23F', flashOnEntry: true };
+  const start = cuts[idx] || 0;
+  const end = idx + 1 < cuts.length ? cuts[idx + 1] : totalDur;
+  const len = Math.max(0.4, end - start);
+  const localT = Math.max(0, t - start);
+  return { idx, start, end, len, localT, prog: Math.max(0, Math.min(1, localT / len)) };
 }
 
 window.__setFrame = function(frameIdx, fps = 30) {
   const totalDur = D.durationSec || 20;
   const t = (frameIdx / fps) % totalDur;
-  const theme = THEMES[D.atmosphere] || THEMES.peak_op_sakuga;
-  const isPeakOp = D.atmosphere === 'peak_op_sakuga' || !THEMES[D.atmosphere];
-  const beatPeriod = 60 / (D.bpm || 136);
-  const beatKick = Math.exp(-((t % beatPeriod) / beatPeriod) * 8.2);
-  const visualTier = D.visualTier || 5;
+  const cg = D.colorGrade || {};
+  const vh = D.vh || {};
+  const accent = cg.accentHighlightHex || '#F59E0B';
+  const shadowHex = cg.primaryShadowHex || '#080E1E';
+  const midHex = cg.midtoneTintHex || '#142038';
+  const dropTime = Number(D.dropTimeSec) || totalDur * 0.34;
+  const breathSec = Number(D.preDropBreathSec) || 0.18;
 
-  const phase = isPeakOp ? getPeakOpPhase(t, totalDur) : null;
-  const cutLen = D.cutCadenceSec || 2.0;
-  const cutIdx = phase ? phase.slotIdx : Math.floor(t / cutLen);
-  const cutProg = phase ? phase.prog : (t % cutLen) / cutLen;
-  const activeAura = phase ? phase.aura : theme.accent;
-  const actIdx = Math.min(3, Math.floor((t / totalDur) * 4));
-  const vEase = velEase(cutProg);
+  const isPreDrop = t < dropTime;
+  const isPreDropBreath = t >= dropTime - breathSec && t < dropTime;
+  const sinceDrop = t - dropTime;
+  const isDropHit = sinceDrop >= 0 && sinceDrop < 0.35;
 
-  const isRapid = phase && (phase.mode === 'rapid_montage' || phase.mode === 'climax_strobe');
-  const shakeMag = isRapid
-    ? (1 - vEase) * 16 + beatKick * 7
-    : (actIdx === 0 || actIdx === 2 || cutProg < 0.14) ? beatKick * 10 : beatKick * 3.8;
-  const sx = (hash(frameIdx * 3 + 1) - 0.5) * 2 * shakeMag;
-  const sy = (hash(frameIdx * 7 + 2) - 0.5) * 2 * shakeMag;
-  const dutchRad = isRapid
-    ? (cutIdx % 2 === 0 ? 1 : -1) * (0.026 * (1 - vEase * 0.5))
-    : Math.sin(t * 0.95 + actIdx * 1.4) * 0.016;
+  const shot = getBeatLockedShot(t, totalDur);
+  const beatPulse = getRealBeatPulse(t);
+  const vEase = velEase(shot.prog);
+
+  // Human-Directed Camera Motion:
+  // Pre-drop = calm deliberate cinematic push-in (0 seizure jitter!)
+  // Drop & post-drop = crisp velocity-eased impact with fast-decay micro-shake (max 4.5px!)
+  const microShake = isPreDrop
+    ? 0
+    : isDropHit
+      ? Math.exp(-sinceDrop * 12) * 4.5
+      : shot.localT < 0.14
+        ? (1 - shot.localT / 0.14) * 2.8
+        : 0;
+  const sx = (hash(frameIdx * 3 + 1) - 0.5) * 2 * microShake;
+  const sy = (hash(frameIdx * 7 + 2) - 0.5) * 2 * microShake;
+  const gentleTilt = isPreDrop
+    ? Math.sin(t * 0.45) * 0.004
+    : Math.sin(t * 0.85 + shot.idx) * 0.009;
 
   ctx.save();
   ctx.clearRect(0, 0, W, H);
 
-  // Overscanned camera stage (1.08x scale guarantees zero corner black gaps during whip-zoom/tilt)
+  // Overscanned clean stage (1.06x guarantees 100% full-bleed 9:16 with zero corner edges)
   ctx.save();
   ctx.translate(W / 2 + sx, H / 2 + sy);
-  ctx.rotate(dutchRad);
-  ctx.scale(1.08, 1.08);
+  ctx.rotate(gentleTilt);
+  ctx.scale(1.06, 1.06);
   ctx.translate(-W / 2, -H / 2);
 
-  // 1. Deep cobalt-indigo / themed animated backdrop
+  // 1. Cohesive 60% Primary Shadow Anchor Backdrop
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, theme.bgTop);
-  bg.addColorStop(0.55, '#070C1B');
-  bg.addColorStop(1, theme.bgBottom);
+  bg.addColorStop(0, midHex);
+  bg.addColorStop(0.55, shadowHex);
+  bg.addColorStop(1, '#04060C');
   ctx.fillStyle = bg;
-  ctx.fillRect(-80, -120, W + 160, H + 240);
+  ctx.fillRect(-60, -90, W + 120, H + 180);
 
-  // 2. Artwork Rendering: Split-Screen Duality OR Velocity-Curve Whip-Zoom Cuts
-  const curImg = imgs.length ? imgs[cutIdx % imgs.length] : null;
-  const nextImg = imgs.length > 1 ? imgs[(cutIdx + 1) % imgs.length] : curImg;
-  const prevImg = imgs.length ? imgs[Math.max(0, cutIdx - 1) % imgs.length] : null;
+  // 2. Clean Subject Framing & Human Color Psychology Grade (Unobstructed Character Eyes!)
+  const curImg = imgs.length ? imgs[shot.idx % imgs.length] : null;
+  const prevImg = imgs.length > 1 && shot.idx > 0 ? imgs[(shot.idx - 1) % imgs.length] : null;
+  const contrastVal = Number(cg.contrast) || 1.1;
+  const satVal = Number(cg.saturation) || 1.08;
+  const breathDim = isPreDropBreath ? 0.84 : 1.0;
+  const dropLift = isDropHit ? 1 + Math.exp(-sinceDrop * 10) * 0.14 : 1.0;
+  const baseFilter = 'contrast(' + contrastVal.toFixed(2) + ') saturate(' + satVal.toFixed(2) + ') brightness(' + (0.96 * breathDim * dropLift).toFixed(3) + ')';
 
-  const isImpactFrame =
-    visualTier >= 4 &&
-    ((phase && phase.mode === 'climax_strobe' && cutProg < 0.10) ||
-      (!phase && cutIdx > 0 && cutIdx % 3 === 0 && cutProg < 0.035));
+  if (curImg && curImg.naturalWidth > 0) {
+    let scale = 1.20;
+    let ox = 0;
+    let oy = 0;
 
-  if (phase && phase.mode === 'split_duality' && curImg && curImg.naturalWidth > 0) {
-    // EXACT pin.it/1oOs9yAEq Dual-Character Horizontal Split-Screen (Top Crimson vs Bottom Emerald + Blazing Seam)
-    const splitY = H * 0.5 + Math.sin(t * 5.2) * 10;
-    const topScale = 1.44 - vEase * 0.16 + beatKick * 0.05;
-    const botScale = 1.24 + vEase * 0.22 + beatKick * 0.05;
-    const topOx = (1 - vEase) * 85 - 20;
-    const botOx = -(1 - vEase) * 85 + 20;
-
-    // Top half: Crimson Anti-Magic Aura
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(-60, -80, W + 120, splitY + 80);
-    ctx.clip();
-    ctx.filter = 'contrast(1.28) saturate(1.45) brightness(0.95)';
-    drawCoverInRect(curImg, 0, 0, W, splitY, topScale, topOx, 0);
-    ctx.globalCompositeOperation = 'screen';
-    const topTint = ctx.createLinearGradient(0, 0, W, splitY);
-    topTint.addColorStop(0, 'rgba(255,42,75,0.42)');
-    topTint.addColorStop(0.6, 'rgba(168,85,247,0.16)');
-    topTint.addColorStop(1, 'rgba(255,42,75,0.34)');
-    ctx.fillStyle = topTint;
-    ctx.fillRect(0, 0, W, splitY);
-    ctx.restore();
-
-    // Bottom half: Emerald Spirit Wind Aura
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(-60, splitY, W + 120, H - splitY + 100);
-    ctx.clip();
-    ctx.filter = 'contrast(1.28) saturate(1.48) brightness(0.95)';
-    drawCoverInRect(nextImg || curImg, 0, splitY, W, H - splitY, botScale, botOx, 0);
-    ctx.globalCompositeOperation = 'screen';
-    const botTint = ctx.createLinearGradient(0, splitY, W, H);
-    botTint.addColorStop(0, 'rgba(34,255,102,0.38)');
-    botTint.addColorStop(0.55, 'rgba(56,189,248,0.18)');
-    botTint.addColorStop(1, 'rgba(34,255,102,0.42)');
-    ctx.fillStyle = botTint;
-    ctx.fillRect(0, splitY, W, H - splitY);
-    ctx.restore();
-
-    // Blazing Plasma Horizon Seam dividing the two rival auras
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const seamGlow = ctx.createLinearGradient(0, splitY - 46, 0, splitY + 46);
-    seamGlow.addColorStop(0, 'rgba(255,42,75,0)');
-    seamGlow.addColorStop(0.42, 'rgba(255,42,75,0.65)');
-    seamGlow.addColorStop(0.5, 'rgba(255,255,255,0.98)');
-    seamGlow.addColorStop(0.58, 'rgba(34,255,102,0.72)');
-    seamGlow.addColorStop(1, 'rgba(34,255,102,0)');
-    ctx.fillStyle = seamGlow;
-    ctx.fillRect(-60, splitY - 46, W + 120, 92);
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 4 + beatKick * 4;
-    ctx.beginPath();
-    ctx.moveTo(-60, splitY);
-    ctx.lineTo(W + 60, splitY);
-    ctx.stroke();
-    ctx.restore();
-  } else if (curImg && curImg.naturalWidth > 0) {
-    const moveType = cutIdx % 4;
-    let scale = 1.24;
-    let ox = 0, oy = 0;
-    if (isPeakOp) {
-      // Cubic velocity-curve whip zooms (snap fast on entry, glide smoothly)
-      if (moveType === 0) { scale = 1.50 - vEase * 0.28 + beatKick * 0.05; oy = (1 - vEase) * 28; }
-      else if (moveType === 1) { scale = 1.18 + vEase * 0.30 + beatKick * 0.05; ox = (0.5 - vEase) * 110; }
-      else if (moveType === 2) { scale = 1.44 - vEase * 0.22; ox = (vEase - 0.5) * 110; }
-      else { scale = 1.22 + vEase * 0.26 + beatKick * 0.04; oy = -(1 - vEase) * 32; }
+    if (isPreDrop) {
+      // Calm dramatic cinema push-in so viewer connects emotionally with character before the drop
+      scale = 1.18 + shot.prog * 0.10;
+      ox = (shot.idx % 2 === 0 ? 1 : -1) * (shot.prog - 0.5) * 26;
+    } else if (vh.cameraMotionStyle === 'steady_dramatic_push') {
+      scale = 1.20 + vEase * 0.14 + beatPulse * 0.015;
+      ox = (shot.idx % 2 === 0 ? -1 : 1) * (vEase - 0.5) * 42;
     } else {
-      if (moveType === 0) { scale = 1.15 + cutProg * 0.28 + beatKick * 0.04; oy = -cutProg * 22; }
-      else if (moveType === 1) { scale = 1.28; ox = (0.5 - cutProg) * 120; }
-      else if (moveType === 2) { scale = 1.42 - cutProg * 0.24 + beatKick * 0.05; }
-      else { scale = 1.28; ox = (cutProg - 0.5) * 120; }
+      // Controlled After Effects velocity whip-zoom ease-out on real beat cuts
+      const moveType = shot.idx % 4;
+      if (moveType === 0) { scale = 1.38 - vEase * 0.18 + beatPulse * 0.02; oy = (1 - vEase) * 16; }
+      else if (moveType === 1) { scale = 1.18 + vEase * 0.20 + beatPulse * 0.018; ox = (0.5 - vEase) * 58; }
+      else if (moveType === 2) { scale = 1.34 - vEase * 0.15; ox = (vEase - 0.5) * 58; }
+      else { scale = 1.20 + vEase * 0.18 + beatPulse * 0.018; oy = -(1 - vEase) * 18; }
     }
 
-    if (!isRapid && cutIdx > 0 && cutProg < 0.24 && prevImg && prevImg.naturalWidth > 0) {
-      ctx.save();
-      ctx.filter = 'contrast(1.22) saturate(0.75) brightness(0.65)';
-      drawCover(prevImg, 1.20, -24, 0);
-      ctx.restore();
+    // Subtle J-cut cross-dissolve / directional wipe on non-drop cuts (clean hard cut ON the exact bass drop!)
+    const useSoftTrans =
+      prevImg &&
+      prevImg.naturalWidth > 0 &&
+      !isDropHit &&
+      shot.localT < 0.18 &&
+      vh.transitionStyle !== 'clean_hard_cut_on_beat';
 
-      const wipe = velEase(Math.min(1, cutProg / 0.24));
-      const bladeX = W * wipe;
+    if (useSoftTrans) {
+      const tp = velEase(shot.localT / 0.18);
       ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(-60, -80);
-      ctx.lineTo(bladeX + 135, -80);
-      ctx.lineTo(bladeX - 135, H + 80);
-      ctx.lineTo(-60, H + 80);
-      ctx.closePath();
-      ctx.clip();
-      ctx.filter = isPeakOp ? 'contrast(1.26) saturate(1.42) brightness(0.98)' : 'contrast(1.18) saturate(1.24) brightness(0.95)';
-      drawCover(curImg, scale, ox, oy);
-      ctx.restore();
-
-      ctx.save();
-      ctx.strokeStyle = activeAura;
-      ctx.lineWidth = 10;
-      ctx.shadowColor = activeAura;
-      ctx.shadowBlur = 26;
-      ctx.beginPath();
-      ctx.moveTo(bladeX + 135, -80);
-      ctx.lineTo(bladeX - 135, H + 80);
-      ctx.stroke();
+      ctx.filter = baseFilter;
+      drawCover(prevImg, 1.22, -14, 0, vh.focalEyeLinePct);
+      ctx.globalAlpha = tp;
+      drawCover(curImg, scale, ox, oy, vh.focalEyeLinePct);
       ctx.restore();
     } else {
       ctx.save();
-      ctx.filter = isImpactFrame
-        ? 'grayscale(1) contrast(2.5) invert(1)'
-        : isPeakOp
-          ? 'contrast(1.26) saturate(1.42) brightness(0.98)'
-          : 'contrast(1.16) saturate(1.22) brightness(0.93)';
-      drawCover(curImg, scale, ox, oy);
-
-      // Additive volumetric anime glow bloom pass (gives crisp studio OP sheen!)
-      if (!isImpactFrame && isPeakOp) {
-        ctx.globalCompositeOperation = 'screen';
-        ctx.filter = 'blur(12px) saturate(1.85) brightness(1.15)';
-        ctx.globalAlpha = 0.28 + beatKick * 0.16;
-        drawCover(curImg, scale * 1.015, ox, oy);
-      }
-
-      // Chromatic RGB shockwave ghost on beat kicks & strobe bursts
-      if (!isImpactFrame && (beatKick > 0.36 || isRapid)) {
-        ctx.globalCompositeOperation = 'screen';
-        ctx.filter = 'none';
-        ctx.globalAlpha = isRapid ? 0.28 : beatKick * 0.24;
-        drawCover(curImg, scale * 1.022, ox + 14, oy - 4);
-      }
+      ctx.filter = baseFilter;
+      drawCover(curImg, scale, ox, oy, vh.focalEyeLinePct);
       ctx.restore();
     }
   }
-  ctx.restore(); // End overscanned camera stage
+  ctx.restore(); // End camera stage
 
-  // 2B. Volumetric Aura Wash + Golden Sunburst / Edge Glow (Peak OP Sakuga grading)
-  if (isPeakOp) {
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    const orbX = W * (0.5 + Math.sin(t * 1.3) * 0.28);
-    const orbY = H * (phase && phase.mode === 'solar_finale' ? 0.32 : 0.24);
-    const orbR = phase && phase.mode === 'solar_finale' ? W * 0.92 : W * 0.65;
-    const sunGrad = ctx.createRadialGradient(orbX, orbY, 10, orbX, orbY, orbR);
-    sunGrad.addColorStop(0, phase && phase.mode === 'solar_finale' ? 'rgba(255,226,120,0.52)' : activeAura + '44');
-    sunGrad.addColorStop(0.45, activeAura + '20');
-    sunGrad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = sunGrad;
-    ctx.fillRect(0, 0, W, H);
-    ctx.restore();
-  }
+  // 3. Cohesive 30% Midtone & 10% Accent Split-Tone Atmospheric Rim (Edge-Only — NEVER covers character face!)
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  const rimGrad = ctx.createRadialGradient(W * 0.5, H * 0.12, W * 0.08, W * 0.5, H * 0.18, W * 0.85);
+  rimGrad.addColorStop(0, hexToRgba(accent, isPreDrop ? 0.14 : 0.22 + beatPulse * 0.08));
+  rimGrad.addColorStop(0.55, hexToRgba(midHex, 0.08));
+  rimGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = rimGrad;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
 
-  // 2C. Razor diagonal manga ink slash on scene cut
-  if (cutProg < 0.18) {
-    const sp = cutProg / 0.18;
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = (1 - sp) * 0.85;
-    ctx.strokeStyle = activeAura;
-    ctx.lineWidth = Math.max(5, 16 * (1 - sp * 0.6));
-    ctx.shadowColor = activeAura;
-    ctx.shadowBlur = 24;
-    ctx.beginPath();
-    ctx.moveTo(-40, H * (0.74 - sp * 0.18));
-    ctx.lineTo(W + 40, H * (0.22 - sp * 0.10));
-    ctx.stroke();
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = Math.max(2, 5 * (1 - sp * 0.5));
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // 3. Subtle rotating energy aura ring (only on velocity cinema / non-split acts)
-  if (!phase || (phase.mode !== 'split_duality' && phase.mode !== 'rapid_montage')) {
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.translate(W * 0.5, H * 0.38);
-    ctx.rotate(t * 0.85);
-    ctx.strokeStyle = activeAura + '42';
-    ctx.lineWidth = 3;
-    ctx.setLineDash([36, 24]);
-    ctx.beginPath();
-    ctx.arc(0, 0, 215 + beatKick * 28, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-  }
-
-  // 4. Clean cinema vignette (lighter in middle so anime artwork stays vibrant & luminous!)
-  const vig = ctx.createLinearGradient(0, 0, 0, H);
-  vig.addColorStop(0, isPeakOp ? 'rgba(5,9,22,0.34)' : 'rgba(5,7,11,0.68)');
-  vig.addColorStop(0.22, 'rgba(5,7,11,0.04)');
-  vig.addColorStop(0.56, 'rgba(5,7,11,0.12)');
-  vig.addColorStop(0.84, 'rgba(5,7,15,0.72)');
-  vig.addColorStop(1, 'rgba(5,7,15,0.92)');
-  ctx.fillStyle = vig;
+  // 4. Visual Hierarchy Spotlight Vignette (Naturally guides human eye directly to upper-third character focal zone)
+  const vigAlpha = Math.max(0.32, Math.min(0.75, Number(cg.vignetteStrength) || 0.52));
+  const focalY = H * ((vh.focalEyeLinePct || 35) / 100);
+  const radVig = ctx.createRadialGradient(W * 0.5, focalY, W * 0.24, W * 0.5, focalY, H * 0.78);
+  radVig.addColorStop(0, 'rgba(0,0,0,0)');
+  radVig.addColorStop(0.62, hexToRgba(shadowHex, vigAlpha * 0.42));
+  radVig.addColorStop(1, hexToRgba(shadowHex, vigAlpha * 0.96));
+  ctx.fillStyle = radVig;
   ctx.fillRect(0, 0, W, H);
 
-  // 5. High-energy radial manga speedlines (18fps anime on-twos jitter)
-  const speedBucket = Math.floor(t * 18);
-  const lineCount = isRapid || actIdx === 2 ? 48 : 30;
+  // Gentle bottom readability gradient for lower-third editorial captions
+  const botGrad = ctx.createLinearGradient(0, H * 0.58, 0, H);
+  botGrad.addColorStop(0, 'rgba(5,7,14,0)');
+  botGrad.addColorStop(0.55, hexToRgba(shadowHex, 0.58));
+  botGrad.addColorStop(1, hexToRgba(shadowHex, 0.92));
+  ctx.fillStyle = botGrad;
+  ctx.fillRect(0, H * 0.58, W, H * 0.42);
+
+  // 5. Minimal Peripheral Depth Dust (<= 16 soft embers strictly outside the central face zone!)
   ctx.save();
-  for (let i = 0; i < lineCount; i++) {
-    const ang = (i / lineCount) * Math.PI * 2 + hash(i + speedBucket * 13) * 0.09;
-    const r0 = W * (0.36 + hash(i * 3 + speedBucket) * 0.28);
-    ctx.strokeStyle = i % 5 === 0 ? activeAura + 'CC' : 'rgba(255,255,255,0.18)';
-    ctx.lineWidth = 1.4 + hash(i * 11 + speedBucket) * 2.8;
+  for (let i = 0; i < 16; i++) {
+    const side = i % 2 === 0 ? 0.04 + hash(i * 11) * 0.18 : 0.78 + hash(i * 13) * 0.18;
+    const px = side * W + Math.sin(t * 1.4 + i) * 14;
+    const py = H - (((hash(i * 37) * H + t * (55 + hash(i * 19) * 75)) % (H + 60)) - 30);
+    ctx.fillStyle = i % 3 === 0 ? accent : '#FFFFFF';
+    ctx.globalAlpha = 0.22 + hash(i * 29) * 0.28;
     ctx.beginPath();
-    ctx.moveTo(W * 0.5 + Math.cos(ang) * r0, H * 0.42 + Math.sin(ang) * r0);
-    ctx.lineTo(W * 0.5 + Math.cos(ang) * H, H * 0.42 + Math.sin(ang) * H);
-    ctx.stroke();
+    ctx.arc(px, py, 1.4 + hash(i * 7) * 2.2, 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.restore();
 
-  // 6. Dynamic atmospheric particles + 4-point anime star glints
+  // 6. Restrained Cinematic Exposure Bloom ONLY on the real Bass Drop (never blinding seizure strobe!)
+  if (isDropHit) {
+    const fl = Math.exp(-sinceDrop * 13) * 0.34;
+    ctx.fillStyle = hexToRgba(accent, fl * 0.55);
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,255,255,' + (fl * 0.45).toFixed(3) + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // 7. Subtle Translucent Channel Signature (Zero bulky HUD bars)
   ctx.save();
-  if (D.atmosphere === 'cyber_rain') {
-    ctx.strokeStyle = theme.particle + 'AA';
-    ctx.lineWidth = 2.2;
-    for (let i = 0; i < 68; i++) {
-      const rx = hash(i * 17) * W * 1.2;
-      const ry = ((hash(i * 31) * H + t * (820 + hash(i * 23) * 580)) % (H + 160)) - 80;
-      const len = 34 + hash(i * 13) * 44;
-      ctx.beginPath();
-      ctx.moveTo(rx, ry);
-      ctx.lineTo(rx - len * 0.22, ry + len);
-      ctx.stroke();
-    }
-  } else if (D.atmosphere === 'domain_lightning') {
-    const pulse = Math.floor(t * 12);
-    ctx.strokeStyle = theme.particle;
-    ctx.shadowColor = theme.accent;
-    ctx.shadowBlur = 20;
-    ctx.lineWidth = 3.0;
-    for (let b = 0; b < 2; b++) {
-      let bx = hash(pulse * 7 + b * 41) * W;
-      let by = 0;
-      ctx.beginPath();
-      ctx.moveTo(bx, by);
-      for (let seg = 1; seg <= 8; seg++) {
-        bx += (hash(pulse * 11 + b * 29 + seg * 5) - 0.5) * W * 0.28;
-        by = (seg / 8) * H * 0.78;
-        ctx.lineTo(bx, by);
-      }
-      ctx.stroke();
-    }
-  } else {
-    for (let i = 0; i < 58; i++) {
-      const px = (hash(i * 13) * W + Math.sin(t * 3.2 + i) * 48 + W) % W;
-      const py = H - (((hash(i * 37) * H + t * (190 + hash(i * 29) * 260)) % (H + 90)) - 45);
-      ctx.fillStyle = i % 3 === 0 ? activeAura : i % 3 === 1 ? '#FFFFFF' : theme.particle;
-      ctx.globalAlpha = 0.45 + hash(i * 43) * 0.55;
-      ctx.beginPath();
-      ctx.arc(px, py, 2.2 + hash(i * 7) * 4.6, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
+  ctx.font = '700 16px "DejaVu Sans", system-ui, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(244,246,250,0.52)';
+  ctx.shadowColor = 'rgba(0,0,0,0.65)';
+  ctx.shadowBlur = 6;
+  ctx.fillText(D.channelHandle, W - 28, 52);
   ctx.restore();
 
-  if (isPeakOp) {
-    // Crisp 4-point star glints flashing on beat accents & eye-line focal points
-    const glintAlpha = 0.45 + beatKick * 0.55;
-    drawStarGlint(W * (0.22 + hash(cutIdx * 5) * 0.56), H * (0.24 + hash(cutIdx * 9) * 0.28), 26 + beatKick * 24, activeAura, glintAlpha);
-    drawStarGlint(W * (0.68 - hash(cutIdx * 7) * 0.42), H * (0.38 + hash(cutIdx * 11) * 0.22), 18 + beatKick * 16, '#FFD23F', glintAlpha * 0.85);
-  }
-
-  // 7. Volumetric White-Out Exposure Flash on Cut & Hero Reveal (exact pin.it/1oOs9yAEq frame 2!)
-  if (isPeakOp && phase && phase.mode === 'hero_reveal' && cutProg < 0.28) {
-    const expA = Math.pow(1 - cutProg / 0.28, 1.8) * 0.88;
-    ctx.fillStyle = 'rgba(232,245,255,' + expA.toFixed(3) + ')';
-    ctx.fillRect(0, 0, W, H);
-  } else if (cutProg < 0.085) {
-    const fl = (1 - cutProg / 0.085) * (isRapid ? 0.62 : 0.42);
-    ctx.fillStyle = 'rgba(255,255,255,' + fl.toFixed(3) + ')';
-    ctx.fillRect(0, 0, W, H);
-  }
-
-  // 8. ZERO-HUD CLUTTER in Peak OP Sakuga mode (only subtle translucent corner watermark; legacy bar only for non-peak themes)
-  if (isPeakOp) {
-    ctx.save();
-    ctx.font = '700 17px "DejaVu Sans", system-ui, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillStyle = 'rgba(244,246,250,0.62)';
-    ctx.shadowColor = 'rgba(0,0,0,0.75)';
-    ctx.shadowBlur = 8;
-    ctx.fillText(D.channelHandle, W - 28, 54);
-    ctx.restore();
-  } else {
-    ctx.fillStyle = 'rgba(11,13,17,0.82)';
-    ctx.fillRect(36, 40, W - 72, 6);
-    ctx.fillStyle = theme.accent;
-    ctx.fillRect(36, 40, (W - 72) * (t / totalDur), 6);
-
-    ctx.font = '700 18px monospace';
-    ctx.fillStyle = theme.accent;
-    ctx.textAlign = 'left';
-    ctx.fillText((D.animeTitle + ' · EP ' + D.epNum).toUpperCase().slice(0, 28), 36, 78);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#F4F6FA';
-    ctx.fillText(D.channelHandle, W - 36, 78);
-  }
-
-  // 9. Auto-Fit YouTube Shorts Safe-Zone Word-Level Karaoke Captions (v9 faster-whisper / speech-rate sync)
+  // 8. Editorial Safe-Zone Word-Level Captions (Clean typography, generous breathing room, zero clipping!)
   let words = [];
   let activeWordIdx = -1;
   const hasKaraoke = Array.isArray(D.wordChunks) && D.wordChunks.length > 0;
@@ -1280,9 +1570,7 @@ window.__setFrame = function(frameIdx, fps = 30) {
         break;
       }
     }
-    if (!activeChunk && t < D.wordChunks[0].start) {
-      activeChunk = D.wordChunks[0];
-    }
+    if (!activeChunk && t < D.wordChunks[0].start) activeChunk = D.wordChunks[0];
     if (activeChunk && Array.isArray(activeChunk.words)) {
       words = activeChunk.words.map((w) => String(w.text || '').trim()).filter(Boolean);
       activeWordIdx = activeChunk.words.findIndex((w) => t >= w.start - 0.03 && t <= w.end + 0.08);
@@ -1307,10 +1595,10 @@ window.__setFrame = function(frameIdx, fps = 30) {
   const rows = [];
   for (let i = 0; i < words.length; i += 3) rows.push(words.slice(i, i + 3));
 
-  const maxSafeW = W * 0.78; // 561px inside 720px: clears both edges & right YouTube Like/Share column!
-  let fontSize = 44;
+  const maxSafeW = W * 0.74;
+  let fontSize = vh.typographyStyle === 'cinema_bold_gold' ? 42 : 38;
   while (fontSize > 24) {
-    ctx.font = '900 ' + fontSize + 'px "DejaVu Sans", system-ui, sans-serif';
+    ctx.font = '800 ' + fontSize + 'px "DejaVu Sans", system-ui, sans-serif';
     const gap = Math.round(fontSize * 0.34);
     const widest = rows.reduce((mx, rWords) => {
       const rw = rWords.reduce((s, wd) => s + ctx.measureText(wd.toUpperCase()).width, 0) + gap * Math.max(0, rWords.length - 1);
@@ -1319,13 +1607,14 @@ window.__setFrame = function(frameIdx, fps = 30) {
     if (widest <= maxSafeW) break;
     fontSize -= 2;
   }
-  ctx.font = '900 ' + fontSize + 'px "DejaVu Sans", system-ui, sans-serif';
+  ctx.font = '800 ' + fontSize + 'px "DejaVu Sans", system-ui, sans-serif';
   const gap = Math.round(fontSize * 0.34);
-  const lineH = Math.round(fontSize * 1.32);
+  const lineH = Math.round(fontSize * 1.34);
+  const capBaseY = H * (Math.max(68, Math.min(79, Number(vh.captionPositionY) || 74)) / 100);
 
   let gIdx = 0;
   rows.forEach((row, r) => {
-    const ry = H * (isPeakOp ? 0.70 : 0.65) + (r - (rows.length - 1) / 2) * lineH;
+    const ry = capBaseY + (r - (rows.length - 1) / 2) * lineH;
     const widths = row.map((w) => ctx.measureText(w.toUpperCase()).width);
     const totalRowW = widths.reduce((a, b) => a + b, 0) + gap * Math.max(0, row.length - 1);
     let cx = W * 0.48 - totalRowW / 2;
@@ -1335,18 +1624,14 @@ window.__setFrame = function(frameIdx, fps = 30) {
       const isSpoken = gIdx === activeWordIdx;
       ctx.save();
       ctx.translate(wx, ry);
-      if (isSpoken) ctx.scale(1.11, 1.11);
-      ctx.lineWidth = Math.max(8, Math.round(fontSize * 0.24));
+      if (isSpoken) ctx.scale(1.07, 1.07);
+      ctx.lineWidth = Math.max(6, Math.round(fontSize * 0.18));
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(5,7,14,0.96)';
+      ctx.strokeStyle = 'rgba(5,7,14,0.88)';
       ctx.strokeText(up, 0, 0);
-      if (isSpoken) {
-        ctx.shadowColor = isPeakOp ? '#FFD23F' : activeAura;
-        ctx.shadowBlur = 24;
-        ctx.fillStyle = isPeakOp ? '#FFD23F' : activeAura;
-      } else {
-        ctx.fillStyle = '#FFFFFF';
-      }
+      ctx.shadowColor = isSpoken ? hexToRgba(accent, 0.72) : 'rgba(0,0,0,0.75)';
+      ctx.shadowBlur = isSpoken ? 18 : 10;
+      ctx.fillStyle = isSpoken ? accent : '#F8FAFC';
       ctx.fillText(up, 0, 0);
       ctx.restore();
       cx += widths[i] + gap;
@@ -1355,33 +1640,17 @@ window.__setFrame = function(frameIdx, fps = 30) {
   });
   ctx.restore();
 
-  // 10. Equalizer strip rendered ONLY in non-Peak-OP legacy themes (Peak OP keeps 100% pure cinema frame!)
-  if (!isPeakOp) {
-    const bars = 18;
-    const areaW = W * 0.56;
-    const startEqX = W * 0.48 - areaW / 2;
-    const bw = areaW / bars - 5;
-    for (let i = 0; i < bars; i++) {
-      const bh = 6 + Math.abs(Math.sin(t * 8.5 + i * 0.5)) * 20 + beatKick * (10 + hash(i * 7 + frameIdx) * 14);
-      ctx.fillStyle = i % 3 === 0 ? theme.accent : 'rgba(244,246,250,0.44)';
-      ctx.fillRect(startEqX + i * (bw + 5), H * 0.78 - bh, bw, bh);
-    }
-  }
-
-  // 11. Final Act Outro Channel Lockup (Shorts-safe center, subtle & cinematic)
-  if (t > totalDur - 2.2) {
-    const a = Math.min(1, (t - (totalDur - 2.2)) / 0.55);
+  // 9. Clean Minimal Closing Signature (last 1.8s, clear of focal eyes)
+  if (t > totalDur - 1.8) {
+    const a = Math.min(1, (t - (totalDur - 1.8)) / 0.5) * 0.9;
     ctx.save();
     ctx.globalAlpha = a;
-    ctx.font = '900 30px "DejaVu Sans", sans-serif';
+    ctx.font = '800 24px "DejaVu Sans", sans-serif';
     ctx.textAlign = 'center';
-    ctx.lineWidth = 7;
-    ctx.strokeStyle = 'rgba(5,7,14,0.9)';
-    ctx.strokeText(D.channelHandle, W * 0.48, H * 0.54);
-    ctx.fillStyle = '#FFD23F';
-    ctx.shadowColor = '#FFD23F';
-    ctx.shadowBlur = 22;
-    ctx.fillText(D.channelHandle, W * 0.48, H * 0.54);
+    ctx.shadowColor = 'rgba(0,0,0,0.8)';
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = accent;
+    ctx.fillText(D.channelHandle, W * 0.48, H * 0.86);
     ctx.restore();
   }
 
@@ -1845,29 +2114,53 @@ ${JSON.stringify(candidates, null, 2)}`;
  * 1.10x watermark-stripping crop (scale=1188:2112,crop=1080:1920), cel sharpening (unsharp=5:5:0.8:5:5:0.0),
  * and subtle color/hue fingerprint shift (eq=contrast=1.06:saturation=1.12,hue=h=3).
  */
-function buildCopyrightSafeMicroCutFilter({ inputDurationSec, targetDurationSec, shield, postFilter }) {
+function buildCopyrightSafeMicroCutFilter({ inputDurationSec, targetDurationSec, shield, postFilter, beatGrid = null, directorDna = null }) {
   const maxShot = Math.max(1.8, Math.min(3.2, Number(shield?.maxUncutShotSec) || 3.0));
   const speed = Math.max(1.0, Math.min(1.12, Number(shield?.speedFactor) || 1.06));
   const zoomPct = Math.max(105, Math.min(120, Number(shield?.watermarkCropZoomPct) || 110));
   const scaledW = Math.round((1080 * zoomPct) / 100);
   const scaledH = Math.round((1920 * zoomPct) / 100);
   const mirrorFilter = shield?.mirrorHorizontal !== false ? ',hflip' : '';
+
+  // v11 Human Color Psychology FFmpeg split-tone grading (replaces arbitrary neon hue shifts!)
+  const cg = directorDna?.colorPsychology || BOT_CONFIG.geminiBrain?.directorDna?.colorPsychology || {};
+  const cbStr = typeof cg.ffmpegColorBalance === 'string' && /^[a-z0-9=:.,-]+$/i.test(cg.ffmpegColorBalance)
+    ? cg.ffmpegColorBalance
+    : 'rs=-0.02:gs=-0.01:bs=0.04:rm=0.02:gm=0.01:bm=-0.01:rh=0.05:gh=0.03:bh=-0.03';
+  const contrastVal = Math.max(1.0, Math.min(1.2, Number(cg.contrast) || 1.1));
+  const satVal = Math.max(0.95, Math.min(1.2, Number(cg.saturation) || 1.08));
   const celFilter =
     shield?.celSharpenAndHueShift !== false
-      ? ',unsharp=5:5:0.8:5:5:0.0,eq=contrast=1.06:saturation=1.12,hue=h=3'
+      ? `,unsharp=5:5:0.75:5:5:0.0,colorbalance=${cbStr},eq=contrast=${contrastVal.toFixed(2)}:saturation=${satVal.toFixed(2)}`
       : '';
 
-  const segOutDur = Math.min(maxShot, 2.75);
-  const segSrcDur = segOutDur * speed;
-  const segCount = Math.max(4, Math.min(10, Math.ceil(targetDurationSec / segOutDur)));
-  const usableSrc = Math.max(segSrcDur + 0.2, Number(inputDurationSec) || targetDurationSec);
+  // Use real detected audio beat-locked cut durations (strictly <= maxShot for Copyright Shield!)
+  const rawCuts = Array.isArray(beatGrid?.cutTimesSec) && beatGrid.cutTimesSec.length >= 2
+    ? beatGrid.cutTimesSec
+    : null;
+  const segDurations = [];
+  if (rawCuts) {
+    for (let i = 0; i < rawCuts.length; i++) {
+      const start = rawCuts[i];
+      const end = i + 1 < rawCuts.length ? rawCuts[i + 1] : targetDurationSec;
+      const d = Math.max(0.9, Math.min(maxShot, end - start));
+      segDurations.push(Number(d.toFixed(3)));
+    }
+  } else {
+    const segOutDur = Math.min(maxShot, 2.5);
+    const segCount = Math.max(4, Math.min(10, Math.ceil(targetDurationSec / segOutDur)));
+    for (let i = 0; i < segCount; i++) segDurations.push(segOutDur);
+  }
+
+  const maxSegOut = Math.max(...segDurations);
+  const usableSrc = Math.max(maxSegOut * speed + 0.3, Number(inputDurationSec) || targetDurationSec);
 
   const filterLines = [];
   const concatInputs = [];
-  for (let i = 0; i < segCount; i++) {
-    // Jump non-linearly across the clip so no continuous raw sequence ever exceeds <= 3.2s
+  for (let i = 0; i < segDurations.length; i++) {
+    const segSrcDur = segDurations[i] * speed;
     const maxStart = Math.max(0, usableSrc - segSrcDur - 0.1);
-    const ratio = segCount > 1 ? ((i * 3) % segCount) / segCount : 0;
+    const ratio = segDurations.length > 1 ? ((i * 3) % segDurations.length) / segDurations.length : 0;
     const startSec = Number((ratio * maxStart).toFixed(2));
     const endSec = Number(Math.min(usableSrc, startSec + segSrcDur).toFixed(2));
     const segFlip = i % 2 === 1 && shield?.mirrorHorizontal !== false ? ',hflip' : mirrorFilter;
@@ -1876,9 +2169,9 @@ function buildCopyrightSafeMicroCutFilter({ inputDurationSec, targetDurationSec,
     );
     concatInputs.push(`[mc${i}]`);
   }
-  filterLines.push(`${concatInputs.join('')}concat=n=${segCount}:v=1:a=0[mc_cat]`);
+  filterLines.push(`${concatInputs.join('')}concat=n=${segDurations.length}:v=1:a=0[mc_cat]`);
   filterLines.push(`[mc_cat]${postFilter}[v]`);
-  return { filterLines, appliedMaxShotSec: Number(segOutDur.toFixed(2)), segCount };
+  return { filterLines, appliedMaxShotSec: Number(maxSegOut.toFixed(2)), segCount: segDurations.length };
 }
 
 /**
@@ -2502,7 +2795,19 @@ ${memoryMd.slice(0, 1200)}`;
     }
   }
 
-  // Always build the full-bleed 9:16 30fps HTML Anime Film artifact watermarked for Gemini's chosen channel
+  // v11 CINEMATIC DIRECTOR: Prepare No Copyright Music FIRST, detect real beat onsets & bass drop,
+  // generate subtle beat-synced transition SFX, and lock ALL visuals to the real music grid!
+  const activeDirectorDna = BOT_CONFIG.geminiBrain?.directorDna || {};
+  const beatPath =
+    music.filePath ||
+    generateCinematicTensionDropWav(durationSec + 1, path.join(WORK_DIR, 'beat.wav'), activeDirectorDna);
+  const beatGrid = analyzeAudioBeatGrid(beatPath, durationSec, activeDirectorDna);
+  const sfxEnabled = activeDirectorDna?.audioMixProfile?.sfxWhooshOnCut !== false;
+  const sfxPath = sfxEnabled
+    ? generateTransitionSfxWav(durationSec + 0.5, beatGrid.cutTimesSec, beatGrid.dropTimeSec, path.join(WORK_DIR, 'sfx.wav'))
+    : null;
+
+  // Always build the full-bleed 9:16 30fps v11 Cinematic Director HTML film locked to real beatGrid
   const htmlFilmPath = path.join(WORK_DIR, 'film.html');
   buildRichHtmlAnimeFilmFile({
     animeTitle,
@@ -2514,11 +2819,12 @@ ${memoryMd.slice(0, 1200)}`;
     atmosphere,
     durationSec,
     cutCadenceSec: activeGenome.cutCadenceSec || 2.2,
-    visualTier: activeGenome.visualComplexityTier || 4,
+    visualTier: activeGenome.visualComplexityTier || 5,
+    directorDna: activeDirectorDna,
+    beatGrid,
     outPath: htmlFilmPath,
   });
 
-  const beatPath = music.filePath || generateDarkAnimeBeatWav(durationSec + 1, path.join(WORK_DIR, 'beat.wav'));
   const outMp4 = path.join(WORK_DIR, 'short-latest.mp4');
 
   const requestedRenderer = (process.env.RENDERER_OVERRIDE && process.env.RENDERER_OVERRIDE !== 'auto')
@@ -2552,7 +2858,7 @@ ${memoryMd.slice(0, 1200)}`;
   let visualTransformApplied = true;
   const htmlVideoOnlyPath = path.join(WORK_DIR, 'html-film-video.mp4');
 
-  // Priority cascade: vaultClip -> v10 scouted socialClip (with 6-layer copyright shield) -> 30fps Peak OP HTML Cinema -> multi-scene FFmpeg
+  // Priority cascade: vaultClip -> v10 scouted socialClip (beat-synced + color-graded) -> v11 Cinematic Director HTML Cinema -> multi-scene FFmpeg
   if (!vaultClip && !socialClip && (requestedRenderer === 'html_anime_film' || BOT_CONFIG.geminiBrain?.socialScout?.fallbackToHtmlCinema !== false)) {
     const renderedHtml = await renderHtmlFilmWithHeadlessChrome({
       htmlPath: htmlFilmPath,
@@ -2561,35 +2867,59 @@ ${memoryMd.slice(0, 1200)}`;
       outVideoOnlyMp4: htmlVideoOnlyPath,
     });
     if (renderedHtml && fs.existsSync(htmlVideoOnlyPath)) {
-      rendererUsed = 'html_anime_film_v6_peak_op_sakuga';
+      rendererUsed = 'html_anime_film_v11_cinematic_director';
       hasMotionClip = true;
     }
   }
 
-  // YT Studio Sound Engineer Broadcast Sidechain Ducking Builder (Voice-First, 100% Original Audio Replacement!)
-  const buildBroadcastAudioFilters = (musicIdx, voiceIdx) => {
+  // v11 Human-Grade 3-Bus Audio Mix (Warm -14 LUFS Voice + Organic Breathing Sidechain Music + Beat-Synced Transition SFX)
+  const buildBroadcastAudioFilters = (musicIdx, voiceIdx, sfxIdx) => {
+    const underVoiceGain = Number(activeDirectorDna?.audioMixProfile?.musicUnderVoiceGain) || (BOT_CONFIG.autoDuckMusic ? 0.20 : 0.26);
     if (voiceResult.ok) {
-      const musicGain = BOT_CONFIG.autoDuckMusic ? '0.15' : '0.24';
+      const filters = [
+        // Carve gentle 1.3kHz-2.6kHz vocal pocket so narrator feels warm & intimate without muffled music
+        `[${musicIdx}:a]volume=${underVoiceGain.toFixed(2)},equalizer=f=1400:t=q:w=1.4:g=-4.5,equalizer=f=2600:t=q:w=1.4:g=-4[m_eq]`,
+        // Warm human narrator chain: gentle sub-rolloff, 220Hz chest warmth, 3.1kHz clarity, smooth broadcast compression at -14 LUFS
+        `[${voiceIdx}:a]highpass=f=80,equalizer=f=220:t=q:w=1.2:g=1.8,equalizer=f=3100:t=q:w=1.3:g=2.8,acompressor=threshold=-19dB:ratio=3:attack=12:release=140:makeup=3.5dB,loudnorm=I=-14:TP=-1.5:LRA=7,asplit=2[vo_mix][vo_sc]`,
+        // Smooth organic sidechain breathing (420ms slow release so music swells naturally between sentences!)
+        `[m_eq][vo_sc]sidechaincompress=threshold=0.020:ratio=5.5:attack=25:release=420:makeup=1[m_duck]`,
+      ];
+      if (Number.isInteger(sfxIdx) && sfxIdx >= 0) {
+        filters.push(`[${sfxIdx}:a]volume=0.34[sfx_bus]`);
+        filters.push(`[m_duck][vo_mix][sfx_bus]amix=inputs=3:duration=first:dropout_transition=2:normalize=0,alimiter=limit=0.95[a]`);
+      } else {
+        filters.push(`[m_duck][vo_mix]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,alimiter=limit=0.95[a]`);
+      }
+      return filters;
+    }
+    if (Number.isInteger(sfxIdx) && sfxIdx >= 0) {
       return [
-        // Carve 1.2kHz-2.8kHz vocal pocket out of beat & keep base level cleanly tucked underneath voice
-        `[${musicIdx}:a]volume=${musicGain},lowpass=f=4600,equalizer=f=1200:t=q:w=1.4:g=-6,equalizer=f=2800:t=q:w=1.4:g=-5[m_eq]`,
-        // Broadcast voiceover chain: clean sub-rumble, boost 3.2kHz crispness, tighten dynamics, normalize to -14.5 LUFS
-        `[${voiceIdx}:a]highpass=f=85,equalizer=f=3200:t=q:w=1.2:g=3.5,acompressor=threshold=-20dB:ratio=3.5:attack=8:release=120:makeup=4dB,loudnorm=I=-14.5:TP=-1.5:LRA=7,asplit=2[vo_mix][vo_sc]`,
-        // True sidechain ducking: whenever narrator speaks, beat automatically dips an extra -10 dB!
-        `[m_eq][vo_sc]sidechaincompress=threshold=0.018:ratio=8:attack=15:release=320:makeup=1[m_duck]`,
-        `[m_duck][vo_mix]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,alimiter=limit=0.95[a]`,
+        `[${musicIdx}:a]volume=0.82[m_only]`,
+        `[${sfxIdx}:a]volume=0.36[sfx_bus]`,
+        `[m_only][sfx_bus]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9,alimiter=limit=0.95[a]`,
       ];
     }
     return [`[${musicIdx}:a]volume=0.82,loudnorm=I=-14:TP=-1.5:LRA=9,alimiter=limit=0.95[a]`];
   };
 
-  if (rendererUsed === 'html_anime_film_v6_peak_op_sakuga') {
+  if (rendererUsed === 'html_anime_film_v11_cinematic_director') {
     const ffArgs = ['-y', '-i', htmlVideoOnlyPath];
+    let nextIdx = 1;
+    const musicIdx = nextIdx++;
     if (music.filePath) ffArgs.push('-stream_loop', '-1', '-t', String(durationSec), '-i', beatPath);
     else ffArgs.push('-i', beatPath);
-    if (voiceResult.ok) ffArgs.push('-i', voicePath);
+    let voiceIdx = -1;
+    if (voiceResult.ok) {
+      voiceIdx = nextIdx++;
+      ffArgs.push('-i', voicePath);
+    }
+    let sfxIdx = -1;
+    if (sfxPath && fs.existsSync(sfxPath)) {
+      sfxIdx = nextIdx++;
+      ffArgs.push('-i', sfxPath);
+    }
 
-    const filterParts = buildBroadcastAudioFilters(1, 2);
+    const filterParts = buildBroadcastAudioFilters(musicIdx, voiceIdx, sfxIdx);
     ffArgs.push(
       '-filter_complex', filterParts.join(';'),
       '-map', '0:v:0', '-map', '[a]',
@@ -2615,7 +2945,7 @@ ${memoryMd.slice(0, 1200)}`;
     const fontArg = linuxFont ? `:fontfile='${linuxFont}'` : '';
     const watermarkFilter = BOT_CONFIG.watermarkPosition === 'none' || !linuxFont
       ? ''
-      : `,drawtext=text='${safeWatermark}'${fontArg}:fontcolor=white@0.86:fontsize=30:x=w-tw-38:y=${BOT_CONFIG.watermarkPosition === 'top_right' ? '52' : 'h-th-66'}`;
+      : `,drawtext=text='${safeWatermark}'${fontArg}:fontcolor=white@0.68:fontsize=28:x=w-tw-38:y=${BOT_CONFIG.watermarkPosition === 'top_right' ? '52' : 'h-th-66'}`;
     const postFilter = `vignette=PI/6${watermarkFilter},ass='${escapedAss}',setsar=1,setdar=9/16`;
 
     const ffArgs = ['-y'];
@@ -2623,10 +2953,10 @@ ${memoryMd.slice(0, 1200)}`;
     const activeVideoClip = vaultClip || socialClip?.filePath || stockClip;
     if (activeVideoClip) {
       rendererUsed = vaultClip
-        ? 'personal_vault_copyright_shield_v10'
+        ? 'personal_vault_director_v11'
         : socialClip
-        ? `social_scout_${socialClip.platform}_copyright_shield_v10`
-        : 'pexels_vertical_motion_v10';
+        ? `social_scout_${socialClip.platform}_director_v11`
+        : 'pexels_vertical_director_v11';
       const srcDur = socialClip?.durationSec || (await probeAudioDurationSec(activeVideoClip)) || durationSec;
       ffArgs.push('-i', activeVideoClip);
       const micro = buildCopyrightSafeMicroCutFilter({
@@ -2634,22 +2964,24 @@ ${memoryMd.slice(0, 1200)}`;
         targetDurationSec: durationSec,
         shield: copyrightShield,
         postFilter,
+        beatGrid,
+        directorDna: activeDirectorDna,
       });
       appliedMaxShotSec = micro.appliedMaxShotSec;
       visualTransformApplied = true;
       filterParts.push(...micro.filterLines);
-      console.log(`v10 6-Layer Copyright Shield Remaster: ${micro.segCount} micro-cuts (<= ${appliedMaxShotSec}s), 1.10x watermark crop, 100% original audio stripped, CRF 18`);
+      console.log(`v11 Cinematic Director Remaster: ${micro.segCount} beat-locked cuts (<= ${appliedMaxShotSec}s, drop @ ${beatGrid.dropTimeSec}s), Human Color Psychology grade, 100% original audio stripped, CRF 18`);
     } else {
       const totalCuts = Math.max(7, scenePaths.length);
       const fadeDur = 0.22;
       const clipDur = (durationSec + fadeDur * (totalCuts - 1)) / totalCuts;
       const clipFrames = Math.ceil(clipDur * 30);
-      const transitions = ['wipeleft', 'slideup', 'wiperight', 'fadewhite', 'slidedown', 'fadeblack'];
+      const transitions = ['fade', 'wipeleft', 'slideup', 'wiperight', 'fadeblack'];
       const moves = [
-        (d) => `zoompan=z='min(1.06+on*0.0042,1.38)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${d}:s=1080x1920:fps=30`,
-        (d) => `zoompan=z='1.28':x='(iw-iw/zoom)*(on/${d})':y='ih/2-(ih/zoom/2)':d=${d}:s=1080x1920:fps=30`,
-        (d) => `zoompan=z='max(1.38-on*0.0040,1.06)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${d}:s=1080x1920:fps=30`,
-        (d) => `zoompan=z='1.28':x='(iw-iw/zoom)*(1-on/${d})':y='(ih-ih/zoom)*0.32':d=${d}:s=1080x1920:fps=30`,
+        (d) => `zoompan=z='min(1.06+on*0.0035,1.28)':x='iw/2-(iw/zoom/2)':y='(ih-ih/zoom)*0.34':d=${d}:s=1080x1920:fps=30`,
+        (d) => `zoompan=z='1.22':x='(iw-iw/zoom)*(on/${d})':y='(ih-ih/zoom)*0.34':d=${d}:s=1080x1920:fps=30`,
+        (d) => `zoompan=z='max(1.28-on*0.0032,1.06)':x='iw/2-(iw/zoom/2)':y='(ih-ih/zoom)*0.34':d=${d}:s=1080x1920:fps=30`,
+        (d) => `zoompan=z='1.22':x='(iw-iw/zoom)*(1-on/${d})':y='(ih-ih/zoom)*0.34':d=${d}:s=1080x1920:fps=30`,
       ];
       for (let i = 0; i < totalCuts; i++) {
         ffArgs.push('-i', scenePaths[i % scenePaths.length]);
@@ -2665,15 +2997,29 @@ ${memoryMd.slice(0, 1200)}`;
         filterParts.push(`${prev}[s${i}]xfade=transition=${tr}:duration=${fadeDur}:offset=${offset}${nextLabel}`);
         prev = nextLabel;
       }
-      filterParts.push(`[vraw]eq=contrast=1.08:saturation=1.15,${postFilter}[v]`);
+      const cg = activeDirectorDna?.colorPsychology || {};
+      const cbStr = typeof cg.ffmpegColorBalance === 'string' && /^[a-z0-9=:.,-]+$/i.test(cg.ffmpegColorBalance)
+        ? cg.ffmpegColorBalance
+        : 'rs=-0.02:gs=-0.01:bs=0.04:rm=0.02:gm=0.01:bm=-0.01:rh=0.05:gh=0.03:bh=-0.03';
+      filterParts.push(`[vraw]colorbalance=${cbStr},eq=contrast=1.10:saturation=1.08,${postFilter}[v]`);
     }
 
-    const musicInputIdx = activeVideoClip ? 1 : Math.max(7, scenePaths.length);
+    let nextIdx = activeVideoClip ? 1 : Math.max(7, scenePaths.length);
+    const musicInputIdx = nextIdx++;
     if (music.filePath) ffArgs.push('-stream_loop', '-1', '-t', String(durationSec), '-i', beatPath);
     else ffArgs.push('-i', beatPath);
-    if (voiceResult.ok) ffArgs.push('-i', voicePath);
+    let voiceInputIdx = -1;
+    if (voiceResult.ok) {
+      voiceInputIdx = nextIdx++;
+      ffArgs.push('-i', voicePath);
+    }
+    let sfxInputIdx = -1;
+    if (sfxPath && fs.existsSync(sfxPath)) {
+      sfxInputIdx = nextIdx++;
+      ffArgs.push('-i', sfxPath);
+    }
 
-    filterParts.push(...buildBroadcastAudioFilters(musicInputIdx, musicInputIdx + 1));
+    filterParts.push(...buildBroadcastAudioFilters(musicInputIdx, voiceInputIdx, sfxInputIdx));
 
     ffArgs.push(
       '-filter_complex', filterParts.join(';'),
