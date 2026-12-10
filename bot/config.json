@@ -1,5 +1,9 @@
 {
+  "version": "v14",
+  "publishStageDefault": "artifact_only",
+  "scheduleSummary": "4x/week (Mon, Wed, Fri, Sun at 10:00 UTC)",
   "channelHandle": "@ZenkuroAnime",
+  "youtubeChannelId": "",
   "slot1Mode": "narrator_recap",
   "slot2Mode": "narrator_recap",
   "slot1UtcHour": 10,
@@ -50,6 +54,7 @@
         "language": "English",
         "dailyUploadCap": 2,
         "refreshTokenSecretName": "YT_REFRESH_TOKEN",
+        "expectedChannelId": "",
         "active": true
       },
       {
@@ -64,6 +69,7 @@
         "language": "English",
         "dailyUploadCap": 2,
         "refreshTokenSecretName": "YT_REFRESH_TOKEN_AMV",
+        "expectedChannelId": "",
         "active": true
       },
       {
@@ -78,6 +84,7 @@
         "language": "English",
         "dailyUploadCap": 2,
         "refreshTokenSecretName": "YT_REFRESH_TOKEN_LORE",
+        "expectedChannelId": "",
         "active": false
       }
     ]
