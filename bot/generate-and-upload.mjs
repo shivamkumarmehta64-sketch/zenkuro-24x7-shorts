@@ -1,18 +1,38 @@
 /**
- * Cutline Channel-Safe Anime Shorts Bot (v13 — Hardened Native Gemini + Creator Vault + Cinematic Director)
+ * ZENKURO Cutline v14 — Stage A Rights-Aware Shorts Production Runner
  *
- * v13 SECURITY, POLICY & RELIABILITY HARDENING:
- * 1. Zero Copyright Evasion: No third-party clip scraping (yt-dlp removed), no IG_COOKIES_B64, no mirroring/speed evasion/watermark stripping.
- *    Prioritizes creator's own clips in clips/ vault, licensed Pexels footage, or original motion-graphics commentary.
- * 2. Zero Unvetted Packages: Native Google Gemini REST API only (openclaw & hermes-agent removed so OAuth tokens are never exposed).
- * 3. Hard Code-Enforced Daily Cap: Enforced directly in JS before rendering/uploading (cannot be bypassed by LLM).
- * 4. Clean Word-Boundary Titles: Single #Shorts tag only (no mid-hashtag truncation, no spammy hashtag stuffing).
- * 5. Honest Quality & Originality Audit Gate: Objective FFmpeg & originality scoring (0-100, never forced to 78-98 or defaulted to 90).
- * 6. Separated Config & State: Reads static config from bot/config.json and mutable style DNA from analytics/director-dna.json.
+ * v14 PRODUCTION HARDENING:
+ * 1. Fail-Closed Multi-Channel OAuth: Zero fallback to YT_REFRESH_TOKEN; verifies live Channel ID before any upload.
+ * 2. Real YouTube Analytics API v2 + Human-Only Learning: Collects watch time & retention; NEVER falls back to bot uploads.
+ * 3. Asset Rights Engine & Manifest: Generates output/asset-rights-manifest.json; AniList is discovery metadata ONLY.
+ * 4. Two-Stage Safe Publishing: Stage A generates reviewed preview artifacts (ARTIFACT_ONLY); Stage B requires explicit APPROVE_PUBLISH.
+ * 5. Direct clips/ Vault + Pure Original Motion-Graphics Preview: Uses verified clips/ directly; pure kinetic motion graphics when empty.
+ * 6. API-Backed Research: Zero YouTube HTML scraping; uses official YouTube Data API v3 + AniList metadata.
+ * 7. Dry-Run Verification: Supports --dry-run (zero paid API calls, zero uploads) for CI verification.
  */
 import { spawn, spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  PIPELINE_OUTCOMES,
+  validateBotConfig,
+  resolveChannelCredentialsStrict,
+  exchangeRefreshTokenForAccessToken,
+  verifyAuthenticatedChannelId,
+  fetchYouTubeAnalyticsV2,
+  extractBotUploadVideoIds,
+  decontaminateDirectorDna,
+  computeHumanLearningSignal,
+  buildSeparatedMemoryRecords,
+  validateAssetRightsManifest,
+  appendAttributionsToDescription,
+  validateCreatorClipCandidate,
+  buildContentFingerprint,
+  resolvePostGeminiPublishPolicy,
+  checkDuplicateAndDailyCap,
+  classifyStageAOutcome,
+} from './v14-core.mjs';
 
 const CONFIG_FILE = path.resolve('bot', 'config.json');
 const DIRECTOR_DNA_FILE = path.resolve('analytics', 'director-dna.json');
@@ -35,8 +55,13 @@ const BRAIN_DECISIONS_FILE = path.resolve('analytics', 'brain-decisions.json');
 const MEMORY_FILE = path.resolve('analytics', 'memory.md');
 const GENOME_FILE = path.resolve('analytics', 'genome.json');
 const RESEARCH_FEEDBACK_FILE = path.resolve('analytics', 'research-feedback.json');
+const CREATOR_MEMORY_FILE = path.resolve('analytics', 'creator-editing-memory.json');
+const BOT_MEMORY_FILE = path.resolve('analytics', 'bot-performance-memory.json');
+const COMPETITOR_MEMORY_FILE = path.resolve('analytics', 'competitor-research-memory.json');
 const MUSIC_DIR = path.resolve('music');
 const CLIPS_DIR = path.resolve('clips');
+const ASSETS_MANIFEST_FILE = path.resolve('assets', 'asset-manifest.json');
+const CLIPS_MANIFEST_FILE = path.join(CLIPS_DIR, 'asset-manifest.json');
 
 fs.mkdirSync(WORK_DIR, { recursive: true });
 fs.mkdirSync(path.dirname(ANALYTICS_FILE), { recursive: true });
@@ -103,36 +128,35 @@ function chooseSlotMode() {
   return dist1 <= 4 ? BOT_CONFIG.slot1Mode : BOT_CONFIG.slot2Mode;
 }
 
-async function resolveChannelAccessToken(secretName = 'YT_REFRESH_TOKEN') {
-  const clientId = (process.env.YT_CLIENT_ID || '').trim();
-  const clientSecret = (process.env.YT_CLIENT_SECRET || '').trim();
-  const requestedSecret = /^[A-Z0-9_]{3,64}$/.test(String(secretName || '')) ? secretName : 'YT_REFRESH_TOKEN';
-  let refreshToken = (process.env[requestedSecret] || '').trim();
-  let secretUsed = requestedSecret;
-  if (!refreshToken && requestedSecret !== 'YT_REFRESH_TOKEN') {
-    console.warn(`Gemini Brain selected secret ${requestedSecret} which is not set in GitHub Secrets yet — falling back to primary YT_REFRESH_TOKEN.`);
-    refreshToken = (process.env.YT_REFRESH_TOKEN || '').trim();
-    secretUsed = 'YT_REFRESH_TOKEN';
-  }
-  if (!clientId || !clientSecret || !refreshToken) return { accessToken: null, secretUsed };
-  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: refreshToken,
-      grant_type: 'refresh_token',
-    }),
-  });
-  const tokenJson = await tokenRes.json();
-  if (!tokenRes.ok || !tokenJson.access_token) return { accessToken: null, secretUsed };
-  return { accessToken: tokenJson.access_token, secretUsed };
+function getPrimaryActiveChannelProfile() {
+  const fleet = Array.isArray(BOT_CONFIG.geminiBrain?.channelFleet) ? BOT_CONFIG.geminiBrain.channelFleet : [];
+  return (
+    fleet.find((c) => c.active === true && String(c.handle || '').toLowerCase() === String(BOT_CONFIG.channelHandle || '').toLowerCase()) ||
+    fleet.find((c) => c.active === true) ||
+    {
+      id: 'ch-primary',
+      handle: BOT_CONFIG.channelHandle || '@ZenkuroAnime',
+      name: BOT_CONFIG.channelHandle || '@ZenkuroAnime',
+      refreshTokenSecretName: 'YT_REFRESH_TOKEN',
+      expectedChannelId: BOT_CONFIG.youtubeChannelId || '',
+      dailyUploadCap: 1,
+      active: true,
+    }
+  );
 }
 
-async function getYouTubeAccessToken(secretName = 'YT_REFRESH_TOKEN') {
-  const resolved = await resolveChannelAccessToken(secretName);
-  return resolved.accessToken;
+async function resolveChannelAccessTokenStrict(channelProfile) {
+  const creds = resolveChannelCredentialsStrict(channelProfile, process.env);
+  if (!creds.ok) {
+    console.warn('Fail-closed OAuth check:', creds.reason);
+    return { accessToken: null, secretUsed: creds.secretName || '', reason: creds.reason };
+  }
+  const ex = await exchangeRefreshTokenForAccessToken(creds);
+  if (!ex.ok || !ex.accessToken) {
+    console.warn('OAuth token exchange failed:', ex.reason);
+    return { accessToken: null, secretUsed: creds.secretName, reason: ex.reason };
+  }
+  return { accessToken: ex.accessToken, secretUsed: creds.secretName, reason: 'OK' };
 }
 
 async function syncYouTubeMemory(uploadLog) {
@@ -145,18 +169,22 @@ async function syncYouTubeMemory(uploadLog) {
       .filter((id) => typeof id === 'string' && /^[a-zA-Z0-9_-]{6,20}$/.test(id))
   );
   let scopeWarning = '';
+  let analyticsApiStatus = 'unavailable';
+  let analyticsScopeWarning = null;
+  let reportingDelayNote = null;
   let humanRows = [];
   let botRows = [];
 
   try {
-    const accessToken = await getYouTubeAccessToken();
+    const primaryProfile = getPrimaryActiveChannelProfile();
+    const { accessToken, reason } = await resolveChannelAccessTokenStrict(primaryProfile);
     if (accessToken) {
       const chRes = await fetch(
         'https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true',
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
       if (chRes.status === 401 || chRes.status === 403) {
-        scopeWarning = `YouTube read API returned HTTP ${chRes.status} — re-authorize YT_REFRESH_TOKEN with youtube.readonly scope to enable live analytics sync.`;
+        scopeWarning = `YouTube Data API returned HTTP ${chRes.status} — authorize youtube.readonly scope.`;
         console.warn(scopeWarning);
       } else if (chRes.ok) {
         const chJson = await chRes.json();
@@ -172,6 +200,17 @@ async function syncYouTubeMemory(uploadLog) {
               .map((it) => String(it?.snippet?.resourceId?.videoId || ''))
               .filter((id) => /^[a-zA-Z0-9_-]{11}$/.test(id));
             const humanOnlyIds = allIds.filter((id) => !botIdSet.has(id)).slice(0, 20);
+            const recentBotIds = Array.from(botIdSet).slice(0, 15);
+
+            // Real YouTube Analytics API v2 retention & watch-time metrics
+            const analyticsV2 = await fetchYouTubeAnalyticsV2({
+              accessToken,
+              videoIds: [...humanOnlyIds, ...recentBotIds],
+            });
+            analyticsApiStatus = analyticsV2.status;
+            analyticsScopeWarning = analyticsV2.scopeWarning;
+            reportingDelayNote = analyticsV2.reportingDelayNote;
+
             if (humanOnlyIds.length > 0) {
               const hRes = await fetch(
                 `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${encodeURIComponent(humanOnlyIds.join(','))}`,
@@ -181,57 +220,82 @@ async function syncYouTubeMemory(uploadLog) {
                 const hJson = await hRes.json();
                 humanRows = (hJson?.items || [])
                   .map((v) => {
+                    const id = String(v.id || '');
                     const views = Number(v?.statistics?.viewCount) || 0;
                     const likes = Number(v?.statistics?.likeCount) || 0;
                     const comments = Number(v?.statistics?.commentCount) || 0;
                     const eng = views > 0 ? Number((((likes + comments) / views) * 100).toFixed(2)) : 0;
-                    return { id: String(v.id || ''), title: String(v?.snippet?.title || 'Short'), views, likes, comments, eng };
+                    const ret = analyticsV2.byVideoId[id] || null;
+                    return {
+                      id,
+                      videoId: id,
+                      title: String(v?.snippet?.title || 'Short'),
+                      views,
+                      engagedViews: ret ? ret.engagedViews : null,
+                      likes,
+                      comments,
+                      eng,
+                      estimatedMinutesWatched: ret ? ret.estimatedMinutesWatched : null,
+                      averageViewDuration: ret ? ret.averageViewDuration : null,
+                      averageViewPercentage: ret ? ret.averageViewPercentage : null,
+                      subscribersGained: ret ? ret.subscribersGained : null,
+                    };
                   })
                   .sort((a, b) => b.views - a.views);
+              }
+            }
+
+            if (recentBotIds.length > 0) {
+              const statsRes = await fetch(
+                `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${encodeURIComponent(recentBotIds.join(','))}`,
+                { headers: { Authorization: `Bearer ${accessToken}` } }
+              );
+              if (statsRes.ok) {
+                const statsJson = await statsRes.json();
+                botRows = (Array.isArray(statsJson?.items) ? statsJson.items : []).map((v) => {
+                  const id = String(v.id || '');
+                  const ret = analyticsV2.byVideoId[id] || null;
+                  return {
+                    id,
+                    videoId: id,
+                    title: String(v?.snippet?.title || 'Short'),
+                    views: Number(v?.statistics?.viewCount) || 0,
+                    engagedViews: ret ? ret.engagedViews : null,
+                    likes: Number(v?.statistics?.likeCount) || 0,
+                    comments: Number(v?.statistics?.commentCount) || 0,
+                    estimatedMinutesWatched: ret ? ret.estimatedMinutesWatched : null,
+                    averageViewDuration: ret ? ret.averageViewDuration : null,
+                    averageViewPercentage: ret ? ret.averageViewPercentage : null,
+                  };
+                });
               }
             }
           }
         }
       }
-
-      const recentBotIds = Array.from(botIdSet).slice(0, 15);
-      if (recentBotIds.length > 0 && !scopeWarning) {
-        const statsRes = await fetch(
-          `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${encodeURIComponent(recentBotIds.join(','))}`,
-          { headers: { Authorization: `Bearer ${accessToken}` } }
-        );
-        if (statsRes.ok) {
-          const statsJson = await statsRes.json();
-          botRows = (Array.isArray(statsJson?.items) ? statsJson.items : [])
-            .map((v) => {
-              const views = Number(v?.statistics?.viewCount) || 0;
-              const likes = Number(v?.statistics?.likeCount) || 0;
-              const comments = Number(v?.statistics?.commentCount) || 0;
-              const eng = views > 0 ? Number((((likes + comments) / views) * 100).toFixed(2)) : 0;
-              return { id: String(v.id || ''), title: String(v?.snippet?.title || 'Short'), views, likes, comments, eng };
-            })
-            .sort((a, b) => b.views - a.views);
-        }
-      }
     } else {
-      scopeWarning = 'No YT_REFRESH_TOKEN access token available; logging local run history only.';
+      scopeWarning = reason || 'No active channel OAuth token available; skipping live analytics sync.';
     }
   } catch (err) {
-    scopeWarning = `YouTube memory sync warning: ${err?.message || err}`;
+    scopeWarning = `YouTube memory sync error: ${err?.message || err}`;
     console.warn(scopeWarning);
   }
 
-  // Always persist genome.json & memory.md (so Tracked Uploads & genome never stay stuck at 0),
-  // AND enforce a >= 100-view signal floor before mutating hook strategy so 6-17 view noise never corrupts it!
-  const primaryRows = humanRows.length > 0 ? humanRows : botRows;
-  const highSignalRows = primaryRows.filter((r) => r.views >= 100);
-  const avgViews = primaryRows.length
-    ? Math.round(primaryRows.reduce((s, r) => s + r.views, 0) / primaryRows.length)
-    : 0;
+  // Decontaminate director-dna.json in place if any bot upload IDs were misclassified as human Shorts
+  try {
+    const { cleaned, contaminatedCount } = decontaminateDirectorDna({
+      directorDna,
+      uploadLog,
+    });
+    if (contaminatedCount > 0) {
+      fs.writeFileSync(DIRECTOR_DNA_FILE, JSON.stringify(cleaned, null, 2) + '\n', 'utf8');
+      console.log(`Decontaminated director-dna.json: stripped ${contaminatedCount} misclassified bot video ID(s).`);
+    }
+  } catch {}
 
   let genome = {
     generation: 1,
-    visualComplexityTier: 4,
+    visualComplexityTier: 5,
     cutCadenceSec: 2.2,
     targetBpm: Number(directorDna?.audioMixProfile?.preferredBpm) || 124,
     winningHookPattern: 'curiosity_gap',
@@ -243,62 +307,108 @@ async function syncYouTubeMemory(uploadLog) {
     }
   } catch {}
 
-  let winningHookPattern = genome.winningHookPattern || 'curiosity_gap';
-  if (highSignalRows.length > 0) {
-    const topTitleLower = String(highSignalRows[0]?.title || '').toLowerCase();
-    winningHookPattern = /devil|villain|king|cold|mahoraga|dark/i.test(topTitleLower)
-      ? 'villain_monologue'
-      : /raid|insane|power|awakening|battle/i.test(topTitleLower)
-      ? 'power_scaling_shock'
-      : 'curiosity_gap';
-  }
+  // STRICT HUMAN-ONLY LEARNING GUARD (NEVER falls back to botRows; double-checks botUploadVideoIds!)
+  const botUploadVideoIds = extractBotUploadVideoIds(uploadLog);
+  const learning = computeHumanLearningSignal({
+    humanRows,
+    botRows,
+    botUploadVideoIds,
+    minHumanCount: 3,
+    minViews: 100,
+    currentWinningHook: genome.winningHookPattern || 'curiosity_gap',
+  });
+
+  // Persist 3 strictly separated memory stores
+  let competitorRows = [];
+  try {
+    if (fs.existsSync(RESEARCH_FEEDBACK_FILE)) {
+      const rf = JSON.parse(fs.readFileSync(RESEARCH_FEEDBACK_FILE, 'utf8'));
+      if (Array.isArray(rf) && rf[0]?.relatedShorts) {
+        competitorRows = rf[0].relatedShorts;
+      }
+    }
+  } catch {}
+  const separatedStores = buildSeparatedMemoryRecords({
+    channelHandle: BOT_CONFIG.channelHandle,
+    humanRows,
+    botRows,
+    competitorRows,
+    learningSignal: learning,
+  });
+  fs.writeFileSync(CREATOR_MEMORY_FILE, JSON.stringify(separatedStores.creatorEditingMemory, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(BOT_MEMORY_FILE, JSON.stringify(separatedStores.botPerformanceMemory, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(COMPETITOR_MEMORY_FILE, JSON.stringify(separatedStores.competitorResearchMemory, null, 2) + '\n', 'utf8');
 
   const nextGenome = {
     generation: Number(genome.generation || 1) + 1,
     visualComplexityTier: 5,
     cutCadenceSec: Number(Math.max(1.9, Math.min(2.6, Number(genome.cutCadenceSec) || 2.2)).toFixed(2)),
     targetBpm: Number(directorDna?.audioMixProfile?.preferredBpm) || 124,
-    winningHookPattern,
-    strategyMutatedFromLiveViews: highSignalRows.length > 0,
+    winningHookPattern: learning.winningHookPattern,
+    learningStatus: learning.status,
+    learningConfidence: learning.learningConfidence,
+    strategyMutatedFromLiveViews: learning.mutated,
     signalFloorViews: 100,
-    topPerformerTitle: highSignalRows[0]?.title || primaryRows[0]?.title || '',
+    minHumanShortsRequired: 3,
+    topPerformerTitle: learning.topHumanTitle,
     trackedLoggedRuns: uploadLog.length,
-    humanShortsStudied: humanRows.length,
-    botShortsExcluded: botIdSet.size,
-    avgViews,
+    humanShortsStudied: learning.humanShortsStudied,
+    qualifiedHumanShorts: learning.qualifiedHumanCount,
+    botShortsExcluded: learning.botShortsExcluded,
+    avgHumanViews: learning.avgHumanViews,
+    avgHumanRetentionPct: learning.avgHumanRetentionPct,
+    analyticsApiStatus,
+    analyticsScopeWarning,
+    reportingDelayNote,
     avgViewsHistory: [
       ...(Array.isArray(genome.avgViewsHistory) ? genome.avgViewsHistory.slice(-19) : []),
-      { gen: Number(genome.generation || 1) + 1, avgViews, at: new Date().toISOString() },
+      {
+        gen: Number(genome.generation || 1) + 1,
+        avgHumanViews: learning.avgHumanViews,
+        avgHumanRetentionPct: learning.avgHumanRetentionPct,
+        status: learning.status,
+        at: new Date().toISOString(),
+      },
     ],
     updatedAt: new Date().toISOString(),
   };
   fs.writeFileSync(GENOME_FILE, JSON.stringify(nextGenome, null, 2) + '\n', 'utf8');
 
   const md = [
-    `# ${BOT_CONFIG.channelHandle} v13 Channel-Safe Memory (Gen ${nextGenome.generation})`,
+    `# ${BOT_CONFIG.channelHandle} Cutline v14 Analytics-Driven Memory (Gen ${nextGenome.generation})`,
     `Updated: ${new Date().toISOString()}`,
-    `Tracked Runs: ${uploadLog.length} | Creator Human Shorts Studied: ${humanRows.length} (Bot Uploads Excluded: ${botIdSet.size}) | Avg Views: ${avgViews}`,
-    scopeWarning ? `Note: ${scopeWarning}` : '',
-    highSignalRows.length === 0
-      ? 'Signal Gate: No videos >= 100 views yet; holding hook strategy steady instead of mutating on low-view noise.'
-      : `Signal Gate: Learned from ${highSignalRows.length} video(s) with >= 100 views.`,
+    `Learning Status: ${learning.status} (Confidence: ${learning.learningConfidence}) | Human Shorts Studied: ${learning.humanShortsStudied} (Qualified >=100v: ${learning.qualifiedHumanCount}) | Bot Uploads Strictly Excluded: ${learning.botShortsExcluded}`,
+    `Avg Human Views: ${learning.avgHumanViews !== null ? learning.avgHumanViews : 'Unavailable'} | Avg Human Retention: ${learning.avgHumanRetentionPct !== null ? learning.avgHumanRetentionPct + '%' : 'Unavailable'}`,
+    `YouTube Analytics API v2 Status: ${analyticsApiStatus}`,
+    scopeWarning ? `Data API Note: ${scopeWarning}` : '',
+    analyticsScopeWarning ? `Analytics v2 Note: ${analyticsScopeWarning}` : '',
+    reportingDelayNote ? `Reporting Delay Note: ${reportingDelayNote}` : '',
+    `Learning Guard: ${learning.reason}`,
     '',
-    '## Top Reference Shorts',
-    ...(primaryRows.length > 0
-      ? primaryRows
+    '## Verified Human Reference Shorts (Creator Editing Memory Only)',
+    ...(humanRows.length > 0
+      ? humanRows
           .slice(0, 6)
-          .map((r, i) => `${i + 1}. **${r.title}** (${r.views} views, ${r.likes} likes, ${r.eng}% eng) — https://youtube.com/shorts/${r.id}`)
-      : ['- No live YouTube statistics returned yet (check youtube.readonly OAuth scope).']),
+          .map(
+            (r, i) =>
+              `${i + 1}. **${r.title}** (${r.views} views${r.engagedViews !== null ? `, ${r.engagedViews} engaged` : ''}, ${r.likes} likes, ${r.eng}% eng${r.averageViewPercentage !== null ? `, ${r.averageViewPercentage}% avg view` : ''}) — https://youtube.com/shorts/${r.id}`
+          )
+      : ['- No verified human Shorts returned (never substituting bot uploads).']),
     '',
     '## Cinematic Director DNA & Human Editing Rules',
     `- Style Summary: ${directorDna.humanStyleSummary || 'Clean visual hierarchy, cohesive human color psychology, and real beat-drop audio-visual sync.'}`,
-    `- Color Psychology Palette: ${directorDna?.colorPsychology?.label || 'Resolve & Awakening (Midnight Indigo / Solar Gold)'}`,
-    `- Winning Hook Archetype: ${winningHookPattern}`,
+    `- Winning Hook Archetype: ${learning.winningHookPattern}`,
     ...directorRules.slice(0, 6).map((rule) => `- ${rule}`),
   ].filter(Boolean).join('\n');
 
   fs.writeFileSync(MEMORY_FILE, md + '\n', 'utf8');
-  console.log(`Synced v13 Memory & Genome: tracked=${uploadLog.length}, humanStudied=${humanRows.length}, highSignal(>=100v)=${highSignalRows.length}`);
+  console.log('Synced v14 3-Store Memory & Genome:', {
+    learningStatus: learning.status,
+    confidence: learning.learningConfidence,
+    humanStudied: learning.humanShortsStudied,
+    botExcluded: learning.botShortsExcluded,
+    analyticsApiStatus,
+  });
   return md;
 }
 
@@ -540,18 +650,48 @@ function pickNoCopyrightMusicTrack() {
     const audioFiles = fs.readdirSync(MUSIC_DIR).filter((f) => /\.(mp3|wav|m4a|ogg)$/i.test(f));
     if (audioFiles.length > 0) {
       const chosen = audioFiles[Math.floor(Math.random() * audioFiles.length)];
-      const meta = creditMap[chosen] || {};
+      const meta = creditMap[chosen] || null;
+      const hasValidLicence =
+        Boolean(meta) &&
+        /^https?:\/\//i.test(String(meta.licenceUrl || meta.officialUrl || '')) &&
+        Boolean(String(meta.creditBlock || '').trim()) &&
+        meta.verificationStatus !== 'blocked' &&
+        meta.verificationStatus !== 'unverified';
       return {
         filePath: path.join(MUSIC_DIR, chosen),
-        title: meta.title || chosen.replace(/\.[^.]+$/, ''),
-        credit: meta.creditBlock || `Music: ${chosen.replace(/\.[^.]+$/, '')} (No Copyright Music / NCS Release)`,
+        filename: `music/${chosen}`,
+        title: meta?.title || chosen.replace(/\.[^.]+$/, ''),
+        credit: meta?.creditBlock || '',
+        manifestEntry: {
+          filename: `music/${chosen}`,
+          sourceUrl: String(meta?.officialUrl || `local://music/${chosen}`),
+          assetType: 'audio',
+          rightsCategory: hasValidLicence ? 'licensed' : 'unverified',
+          licenceName: String(meta?.licenceName || meta?.channel || (hasValidLicence ? 'Creator-Licensed Audio' : 'Unverified Local Audio')),
+          licenceUrl: String(meta?.licenceUrl || meta?.officialUrl || ''),
+          attributionRequired: true,
+          attributionText: String(meta?.creditBlock || ''),
+          verificationStatus: hasValidLicence ? 'verified' : 'unverified',
+        },
       };
     }
   }
   return {
     filePath: null,
-    title: 'Cutline Copyright-Free Dark Anime Phonk Beat (130 BPM)',
-    credit: 'Music: Original Cutline 130 BPM Dark Anime Phonk Synth (100% Copyright-Free)',
+    filename: 'output/beat.wav',
+    title: 'Cutline Procedural Tension-Drop Synth (Original WAV)',
+    credit: 'Music: Procedurally synthesized in-pipeline original instrumental (ZENKURO Cutline v14).',
+    manifestEntry: {
+      filename: 'output/beat.wav',
+      sourceUrl: 'local://bot/generate-and-upload.mjs#generateCinematicTensionDropWav',
+      assetType: 'audio',
+      rightsCategory: 'creator_owned',
+      licenceName: 'Original Procedural Audio Synthesis',
+      licenceUrl: 'local://bot/generate-and-upload.mjs',
+      attributionRequired: false,
+      attributionText: '',
+      verificationStatus: 'verified',
+    },
   };
 }
 
@@ -1182,6 +1322,141 @@ window.__setFrame = function(frameIdx, fps = 30) {
       drawCover(curImg, scale, ox, oy, vh.focalEyeLinePct);
       ctx.restore();
     }
+  } else {
+    // v14 MULTI-TEMPLATE ORIGINAL KINETIC MOTION GRAPHICS (4 Distinct Genre Templates — ZERO AniList art!)
+    // Selects template deterministically per anime title so every Short has distinct visual identity,
+    // a sub-0.5s opening hook impact, purposeful transitions, and a seamless loop ending.
+    const titleHash = String(D.animeTitle || 'ZENKURO').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+    const templateId = ['shonen_impact_cut', 'dark_seinen_atmosphere', 'tactile_kinetic_editorial', 'cyber_pulse_grid'][titleHash % 4];
+    const sceneMode = shot.idx % 4;
+    const isOpeningHook = t < 0.5;
+    const isLoopTail = t > Math.max(1.5, (D.durationSec || 18) - 0.45);
+    const hookBoost = isOpeningHook ? (1 - t / 0.5) * 0.28 : 0;
+    const loopFade = isLoopTail ? Math.max(0, ((D.durationSec || 18) - t) / 0.45) : 1;
+
+    ctx.save();
+    // Template-specific kinetic backdrop & structural geometry
+    if (templateId === 'shonen_impact_cut') {
+      // Dynamic diagonal speedlines & bold angled focal slash
+      ctx.strokeStyle = hexToRgba(accent, 0.20 + beatPulse * 0.22 + hookBoost);
+      ctx.lineWidth = 2.2;
+      for (let i = -8; i <= 8; i++) {
+        const yOff = ((i * 88 + t * 140) % (H + 200)) - 100;
+        ctx.beginPath();
+        ctx.moveTo(0, yOff);
+        ctx.lineTo(W, yOff - 240);
+        ctx.stroke();
+      }
+      ctx.fillStyle = hexToRgba(accent, 0.14 + beatPulse * 0.12);
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.26);
+      ctx.lineTo(W, H * 0.20);
+      ctx.lineTo(W, H * 0.44);
+      ctx.lineTo(0, H * 0.50);
+      ctx.closePath();
+      ctx.fill();
+    } else if (templateId === 'dark_seinen_atmosphere') {
+      // Atmospheric vertical obsidian pillars & slow eclipse aura
+      const pillarCount = 7;
+      for (let p = 0; p < pillarCount; p++) {
+        const px = (W / pillarCount) * p;
+        const alpha = 0.05 + ((p + sceneMode) % 3) * 0.04 + beatPulse * 0.06;
+        ctx.fillStyle = hexToRgba(accent, alpha);
+        ctx.fillRect(px + 6, 0, W / pillarCount - 12, H);
+      }
+      ctx.strokeStyle = hexToRgba(accent, 0.78);
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(W * 0.5, H * 0.35, 140 + beatPulse * 24 + (isOpeningHook ? 32 : 0), 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (templateId === 'tactile_kinetic_editorial') {
+      // Clean magazine-grade split panels & crisp architectural frames
+      ctx.strokeStyle = hexToRgba(accent, 0.35 + beatPulse * 0.18);
+      ctx.lineWidth = 2;
+      const pad = 42 - (isOpeningHook ? 12 : 0);
+      ctx.strokeRect(pad, H * 0.14, W - pad * 2, H * 0.40);
+      ctx.beginPath();
+      ctx.moveTo(pad, H * 0.25);
+      ctx.lineTo(W - pad, H * 0.25);
+      ctx.moveTo(W * 0.5, H * 0.14);
+      ctx.lineTo(W * 0.5, H * 0.25);
+      ctx.stroke();
+    } else {
+      // Cyber pulse perspective grid with active scan wave
+      ctx.strokeStyle = hexToRgba(accent, 0.16 + beatPulse * 0.16);
+      ctx.lineWidth = 1.5;
+      const gridOffset = (t * 72) % 64;
+      for (let gx = -64; gx < W + 64; gx += 64) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx + (sceneMode % 2 === 0 ? 44 : -44), H);
+        ctx.stroke();
+      }
+      for (let gy = -64 + gridOffset; gy < H + 64; gy += 64) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(W, gy);
+        ctx.stroke();
+      }
+    }
+
+    // Center focal kinetic badge that shifts cleanly on beat cuts (avoiding repetitive pan/zoom)
+    const cx = W * 0.5;
+    const cy = H * 0.35;
+    const baseRadius = (124 + beatPulse * 24 + vEase * 24) * (isDropHit ? 1.18 : 1.0);
+    ctx.strokeStyle = hexToRgba(accent, 0.72 * loopFade);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    if (sceneMode === 0) {
+      ctx.arc(cx, cy, baseRadius, t * 1.1, t * 1.1 + Math.PI * 1.45);
+    } else if (sceneMode === 1) {
+      ctx.translate(cx, cy);
+      ctx.rotate(t * 0.4 + shot.idx);
+      ctx.strokeRect(-baseRadius * 0.72, -baseRadius * 0.72, baseRadius * 1.44, baseRadius * 1.44);
+    } else if (sceneMode === 2) {
+      for (let k = -2; k <= 2; k++) {
+        ctx.moveTo(W * 0.16, cy + k * 42);
+        ctx.lineTo(W * 0.84, cy + k * 42 + Math.sin(t * 3.2 + k) * 14);
+      }
+    } else {
+      ctx.moveTo(cx, cy - baseRadius);
+      ctx.lineTo(cx + baseRadius * 0.88, cy + baseRadius * 0.70);
+      ctx.lineTo(cx - baseRadius * 0.88, cy + baseRadius * 0.70);
+      ctx.closePath();
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Sub-0.5s Opening Conflict Hook & Editorial Scene Header Card + ZENKURO Identity
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.25, loopFade);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = hexToRgba(accent, 0.95);
+    ctx.font = '800 20px "DejaVu Sans", sans-serif';
+    const actLabel = isOpeningHook
+      ? 'WAIT FOR THIS MOMENT'
+      : isLoopTail
+      ? 'LOOP · WATCH AGAIN'
+      : 'ACT ' + (shot.idx + 1) + ' · EP ' + (D.epNum || 1) + ' · ' + templateId.replace(/_/g, ' ').toUpperCase();
+    ctx.fillText(actLabel, W * 0.5, H * 0.285);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = '800 44px "DejaVu Sans", sans-serif';
+    ctx.shadowColor = 'rgba(0,0,0,0.75)';
+    ctx.shadowBlur = 14;
+    const titleWords = String(D.animeTitle || 'ANIME BREAKDOWN').toUpperCase().slice(0, 26);
+    ctx.fillText(titleWords, W * 0.5, H * 0.355);
+    ctx.fillStyle = 'rgba(226,232,240,0.78)';
+    ctx.font = '600 18px "DejaVu Sans", sans-serif';
+    ctx.fillText((D.channelHandle || '@ZenkuroAnime') + ' · ORIGINAL MOTION-GRAPHICS PREVIEW', W * 0.5, H * 0.41);
+    ctx.restore();
+
+    // Subtle opening 0.22s flash impact for instant scroll-stop retention
+    if (t < 0.22) {
+      ctx.save();
+      ctx.fillStyle = hexToRgba(accent, (1 - t / 0.22) * 0.26);
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
   }
   ctx.restore(); // End camera stage
 
@@ -1520,11 +1795,112 @@ async function renderHtmlFilmWithHeadlessChrome({ htmlPath, durationSec, fps, ou
   }
 }
 
+function probeVideoMetaSync(filePath) {
+  try {
+    const res = spawnSync(
+      'ffprobe',
+      ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration', '-of', 'json', filePath],
+      { encoding: 'utf8', timeout: 8000, shell: false }
+    );
+    if (res.status !== 0) return { width: 1080, height: 1920, durationSec: 12, probed: false };
+    const parsed = JSON.parse(res.stdout || '{}');
+    const st = Array.isArray(parsed.streams) ? parsed.streams[0] : null;
+    return {
+      width: Number(st?.width) || 1080,
+      height: Number(st?.height) || 1920,
+      durationSec: Number(parsed?.format?.duration) || 12,
+      probed: true,
+    };
+  } catch {
+    return { width: 1080, height: 1920, durationSec: 12, probed: false };
+  }
+}
+
+function loadRegisteredClipManifestEntries() {
+  const entries = [];
+  for (const manifestFile of [ASSETS_MANIFEST_FILE, CLIPS_MANIFEST_FILE]) {
+    if (!fs.existsSync(manifestFile)) continue;
+    try {
+      const parsed = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+      if (Array.isArray(parsed?.assets)) entries.push(...parsed.assets);
+      if (Array.isArray(parsed?.clips)) entries.push(...parsed.clips);
+    } catch {}
+  }
+  return entries;
+}
+
 function pickPersonalVaultClip() {
-  if (BOT_CONFIG.visualSourceMode !== 'personal_clip_vault' || !fs.existsSync(CLIPS_DIR)) return null;
+  if (!fs.existsSync(CLIPS_DIR)) return null;
   const files = fs.readdirSync(CLIPS_DIR).filter((f) => /\.(mp4|mov|webm)$/i.test(f));
   if (!files.length) return null;
-  return path.join(CLIPS_DIR, files[Math.floor(Math.random() * files.length)]);
+
+  const manifestEntries = loadRegisteredClipManifestEntries();
+  const byName = new Map(
+    manifestEntries.map((c) => [path.basename(String(c?.filename || '')).toLowerCase(), c])
+  );
+
+  const seenHashes = new Set();
+  const validatedCandidates = [];
+
+  for (const f of files) {
+    const fullPath = path.join(CLIPS_DIR, f);
+    const entry = byName.get(f.toLowerCase()) || null;
+    const sha256 = crypto.createHash('sha256').update(fs.readFileSync(fullPath)).digest('hex');
+    const meta = probeVideoMetaSync(fullPath);
+    const check = validateCreatorClipCandidate({
+      filename: `clips/${f}`,
+      exists: fs.existsSync(fullPath),
+      width: meta.width,
+      height: meta.height,
+      durationSec: meta.durationSec,
+      sha256,
+      seenHashes,
+      manifestEntry: entry,
+    });
+    seenHashes.add(sha256);
+
+    if (check.valid && entry) {
+      validatedCandidates.push({
+        filePath: fullPath,
+        filename: `clips/${f}`,
+        sha256,
+        meta,
+        priorityTier: check.priorityTier,
+        verified: true,
+        manifestEntry: {
+          assetId: String(entry.assetId || `clip-${sha256.slice(0, 10)}`),
+          filename: `clips/${f}`,
+          originalUrl: String(entry.originalUrl || entry.sourceUrl || `local://clips/${f}`),
+          sourceUrl: String(entry.originalUrl || entry.sourceUrl || `local://clips/${f}`),
+          sourceProvider: String(entry.sourceProvider || 'creator_vault'),
+          assetType: 'video',
+          ownershipCategory: String(entry.ownershipCategory || entry.rightsCategory || 'creator_owned'),
+          rightsCategory: String(entry.ownershipCategory || entry.rightsCategory || 'creator_owned'),
+          licenceName: String(entry.licenceName || 'Creator Original Footage'),
+          licenceUrl: String(entry.licenceUrl || 'local://assets/asset-manifest.json'),
+          attributionRequired: Boolean(entry.attributionRequired),
+          attributionText: String(entry.attributionText || ''),
+          verificationDate: String(entry.verificationDate || new Date().toISOString().slice(0, 10)),
+          verificationStatus: 'verified',
+        },
+      });
+    } else {
+      console.warn(`Skipped clips/${f}:`, check.blockers.join(' | '));
+    }
+  }
+
+  if (validatedCandidates.length > 0) {
+    // Priority: Tier 1 (creator_owned) strictly ahead of Tier 2 (licensed)
+    validatedCandidates.sort((a, b) => a.priorityTier - b.priorityTier);
+    const topTier = validatedCandidates[0].priorityTier;
+    const topPool = validatedCandidates.filter((c) => c.priorityTier === topTier);
+    return topPool[Math.floor(Math.random() * topPool.length)];
+  }
+
+  console.warn(
+    `Found ${files.length} clip(s) in clips/ but none passed rights + resolution + portrait validation in assets/asset-manifest.json. Falling back to original motion-graphics preview.`
+  );
+  return null;
 }
 
 async function fetchWatermarkFreePexelsVideo(outPath) {
@@ -1545,7 +1921,22 @@ async function fetchWatermarkFreePexelsVideo(outPath) {
     const dl = await fetch(file.link);
     if (!dl.ok) return null;
     fs.writeFileSync(outPath, Buffer.from(await dl.arrayBuffer()));
-    return outPath;
+    return {
+      filePath: outPath,
+      filename: 'output/stock.mp4',
+      verified: true,
+      manifestEntry: {
+        filename: 'output/stock.mp4',
+        sourceUrl: String(pick.url || 'https://www.pexels.com/videos/'),
+        assetType: 'video',
+        rightsCategory: 'licensed',
+        licenceName: 'Pexels Free License',
+        licenceUrl: 'https://www.pexels.com/license/',
+        attributionRequired: false,
+        attributionText: pick?.user?.name ? `Video by ${pick.user.name} on Pexels` : '',
+        verificationStatus: 'verified',
+      },
+    };
   } catch {
     return null;
   }
@@ -1626,60 +2017,75 @@ function writeAssKaraokeFile(wordChunks, captions, durationSec, assPath) {
 }
 
 /**
- * v12 Related Viral Shorts Feedback Loop:
- * Studies top-viewed related YouTube Shorts for the exact anime/topic before scripting & packaging,
- * extracts 3 retention/monetization lessons + targeted hashtags, and logs them to analytics/research-feedback.json.
+ * PHASE 6 — API-BACKED CONTENT RESEARCH (ZERO YouTube HTML Scraping!)
+ * Uses official YouTube Data API v3 search + video statistics when YOUTUBE_API_KEY or OAuth token is present.
+ * Falls back transparently to AniList metadata + channel benchmarks without scraping HTML.
  */
 async function studyRelatedViralShortsFeedback({ animeTitle, epNum, channelHandle }) {
   const relatedShorts = [];
+  let researchSource = 'anilist_metadata_only';
   try {
-    const q = `${animeTitle} anime edit shorts`;
-    const ytRes = await fetch(
-      `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}&sp=CAMSAhAB`,
-      {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-          'Accept-Language': 'en-US,en;q=0.9',
-        },
-        signal: AbortSignal.timeout(12000),
-      }
-    );
-    if (ytRes.ok) {
-      const html = await ytRes.text();
-      const match = html.match(/var ytInitialData = (\{[\s\S]*?\});<\/script>/);
-      if (match?.[1]) {
-        const parsed = JSON.parse(match[1]);
-        const contents =
-          parsed?.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer?.contents || [];
-        for (const section of contents) {
-          const items = section?.itemSectionRenderer?.contents || [];
-          for (const item of items) {
-            const vr = item?.videoRenderer;
-            if (!vr?.videoId) continue;
-            const title = vr.title?.runs?.map((r) => r.text).join('') || '';
-            const views = vr.viewCountText?.simpleText || vr.shortViewCountText?.simpleText || '';
-            const channel = vr.ownerText?.runs?.[0]?.text || '';
-            if (title && relatedShorts.length < 5) {
-              relatedShorts.push({ videoId: vr.videoId, title: title.slice(0, 120), views, channel });
+    const q = `${animeTitle} anime shorts`;
+    const apiKey = String(process.env.YOUTUBE_API_KEY || '').trim();
+    const primaryAuth = apiKey
+      ? { accessToken: null }
+      : await resolveChannelAccessTokenStrict(getPrimaryActiveChannelProfile());
+
+    if (apiKey || primaryAuth.accessToken) {
+      const searchUrl = new URL('https://www.googleapis.com/youtube/v3/search');
+      searchUrl.searchParams.set('part', 'snippet');
+      searchUrl.searchParams.set('type', 'video');
+      searchUrl.searchParams.set('videoDuration', 'short');
+      searchUrl.searchParams.set('order', 'viewCount');
+      searchUrl.searchParams.set('maxResults', '5');
+      searchUrl.searchParams.set('q', q);
+      if (apiKey) searchUrl.searchParams.set('key', apiKey);
+
+      const headers = primaryAuth.accessToken
+        ? { Authorization: `Bearer ${primaryAuth.accessToken}` }
+        : {};
+
+      const sRes = await fetch(searchUrl.toString(), { headers, signal: AbortSignal.timeout(12000) });
+      if (sRes.ok) {
+        const sJson = await sRes.json();
+        const ids = (Array.isArray(sJson?.items) ? sJson.items : [])
+          .map((it) => String(it?.id?.videoId || ''))
+          .filter((id) => /^[a-zA-Z0-9_-]{11}$/.test(id));
+
+        if (ids.length > 0) {
+          const vUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
+          vUrl.searchParams.set('part', 'snippet,statistics');
+          vUrl.searchParams.set('id', ids.join(','));
+          if (apiKey) vUrl.searchParams.set('key', apiKey);
+          const vRes = await fetch(vUrl.toString(), { headers, signal: AbortSignal.timeout(12000) });
+          if (vRes.ok) {
+            const vJson = await vRes.json();
+            researchSource = 'youtube_data_api_v3';
+            for (const v of Array.isArray(vJson?.items) ? vJson.items : []) {
+              relatedShorts.push({
+                videoId: String(v.id || ''),
+                title: String(v?.snippet?.title || '').slice(0, 120),
+                views: Number(v?.statistics?.viewCount) || 0,
+                channel: String(v?.snippet?.channelTitle || ''),
+              });
             }
           }
         }
       }
     }
   } catch (err) {
-    console.warn('v12 Related Shorts scrape skipped (continuing with Gemini feedback):', err?.message || err);
+    console.warn('v14 YouTube Data API v3 research unavailable (continuing with AniList metadata):', err?.message || err);
   }
 
   let lessons = [
-    'Open on frame 0 with an immediate motion peak and curiosity stakes.',
-    'Cut every 1.6s-2.6s on real audio beats so human viewers never lose rhythm.',
-    'Pair a bold 3-word cover headline with a polarizing character debate question.',
+    'Open in 0-1.5s with a concrete story conflict and clear stakes.',
+    'Vary framing and visual beats every 1.6s-2.4s locked to real audio transients.',
+    'Pair a crisp 2-3 word cover headline with an authentic fan discussion question.',
   ];
   let suggestedHashtags = [
     `#${animeTitle.replace(/[^a-zA-Z0-9]/g, '')}`,
     '#AnimeShorts',
-    '#AnimeEdit',
-    '#Sakuga',
+    '#AnimeCommentary',
     '#Shorts',
   ];
 
@@ -2027,57 +2433,10 @@ ${JSON.stringify(fleetSummary, null, 2)}`;
   }
 }
 
-async function uploadToYouTube({ videoPath, title, description, tags, privacy, refreshTokenSecretName }) {
-  if (privacy === 'queue_only' || privacy === 'brain_held') return { videoId: null, secretUsed: refreshTokenSecretName || 'YT_REFRESH_TOKEN' };
-  const { accessToken, secretUsed } = await resolveChannelAccessToken(refreshTokenSecretName || 'YT_REFRESH_TOKEN');
-  if (!accessToken) return { videoId: null, secretUsed };
-
-  const videoBuffer = fs.readFileSync(videoPath);
-  const initRes = await fetch(
-    'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json; charset=UTF-8',
-        'X-Upload-Content-Length': String(videoBuffer.byteLength),
-        'X-Upload-Content-Type': 'video/mp4',
-      },
-      body: JSON.stringify({
-        snippet: {
-          title: title.slice(0, 100),
-          description: description.slice(0, 4800),
-          tags: (tags || []).slice(0, 15),
-          categoryId: '24',
-        },
-        status: {
-          privacyStatus: privacy,
-          selfDeclaredMadeForKids: false,
-        },
-      }),
-    }
-  );
-  const uploadUrl = initRes.headers.get('location');
-  if (!initRes.ok || !uploadUrl) {
-    const errText = await initRes.text().catch(() => '');
-    throw new Error(`YouTube upload init failed (HTTP ${initRes.status}): ${errText.slice(0, 260)}`);
-  }
-
-  const putRes = await fetch(uploadUrl, {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Length': String(videoBuffer.byteLength),
-      'Content-Type': 'video/mp4',
-    },
-    body: videoBuffer,
-  });
-  const uploaded = await putRes.json();
-  if (!putRes.ok || !uploaded.id) {
-    throw new Error(`YouTube upload failed: ${JSON.stringify(uploaded).slice(0, 200)}`);
-  }
-  return { videoId: uploaded.id, secretUsed, accessToken };
-}
+// Note: Stage A (generate-and-upload.mjs) never auto-uploads to YouTube.
+// All approved uploads are executed strictly by Stage B (bot/publish-approved.mjs)
+// after explicit human confirmation (APPROVE_PUBLISH), Asset Rights verification,
+// and fail-closed live YouTube Channel ID matching.
 
 async function generateCustomThumbnailJpg({ mp4Path, dropTimeSec, headline, channelHandle, outJpgPath }) {
   if (!mp4Path || !fs.existsSync(mp4Path)) return { ok: false };
@@ -2087,17 +2446,17 @@ async function generateCustomThumbnailJpg({ mp4Path, dropTimeSec, headline, chan
       '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
       '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
     ].find((p) => fs.existsSync(p));
-    const safeHeadline = String(headline || 'PURE AURA')
+    const safeHeadline = String(headline || 'TURNING POINT')
       .toUpperCase()
       .replace(/[^A-Z0-9 !?-]/g, '')
       .trim()
-      .slice(0, 26);
+      .slice(0, 22);
     const safeBrand = String(channelHandle || BOT_CONFIG.channelHandle || '@ZenkuroAnime')
       .replace(/[^@a-zA-Z0-9._-]/g, '');
     const seekSec = Math.max(0.8, Number(dropTimeSec || 5.2) + 0.35).toFixed(2);
     const fontArg = linuxFont ? `:fontfile='${linuxFont}'` : '';
     const textFilters = linuxFont
-      ? `,drawbox=x=0:y=ih*0.64:w=iw:h=ih*0.36:color=black@0.58:t=fill,drawtext=text='${safeHeadline}'${fontArg}:fontcolor=0xF59E0B:borderw=5:bordercolor=black:fontsize=78:x=(w-tw)/2:y=h*0.72,drawtext=text='${safeBrand}'${fontArg}:fontcolor=white@0.92:borderw=3:bordercolor=black:fontsize=34:x=(w-tw)/2:y=h*0.84`
+      ? `,drawbox=x=0:y=ih*0.68:w=iw:h=ih*0.32:color=black@0.66:t=fill,drawtext=text='${safeHeadline}'${fontArg}:fontcolor=0xF59E0B:borderw=4:bordercolor=black:fontsize=58:x=(w-tw)/2:y=h*0.74,drawtext=text='${safeBrand}'${fontArg}:fontcolor=white@0.88:borderw=2:bordercolor=black:fontsize=28:x=(w-tw)/2:y=h*0.84`
       : '';
     await runCmd(
       'ffmpeg',
@@ -2106,17 +2465,17 @@ async function generateCustomThumbnailJpg({ mp4Path, dropTimeSec, headline, chan
         '-ss', seekSec,
         '-i', mp4Path,
         '-frames:v', '1',
-        '-vf', `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,unsharp=5:5:0.9:5:5:0.0,eq=contrast=1.10:saturation=1.12${textFilters}`,
+        '-vf', `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,unsharp=5:5:1.15:5:5:0.0,eq=contrast=1.12:saturation=1.10${textFilters}`,
         '-q:v', '2',
         outJpgPath,
       ],
       { timeoutMs: 20000 }
     );
     const ok = fs.existsSync(outJpgPath) && fs.statSync(outJpgPath).size > 8000;
-    if (ok) console.log(`v12 Custom Cover Thumbnail rendered: ${outJpgPath} ("${safeHeadline}")`);
+    if (ok) console.log(`v14 Sharp Cover Thumbnail rendered: ${outJpgPath} ("${safeHeadline}")`);
     return { ok, path: outJpgPath };
   } catch (err) {
-    console.warn('v12 Custom thumbnail render warning:', err?.message || err);
+    console.warn('v14 Custom thumbnail render warning:', err?.message || err);
     return { ok: false };
   }
 }
@@ -2183,12 +2542,100 @@ async function postDebateTopComment({ accessToken, videoId, commentText }) {
   }
 }
 
+async function runDryRunValidation() {
+  console.log('Cutline v14 --dry-run started (zero external APIs, zero uploads)...');
+  const cfgCheck = validateBotConfig(BOT_CONFIG);
+  if (!cfgCheck.valid) {
+    throw new Error(`Invalid bot/config.json: ${cfgCheck.errors.join(' | ')}`);
+  }
+  const primaryProfile = getPrimaryActiveChannelProfile();
+  const vaultClip = pickPersonalVaultClip();
+  const music = pickNoCopyrightMusicTrack();
+  const renderMode = vaultClip ? 'verified_creator_clips' : 'original_motion_graphics_preview';
+  const todayIso = new Date().toISOString().slice(0, 10);
+
+  const manifestAssets = [
+    vaultClip
+      ? vaultClip.manifestEntry
+      : {
+          assetId: 'motion-graphics-preview-v14',
+          filename: 'output/film.html',
+          originalUrl: 'local://bot/generate-and-upload.mjs#buildRichHtmlAnimeFilmFile',
+          sourceUrl: 'local://bot/generate-and-upload.mjs#buildRichHtmlAnimeFilmFile',
+          sourceProvider: 'cutline_v14_procedural',
+          assetType: 'motion_graphics',
+          ownershipCategory: 'generated_with_documented_rights',
+          rightsCategory: 'generated_with_documented_rights',
+          licenceName: 'Original Procedural Multi-Template Kinetic Motion Graphics',
+          licenceUrl: 'local://bot/generate-and-upload.mjs',
+          attributionRequired: false,
+          attributionText: '',
+          verificationDate: todayIso,
+          verificationStatus: 'verified',
+        },
+    {
+      assetId: 'audio-preview-v14',
+      sourceProvider: 'cutline_v14_audio',
+      verificationDate: todayIso,
+      originalUrl: music.manifestEntry.sourceUrl,
+      ownershipCategory: music.manifestEntry.rightsCategory,
+      ...music.manifestEntry,
+    },
+  ];
+  const manifest = {
+    version: 'v14',
+    generatedAt: new Date().toISOString(),
+    renderMode,
+    assets: manifestAssets,
+  };
+  const rightsResult = validateAssetRightsManifest(manifest);
+  const fullManifest = {
+    ...manifest,
+    allAssetsVerified: rightsResult.passed,
+    blockers: rightsResult.blockers,
+  };
+  fs.writeFileSync(path.join(WORK_DIR, 'asset-rights-manifest.json'), JSON.stringify(fullManifest, null, 2));
+
+  const credCheck = resolveChannelCredentialsStrict(primaryProfile, process.env);
+  const geminiPolicy = resolvePostGeminiPublishPolicy({ geminiSucceeded: false, requestedPrivacy: 'public' });
+  const report = {
+    version: 'v14',
+    dryRun: true,
+    generatedAt: new Date().toISOString(),
+    targetChannelHandle: primaryProfile.handle,
+    expectedChannelIdConfigured: Boolean(primaryProfile.expectedChannelId || BOT_CONFIG.youtubeChannelId),
+    oauthSecretsReady: credCheck.ok,
+    oauthReadinessNote: credCheck.reason,
+    renderMode,
+    rightsPassed: rightsResult.passed,
+    rightsBlockers: rightsResult.blockers,
+    geminiFailurePolicy: geminiPolicy.allowedPublishMode,
+    outcomeCode: rightsResult.passed ? PIPELINE_OUTCOMES.ARTIFACT_READY : PIPELINE_OUTCOMES.RIGHTS_BLOCKED,
+  };
+  fs.writeFileSync(path.join(WORK_DIR, 'review-report.json'), JSON.stringify(report, null, 2));
+  console.log('Cutline v14 --dry-run PASSED:', report);
+}
+
 async function main() {
+  const isDryRun =
+    process.argv.includes('--dry-run') ||
+    String(process.env.DRY_RUN || '').trim().toLowerCase() === 'true';
+  if (isDryRun) {
+    await runDryRunValidation();
+    return;
+  }
+
+  const cfgCheck = validateBotConfig(BOT_CONFIG);
+  if (!cfgCheck.valid) {
+    throw new Error(`Invalid bot/config.json: ${cfgCheck.errors.join(' | ')}`);
+  }
+
   const uploadLog = loadUploadLog();
   const memoryMd = await syncYouTubeMemory(uploadLog);
   const recentTitles = uploadLog.slice(0, 14).map((e) => String(e.animeTitle || '').toLowerCase());
   const defaultSlotMode = chooseSlotMode();
 
+  // AniList is strictly metadata & discovery only (NEVER used as cleared video footage!)
   const anime = await fetchAniListCandidate(recentTitles);
   if (!anime) throw new Error('No anime candidate found on AniList.');
 
@@ -2198,7 +2645,6 @@ async function main() {
     : anime.episodes || 1;
   const synopsis = String(anime.description || '').replace(/<[^>]+>/g, ' ').slice(0, 600);
 
-  // v7 Gemini Autonomous Multi-Channel Brain selects the single best channel, format, atmosphere, voice & upload action
   const brainRoute = await runGeminiBrainRouter({
     animeTitle,
     epNum,
@@ -2213,25 +2659,21 @@ async function main() {
   const effectiveVoice = brainRoute.voiceName || BOT_CONFIG.defaultVoice || 'Fenrir';
   const effectiveLanguage = brainRoute.language || BOT_CONFIG.language || 'English';
 
-  // HARD CODE-ENFORCED 24H DAILY UPLOAD CAP (cannot be overridden by Gemini!)
   const activeFleet = Array.isArray(BOT_CONFIG.geminiBrain?.channelFleet) ? BOT_CONFIG.geminiBrain.channelFleet : [];
   const matchedChannel = activeFleet.find(
     (c) => String(c.handle || '').toLowerCase() === String(effectiveChannelHandle).toLowerCase()
   );
   const hardDailyCap = Math.max(1, Math.min(3, Number(matchedChannel?.dailyUploadCap) || 1));
-  const cutoff24h = Date.now() - 24 * 60 * 60 * 1000;
-  const realUploadsLast24h = uploadLog.filter((item) => {
-    const ts = new Date(item?.uploadedAt || 0).getTime();
-    const sameChannel =
-      String(item?.targetChannelHandle || BOT_CONFIG.channelHandle || '').toLowerCase() ===
-      String(effectiveChannelHandle).toLowerCase();
-    return ts >= cutoff24h && sameChannel && Boolean(item?.youtubeVideoId);
-  }).length;
-  const forceRun = String(process.env.FORCE_RUN || '').toLowerCase() === 'true';
-  if (realUploadsLast24h >= hardDailyCap && !forceRun) {
-    console.log(
-      `HARD DAILY CAP REACHED for ${effectiveChannelHandle}: ${realUploadsLast24h}/${hardDailyCap} upload(s) in the last 24h. Exiting cleanly to protect channel health.`
-    );
+  const preliminaryCapCheck = checkDuplicateAndDailyCap({
+    uploadLog,
+    channelHandle: effectiveChannelHandle,
+    contentFingerprint: '',
+    dailyCap: hardDailyCap,
+    emergencyOverride: process.env.EMERGENCY_CAP_OVERRIDE || '',
+    emergencyReason: process.env.EMERGENCY_OVERRIDE_REASON || '',
+  });
+  if (!preliminaryCapCheck.allowed) {
+    console.log(`Stage A skipped cleanly: ${preliminaryCapCheck.detail}`);
     return;
   }
 
@@ -2478,34 +2920,12 @@ ${memoryMd.slice(0, 900)}`;
     }
   }
 
-  // Download up to 10 distinct official AniList visuals (cover + top 10 characters + banner) for rapid-fire 0.55s montage!
-  const candidateUrls = [
-    anime.coverImage?.extraLarge || anime.coverImage?.large,
-    ...(Array.isArray(anime.characters?.nodes)
-      ? anime.characters.nodes.map((c) => c?.image?.large).filter(Boolean)
-      : []),
-    anime.bannerImage,
-  ].filter(Boolean);
-  const uniqueUrls = [...new Set(candidateUrls)].slice(0, 10);
-
+  // v14 RIGHTS-AWARE MEDIA RULE:
+  // AniList is discovery/metadata ONLY — NEVER draw unverified AniList artwork onto video frames!
+  // Priority: 1. Verified creator clips/ -> 2. Licensed Pexels video -> 3. Pure original 30fps HTML5 motion-graphics preview (ARTIFACT_ONLY)
   const scenePaths = [];
   const sceneDataUrls = [];
-  for (let i = 0; i < uniqueUrls.length; i++) {
-    try {
-      const artRes = await fetch(uniqueUrls[i]);
-      if (!artRes.ok) continue;
-      const buf = Buffer.from(await artRes.arrayBuffer());
-      const p = path.join(WORK_DIR, `scene-${i}.jpg`);
-      fs.writeFileSync(p, buf);
-      scenePaths.push(p);
-      sceneDataUrls.push(`data:image/jpeg;base64,${buf.toString('base64')}`);
-    } catch {
-      // skip unreachable image
-    }
-  }
 
-  // v13 CINEMATIC DIRECTOR: Load mutable Director DNA from analytics/director-dna.json,
-  // detect real audio beat onsets & bass drop, and lock visuals cleanly to the music grid!
   const activeDirectorDna = loadDirectorDna();
   const beatPath =
     music.filePath ||
@@ -2534,19 +2954,15 @@ ${memoryMd.slice(0, 900)}`;
   });
 
   const outMp4 = path.join(WORK_DIR, 'short-latest.mp4');
-
-  const requestedRenderer = (process.env.RENDERER_OVERRIDE && process.env.RENDERER_OVERRIDE !== 'auto')
-    ? process.env.RENDERER_OVERRIDE
-    : (BOT_CONFIG.visualRenderer || 'html_anime_film');
-
   const stockClip = vaultClip ? null : await fetchWatermarkFreePexelsVideo(path.join(WORK_DIR, 'stock.mp4'));
+  const activeVideoObj = vaultClip || stockClip;
+  const renderMode = activeVideoObj ? 'verified_creator_clips' : 'original_motion_graphics_preview';
 
-  let rendererUsed = 'multi_scene_motion_ffmpeg';
-  let hasMotionClip = Boolean(vaultClip || stockClip);
+  let rendererUsed = 'original_motion_graphics_v14';
+  let hasMotionClip = Boolean(activeVideoObj);
   const htmlVideoOnlyPath = path.join(WORK_DIR, 'html-film-video.mp4');
 
-  // Channel-Safe Priority Cascade: 1. Creator's own clips/ vault -> 2. Licensed Pexels video -> 3. Original 30fps HTML Motion Graphics -> 4. Multi-scene FFmpeg
-  if (!vaultClip && !stockClip && requestedRenderer === 'html_anime_film') {
+  if (!activeVideoObj) {
     const renderedHtml = await renderHtmlFilmWithHeadlessChrome({
       htmlPath: htmlFilmPath,
       durationSec,
@@ -2554,21 +2970,17 @@ ${memoryMd.slice(0, 900)}`;
       outVideoOnlyMp4: htmlVideoOnlyPath,
     });
     if (renderedHtml && fs.existsSync(htmlVideoOnlyPath)) {
-      rendererUsed = 'html_anime_film_v13_director';
+      rendererUsed = 'original_motion_graphics_v14';
       hasMotionClip = true;
     }
   }
 
-  // v11 Human-Grade 3-Bus Audio Mix (Warm -14 LUFS Voice + Organic Breathing Sidechain Music + Beat-Synced Transition SFX)
   const buildBroadcastAudioFilters = (musicIdx, voiceIdx, sfxIdx) => {
     const underVoiceGain = Number(activeDirectorDna?.audioMixProfile?.musicUnderVoiceGain) || (BOT_CONFIG.autoDuckMusic ? 0.20 : 0.26);
     if (voiceResult.ok) {
       const filters = [
-        // Carve gentle 1.3kHz-2.6kHz vocal pocket so narrator feels warm & intimate without muffled music
         `[${musicIdx}:a]volume=${underVoiceGain.toFixed(2)},equalizer=f=1400:t=q:w=1.4:g=-4.5,equalizer=f=2600:t=q:w=1.4:g=-4[m_eq]`,
-        // Warm human narrator chain: gentle sub-rolloff, 220Hz chest warmth, 3.1kHz clarity, smooth broadcast compression at -14 LUFS
         `[${voiceIdx}:a]highpass=f=80,equalizer=f=220:t=q:w=1.2:g=1.8,equalizer=f=3100:t=q:w=1.3:g=2.8,acompressor=threshold=-19dB:ratio=3:attack=12:release=140:makeup=3.5dB,loudnorm=I=-14:TP=-1.5:LRA=7,asplit=2[vo_mix][vo_sc]`,
-        // Smooth organic sidechain breathing (420ms slow release so music swells naturally between sentences!)
         `[m_eq][vo_sc]sidechaincompress=threshold=0.020:ratio=5.5:attack=25:release=420:makeup=1[m_duck]`,
       ];
       if (Number.isInteger(sfxIdx) && sfxIdx >= 0) {
@@ -2589,7 +3001,7 @@ ${memoryMd.slice(0, 900)}`;
     return [`[${musicIdx}:a]volume=0.82,loudnorm=I=-14:TP=-1.5:LRA=9,alimiter=limit=0.95[a]`];
   };
 
-  if (rendererUsed === 'html_anime_film_v13_director') {
+  if (!activeVideoObj && fs.existsSync(htmlVideoOnlyPath)) {
     const ffArgs = ['-y', '-i', htmlVideoOnlyPath];
     let nextIdx = 1;
     const musicIdx = nextIdx++;
@@ -2605,7 +3017,6 @@ ${memoryMd.slice(0, 900)}`;
       sfxIdx = nextIdx++;
       ffArgs.push('-i', sfxPath);
     }
-
     const filterParts = buildBroadcastAudioFilters(musicIdx, voiceIdx, sfxIdx);
     ffArgs.push(
       '-filter_complex', filterParts.join(';'),
@@ -2617,9 +3028,6 @@ ${memoryMd.slice(0, 900)}`;
     );
     await runCmd('ffmpeg', ffArgs);
   } else {
-    if (!vaultClip && !stockClip && scenePaths.length === 0) {
-      throw new Error('No creator vault clip, Pexels video, or fallback artwork available.');
-    }
     const assPath = path.join(WORK_DIR, 'karaoke.ass');
     writeAssKaraokeFile(wordChunks, captions, durationSec, assPath);
     const escapedAss = assPath.replace(/\\/g, '/').replace(/:/g, '\\:');
@@ -2637,11 +3045,10 @@ ${memoryMd.slice(0, 900)}`;
 
     const ffArgs = ['-y'];
     const filterParts = [];
-    const activeVideoClip = vaultClip || stockClip;
-    if (activeVideoClip) {
-      rendererUsed = vaultClip ? 'creator_vault_director_v13' : 'pexels_licensed_director_v13';
-      const srcDur = (await probeAudioDurationSec(activeVideoClip)) || durationSec;
-      ffArgs.push('-i', activeVideoClip);
+    if (activeVideoObj) {
+      rendererUsed = vaultClip ? 'creator_vault_director_v14' : 'pexels_licensed_director_v14';
+      const srcDur = (await probeAudioDurationSec(activeVideoObj.filePath)) || durationSec;
+      ffArgs.push('-i', activeVideoObj.filePath);
       const edited = buildBeatSyncedVaultFilter({
         inputDurationSec: srcDur,
         targetDurationSec: durationSec,
@@ -2650,41 +3057,15 @@ ${memoryMd.slice(0, 900)}`;
         directorDna: activeDirectorDna,
       });
       filterParts.push(...edited.filterLines);
-      console.log(`v13 Beat-Synced Vault/Licensed Render: ${edited.segCount} cuts (drop @ ${beatGrid.dropTimeSec}s), Human Color Psychology grade, CRF 18`);
     } else {
-      const totalCuts = Math.max(7, scenePaths.length);
-      const fadeDur = 0.22;
-      const clipDur = (durationSec + fadeDur * (totalCuts - 1)) / totalCuts;
-      const clipFrames = Math.ceil(clipDur * 30);
-      const transitions = ['fade', 'wipeleft', 'slideup', 'wiperight', 'fadeblack'];
-      const moves = [
-        (d) => `zoompan=z='min(1.06+on*0.0035,1.28)':x='iw/2-(iw/zoom/2)':y='(ih-ih/zoom)*0.34':d=${d}:s=1080x1920:fps=30`,
-        (d) => `zoompan=z='1.22':x='(iw-iw/zoom)*(on/${d})':y='(ih-ih/zoom)*0.34':d=${d}:s=1080x1920:fps=30`,
-        (d) => `zoompan=z='max(1.28-on*0.0032,1.06)':x='iw/2-(iw/zoom/2)':y='(ih-ih/zoom)*0.34':d=${d}:s=1080x1920:fps=30`,
-        (d) => `zoompan=z='1.22':x='(iw-iw/zoom)*(1-on/${d})':y='(ih-ih/zoom)*0.34':d=${d}:s=1080x1920:fps=30`,
-      ];
-      for (let i = 0; i < totalCuts; i++) {
-        ffArgs.push('-i', scenePaths[i % scenePaths.length]);
-        filterParts.push(
-          `[${i}:v]scale=1440:2560:force_original_aspect_ratio=increase,crop=1440:2560,${moves[i % moves.length](clipFrames)},fps=30,format=yuv420p,settb=AVTB[s${i}]`
-        );
-      }
-      let prev = '[s0]';
-      for (let i = 1; i < totalCuts; i++) {
-        const offset = (i * (clipDur - fadeDur)).toFixed(3);
-        const nextLabel = i === totalCuts - 1 ? '[vraw]' : `[x${i}]`;
-        const tr = transitions[(i - 1) % transitions.length];
-        filterParts.push(`${prev}[s${i}]xfade=transition=${tr}:duration=${fadeDur}:offset=${offset}${nextLabel}`);
-        prev = nextLabel;
-      }
-      const cg = activeDirectorDna?.colorPsychology || {};
-      const cbStr = typeof cg.ffmpegColorBalance === 'string' && /^[a-z0-9=:.,-]+$/i.test(cg.ffmpegColorBalance)
-        ? cg.ffmpegColorBalance
-        : 'rs=-0.02:gs=-0.01:bs=0.04:rm=0.02:gm=0.01:bm=-0.01:rh=0.05:gh=0.03:bh=-0.03';
-      filterParts.push(`[vraw]colorbalance=${cbStr},eq=contrast=1.10:saturation=1.08,${postFilter}[v]`);
+      // Pure procedural FFmpeg kinetic backdrop fallback if Headless Chrome is absent
+      rendererUsed = 'ffmpeg_procedural_motion_v14';
+      hasMotionClip = true;
+      ffArgs.push('-f', 'lavfi', '-i', `gradients=s=1080x1920:r=30:d=${durationSec}:c0=0x080E1E:c1=0x142038:speed=0.06`);
+      filterParts.push(`[0:v]format=yuv420p,${postFilter}[v]`);
     }
 
-    let nextIdx = activeVideoClip ? 1 : Math.max(7, scenePaths.length);
+    let nextIdx = 1;
     const musicInputIdx = nextIdx++;
     if (music.filePath) ffArgs.push('-stream_loop', '-1', '-t', String(durationSec), '-i', beatPath);
     else ffArgs.push('-i', beatPath);
@@ -2698,9 +3079,7 @@ ${memoryMd.slice(0, 900)}`;
       sfxInputIdx = nextIdx++;
       ffArgs.push('-i', sfxPath);
     }
-
     filterParts.push(...buildBroadcastAudioFilters(musicInputIdx, voiceInputIdx, sfxInputIdx));
-
     ffArgs.push(
       '-filter_complex', filterParts.join(';'),
       '-map', '[v]', '-map', '[a]',
@@ -2712,16 +3091,15 @@ ${memoryMd.slice(0, 900)}`;
     await runCmd('ffmpeg', ffArgs);
   }
 
-  // HARD BROADCAST + 5-CHECK COPYRIGHT SHIELD AUDIT GATE
+  // 1. TECHNICAL QUALITY AUDIT (Strictly separated from copyright clearance!)
   let audit = await auditRenderedShort(outMp4, {
     hasVoice: voiceResult.ok,
     slotMode,
-    sceneCount: scenePaths.length,
+    sceneCount: 1,
     hasMotionClip,
   });
 
   if (!audit.passed && audit.meanDb <= (BOT_CONFIG.minAudioLoudnessDb || -22)) {
-    console.log(`Audio mean ${audit.meanDb} dB below threshold; running loudnorm boost pass...`);
     const boostedMp4 = path.join(WORK_DIR, 'short-boosted.mp4');
     await runCmd('ffmpeg', [
       '-y', '-i', outMp4,
@@ -2734,48 +3112,91 @@ ${memoryMd.slice(0, 900)}`;
     audit = await auditRenderedShort(outMp4, {
       hasVoice: voiceResult.ok,
       slotMode,
-      sceneCount: scenePaths.length,
+      sceneCount: 1,
       hasMotionClip,
     });
   }
 
-  // HONEST OBJECTIVE QUALITY & ORIGINALITY AUDIT GATE (never inflated or defaulted to 90!)
   const scriptWordCount = scriptToSpeak.split(/\s+/).filter(Boolean).length;
-  const objectiveChecks = {
+  const technicalChecks = {
     broadcastSpecPassed: audit.passed,
-    originalOrLicensedMedia: Boolean(vaultClip || stockClip || rendererUsed === 'html_anime_film_v13_director'),
     cleanTitleNoTruncation: finalYoutubeTitle.length <= 95 && !/#\S*$/.test(finalYoutubeTitle.replace(/\s+#Shorts$/, '')),
     completeCommentaryLength: slotMode === 'silent_amv' || (scriptWordCount >= 28 && scriptWordCount <= 48),
-    licensedOrOriginalMusic: true,
+    voiceoverReady: slotMode === 'silent_amv' || voiceResult.ok,
   };
-  const passedChecks = Object.values(objectiveChecks).filter(Boolean).length;
-  const objectiveScore = Math.round((passedChecks / 5) * 100);
-  const rawModelScore = Number(generated.originalityAndSafetyScore);
-  const modelScore = Number.isFinite(rawModelScore) ? Math.max(0, Math.min(100, Math.round(rawModelScore))) : 0;
-  // Combine conservatively: require BOTH objective checks and honest Gemini score to pass!
-  const safetyScore = modelScore > 0 ? Math.min(objectiveScore, modelScore) : Math.min(objectiveScore, 60);
+  const passedTechChecks = Object.values(technicalChecks).filter(Boolean).length;
+  const technicalQualityScore = Math.round((passedTechChecks / 4) * 100);
+  const technicalQualityPassed = Boolean(audit.passed && technicalQualityScore >= 75);
 
-  console.log('Honest Quality & Originality Audit Gate:', { ...audit, objectiveChecks, modelScore, objectiveScore, safetyScore });
+  // 2. CANONICAL 12-FIELD ASSET RIGHTS MANIFEST (Separate from technical quality — NEVER guarantees copyright immunity!)
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const visualManifestEntry = activeVideoObj
+    ? activeVideoObj.manifestEntry
+    : {
+        assetId: 'motion-graphics-preview-v14',
+        filename: 'output/film.html',
+        originalUrl: 'local://bot/generate-and-upload.mjs#buildRichHtmlAnimeFilmFile',
+        sourceUrl: 'local://bot/generate-and-upload.mjs#buildRichHtmlAnimeFilmFile',
+        sourceProvider: 'cutline_v14_procedural',
+        assetType: 'motion_graphics',
+        ownershipCategory: 'generated_with_documented_rights',
+        rightsCategory: 'generated_with_documented_rights',
+        licenceName: 'Original Procedural Multi-Template Kinetic Motion Graphics (Preview)',
+        licenceUrl: 'local://bot/generate-and-upload.mjs',
+        attributionRequired: false,
+        attributionText: '',
+        verificationDate: todayIso,
+        verificationStatus: 'verified',
+      };
 
-  const minPublicScore = Math.max(75, Math.min(95, Number(BOT_CONFIG.minSafetyScore) || 80));
-  let effectivePrivacy =
-    BOT_CONFIG.youtubePrivacy === 'public' && safetyScore < minPublicScore
-      ? 'unlisted'
-      : BOT_CONFIG.youtubePrivacy;
-  if (BOT_CONFIG.geminiBrain?.enabled && BOT_CONFIG.geminiBrain?.autoDecidePrivacy) {
-    if (brainRoute.decisionAction === 'hold_and_refine') {
-      effectivePrivacy = 'brain_held';
-    } else if (brainRoute.decisionAction === 'upload_unlisted' && effectivePrivacy === 'public') {
-      effectivePrivacy = 'unlisted';
-    }
+  const manifestAssets = [
+    visualManifestEntry,
+    {
+      assetId: 'audio-track-v14',
+      sourceProvider: 'music_catalog',
+      verificationDate: todayIso,
+      originalUrl: music.manifestEntry.sourceUrl,
+      ownershipCategory: music.manifestEntry.rightsCategory,
+      ...music.manifestEntry,
+    },
+  ];
+  if (voiceResult.ok) {
+    manifestAssets.push({
+      assetId: 'voiceover-tts-v14',
+      filename: 'output/voice.wav',
+      originalUrl: `local://tts/${voiceResult.provider || 'neural'}`,
+      sourceUrl: `local://tts/${voiceResult.provider || 'neural'}`,
+      sourceProvider: voiceResult.provider || 'neural_tts',
+      assetType: 'voiceover',
+      ownershipCategory: 'generated_with_documented_rights',
+      rightsCategory: 'generated_with_documented_rights',
+      licenceName: `Original Script + ${voiceResult.provider || 'Neural TTS'} Voiceover`,
+      licenceUrl: 'local://bot/generate-and-upload.mjs',
+      attributionRequired: false,
+      attributionText: '',
+      verificationDate: todayIso,
+      verificationStatus: 'verified',
+    });
   }
 
-  const engagementQuestion = String(
-    generated.engagementQuestion ||
-      `What did you think of this turning point in ${animeTitle}? Share your take below!`
-  ).trim().slice(0, 180);
+  const rawManifest = {
+    version: 'v14',
+    generatedAt: new Date().toISOString(),
+    renderMode,
+    assets: manifestAssets,
+  };
+  const rightsResult = validateAssetRightsManifest(rawManifest);
+  const assetRightsManifest = {
+    ...rawManifest,
+    allAssetsVerified: rightsResult.passed,
+    blockers: rightsResult.blockers,
+  };
+  fs.writeFileSync(
+    path.join(WORK_DIR, 'asset-rights-manifest.json'),
+    JSON.stringify(assetRightsManifest, null, 2)
+  );
 
-  // Build Custom Cover Thumbnail (saved to output/thumbnail-latest.jpg & uploaded to YouTube)
+  // Build Sharp Custom Cover Thumbnail
   const thumbPath = path.join(WORK_DIR, 'thumbnail-latest.jpg');
   const thumbHeadline = String(
     generated.thumbnailHeadline || captions[0] || `${animeTitle.slice(0, 14)} EP ${epNum}`
@@ -2788,7 +3209,11 @@ ${memoryMd.slice(0, 900)}`;
     outJpgPath: thumbPath,
   });
 
-  // Clean description hashtags (6-8 accurate tags in description; title stays clean with only #Shorts!)
+  const engagementQuestion = String(
+    generated.engagementQuestion ||
+      `What did you think of this turning point in ${animeTitle}? Share your take below!`
+  ).trim().slice(0, 180);
+
   const rawTagPool = [
     ...(Array.isArray(generated.youtubeHashtags) ? generated.youtubeHashtags : []),
     `#${animeTitle.replace(/[^a-zA-Z0-9]/g, '').slice(0, 24)}`,
@@ -2809,76 +3234,84 @@ ${memoryMd.slice(0, 900)}`;
     ),
   ].slice(0, 8);
 
-  const fullDescription = [
+  const baseDescription = [
     engagementQuestion ? `💬 ${engagementQuestion}` : '',
     '',
     String(generated.youtubeDescription || `${animeTitle} Episode ${epNum} commentary by ${effectiveChannelHandle}`),
     '',
-    BOT_CONFIG.autoIncludeNcsCredit ? music.credit : '',
+    BOT_CONFIG.autoIncludeNcsCredit && music.credit ? music.credit : '',
     '',
     uniqueHashtags.join(' '),
   ].filter(Boolean).join('\n');
 
-  let ytVideoId = '';
-  let secretUsed = brainRoute.refreshTokenSecretName || 'YT_REFRESH_TOKEN';
-  let debateCommentPosted = false;
-  let thumbnailUploaded = false;
-  let auditStatus = 'passed';
-  if (BOT_CONFIG.enablePreUploadAudit && !audit.passed) {
-    auditStatus = 'blocked';
-    console.error('UPLOAD BLOCKED BY QUALITY AUDIT GATE:', audit.issues.join(' | '));
-  } else if (effectivePrivacy === 'brain_held') {
-    console.log('Held as artifact_only for manual review:', brainRoute.routingReason);
-  } else {
-    const uploadRes = await uploadToYouTube({
-      videoPath: outMp4,
-      title: finalYoutubeTitle,
-      description: fullDescription,
-      tags: Array.isArray(generated.youtubeTags) ? generated.youtubeTags : [animeTitle, 'anime', 'shorts'],
-      privacy: effectivePrivacy,
-      refreshTokenSecretName: brainRoute.refreshTokenSecretName,
-    });
-    ytVideoId = uploadRes?.videoId || '';
-    secretUsed = uploadRes?.secretUsed || secretUsed;
-    if (ytVideoId && uploadRes?.accessToken && thumbRender.ok) {
-      const thumbUp = await uploadCustomThumbnail({
-        accessToken: uploadRes.accessToken,
-        videoId: ytVideoId,
-        jpgPath: thumbPath,
-      });
-      thumbnailUploaded = Boolean(thumbUp.uploaded);
-    }
-    if (ytVideoId && uploadRes?.accessToken && BOT_CONFIG.autoPostDebateComment !== false) {
-      const commentRes = await postDebateTopComment({
-        accessToken: uploadRes.accessToken,
-        videoId: ytVideoId,
-        commentText: engagementQuestion,
-      });
-      debateCommentPosted = Boolean(commentRes.posted);
-    }
-  }
+  // Preserve every required attribution from the Asset Rights Manifest in the description
+  const fullDescription = appendAttributionsToDescription(baseDescription, assetRightsManifest);
+
+  const contentFingerprint = buildContentFingerprint({
+    channelHandle: effectiveChannelHandle,
+    animeTitle,
+    episodeNumber: epNum,
+    youtubeTitle: finalYoutubeTitle,
+  });
+
+  // STAGE A OUTCOME: Explicit 10-state lifecycle (AWAITING_APPROVAL / ARTIFACT_READY / RIGHTS_BLOCKED / QUALITY_BLOCKED)
+  const outcomeCode = classifyStageAOutcome({
+    technicalQualityPassed,
+    rightsPassed: rightsResult.passed,
+    readyForReview: true,
+  });
+  const rightsStatus = rightsResult.passed ? 'verified' : 'blocked';
+
+  const reviewReport = {
+    version: 'v14',
+    stage: 'STAGE_A_PREVIEW',
+    generatedAt: new Date().toISOString(),
+    outcomeCode,
+    targetChannelHandle: effectiveChannelHandle,
+    targetChannelName: brainRoute.channelName,
+    animeTitle,
+    episodeNumber: epNum,
+    slotMode,
+    renderMode,
+    rendererUsed,
+    youtubeTitle: finalYoutubeTitle,
+    youtubeDescription: fullDescription,
+    youtubeTags: Array.isArray(generated.youtubeTags) ? generated.youtubeTags : [animeTitle, 'anime', 'shorts'],
+    musicTrack: music.title,
+    thumbnailHeadline: thumbHeadline,
+    thumbnailReady: Boolean(thumbRender.ok),
+    contentFingerprint,
+    technicalQualityScore,
+    technicalQualityPassed,
+    technicalChecks,
+    technicalIssues: audit.issues || [],
+    rightsStatus,
+    rightsBlockers: rightsResult.blockers,
+    nextStep:
+      outcomeCode === PIPELINE_OUTCOMES.AWAITING_APPROVAL || outcomeCode === PIPELINE_OUTCOMES.ARTIFACT_READY
+        ? 'Review short-latest.mp4, thumbnail-latest.jpg, and asset-rights-manifest.json, then trigger Cutline v14 Stage B — Publish Approved Artifact with APPROVE_PUBLISH.'
+        : `Blocked (${outcomeCode}). Fix issues before running Stage B.`,
+  };
+  fs.writeFileSync(path.join(WORK_DIR, 'review-report.json'), JSON.stringify(reviewReport, null, 2));
 
   uploadLog.unshift({
-    id: `bot-${Date.now()}`,
+    id: `stage-a-${Date.now()}`,
     animeTitle,
     episodeNumber: epNum,
     leadCharacter: leadCharacterFullName || leadCharacterName,
     slotMode,
     targetChannelHandle: effectiveChannelHandle,
     targetChannelName: brainRoute.channelName,
-    targetSecretUsed: secretUsed,
-    brainConfidence: brainRoute.confidenceScore,
-    brainDecisionAction: brainRoute.decisionAction,
-    brainRoutingReason: brainRoute.routingReason,
+    targetSecretUsed: 'NONE_STAGE_A_ARTIFACT_ONLY',
+    authenticatedChannelId: null,
     renderer: rendererUsed,
     agentEngine: engineUsed,
-    mediaSource: vaultClip ? 'creator_vault' : stockClip ? 'pexels_licensed' : 'original_html_cinema',
+    mediaSource: renderMode,
     relatedShortsStudied: relatedFeedback?.relatedShorts?.length || 0,
     thumbnailHeadline: thumbHeadline,
-    thumbnailUploaded,
+    thumbnailUploaded: false,
     hashtagsCount: uniqueHashtags.length,
-    qualityChecksPassed: passedChecks,
-    debateCommentPosted,
+    qualityChecksPassed: passedTechChecks,
     karaokeSource,
     silenceTrimmed,
     engagementQuestion,
@@ -2888,22 +3321,33 @@ ${memoryMd.slice(0, 900)}`;
     motionDelta: audit.motionScore,
     fullBleedCoveragePct: audit.fullBleedCoveragePct,
     hasVoiceover: voiceResult.ok,
-    auditStatus,
-    auditSummary: audit.passed
-      ? `PASS v13 · ${effectiveChannelHandle} (${rendererUsed}) · Quality ${passedChecks}/5 (Honest ${safetyScore}/100) · ${voiceDurationSec ? voiceDurationSec.toFixed(1) + 's/' + durationSec + 's' : durationSec + 's'} · ${audit.fullBleedCoveragePct}% 9:16`
-      : `BLOCKED · ${audit.issues.join('; ')}`,
-    youtubeVideoId: ytVideoId,
+    outcomeCode,
+    rightsStatus,
+    contentFingerprint,
+    auditStatus:
+      outcomeCode === PIPELINE_OUTCOMES.AWAITING_APPROVAL || outcomeCode === PIPELINE_OUTCOMES.ARTIFACT_READY
+        ? 'passed'
+        : 'blocked',
+    auditSummary: `${outcomeCode} · ${effectiveChannelHandle} (${renderMode}) · Tech ${technicalQualityScore}/100 · Rights ${rightsStatus.toUpperCase()}`,
+    youtubeVideoId: '',
     youtubeTitle: finalYoutubeTitle,
     musicTrack: music.title,
-    safetyScore,
-    privacy: ytVideoId ? effectivePrivacy : auditStatus === 'blocked' ? 'audit_blocked' : effectivePrivacy === 'brain_held' ? 'brain_held' : 'artifact_only',
+    safetyScore: technicalQualityScore,
+    privacy: 'artifact_only',
     uploadedAt: new Date().toISOString(),
   });
   saveUploadLog(uploadLog);
-  console.log('Cutline v13 Channel-Safe Shorts run complete:', { targetChannel: effectiveChannelHandle, rendererUsed, engineUsed, safetyScore, passedChecks, thumbnailUploaded, debateCommentPosted, finalYoutubeTitle, auditStatus, ytVideoId });
+  console.log('Cutline v14 Stage A Preview Complete:', {
+    outcomeCode,
+    targetChannel: effectiveChannelHandle,
+    renderMode,
+    technicalQualityScore,
+    rightsStatus,
+    contentFingerprint,
+  });
 }
 
 main().catch((err) => {
-  console.error('Cutline 24/7 bot failed:', err);
+  console.error('Cutline v14 Stage A failed:', err);
   process.exit(1);
 });

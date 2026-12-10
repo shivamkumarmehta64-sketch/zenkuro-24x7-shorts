@@ -1,0 +1,19 @@
+{
+  "version": "v14",
+  "instructions": "Canonical Asset Rights Manifest for all creator-owned clips, licensed stock media, and music tracks. Every asset requires all 12 fields and verificationStatus: \"verified\" before Stage B YouTube publication. Cutline v14 does NOT guarantee copyright immunity; you remain responsible for verifying source licences.",
+  "assets": [],
+  "exampleEntry": {
+    "assetId": "clip-zenkuro-001",
+    "filename": "clips/my-original-edit.mp4",
+    "originalUrl": "local://clips/my-original-edit.mp4",
+    "sourceProvider": "creator_vault",
+    "assetType": "video",
+    "ownershipCategory": "creator_owned",
+    "licenceName": "Creator Original Recording / Edit",
+    "licenceUrl": "local://assets/asset-manifest.json",
+    "attributionRequired": false,
+    "attributionText": "",
+    "verificationDate": "2026-12-10",
+    "verificationStatus": "verified"
+  }
+}
