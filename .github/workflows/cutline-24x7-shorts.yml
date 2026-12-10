@@ -126,5 +126,6 @@ jobs:
           [ -f analytics/brain-decisions.json ] && git add analytics/brain-decisions.json || true
           [ -f analytics/memory.md ] && git add analytics/memory.md || true
           [ -f analytics/genome.json ] && git add analytics/genome.json || true
-          git diff --staged --quiet || git commit -m "chore(analytics): log Gemini Brain Short & evolve genome #${{ github.run_number }}"
+          [ -f analytics/director-dna.json ] && git add analytics/director-dna.json || true
+          git diff --staged --quiet || git commit -m "chore(analytics): log v11 Cinematic Director Short & evolve genome #${{ github.run_number }}"
           git push
