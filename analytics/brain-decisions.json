@@ -1,5 +1,22 @@
 [
   {
+    "decidedAt": "2026-12-10T03:37:29.043Z",
+    "animeTitle": "Overgeared",
+    "episodeNumber": 11,
+    "usedBrain": true,
+    "channelId": "ch-zenkuro-main",
+    "channelName": "Zenkuro Main — Shonen & Peak OP",
+    "channelHandle": "@ZenkuroAnime",
+    "refreshTokenSecretName": "YT_REFRESH_TOKEN",
+    "decisionAction": "hold_and_refine",
+    "slotMode": "narrator_recap",
+    "atmosphere": "peak_op_sakuga",
+    "voiceName": "Fenrir",
+    "language": "English",
+    "confidenceScore": 94,
+    "routingReason": "Overgeared's legendary power-scaling narrative directly matches ch-zenkuro-main's Solo Leveling style OP recap niche, beating the AMV channel's format despite holding for the daily cap reset."
+  },
+  {
     "decidedAt": "2026-12-10T00:32:19.541Z",
     "animeTitle": "Reincarnated as a Sword Season 2",
     "episodeNumber": 11,
