@@ -1,110 +1,110 @@
-name: Cutline Channel-Safe Anime Shorts Bot (@ZenkuroAnime)
+name: Cutline v14 Stage A — Generate Preview Artifact (@ZenkuroAnime)
 
 on:
   schedule:
-    # Safe 4x/week cadence (Mon, Wed, Fri, Sun at 10:00 UTC -> 10:00 UTC)
+    # Verified 4x/week cadence: Mon, Wed, Fri, Sun at 10:00 UTC (10:00 UTC)
     - cron: '0 10 * * 1,3,5,0'
   workflow_dispatch:
     inputs:
       slot_mode:
-        description: 'Override format (narrator_recap, silent_amv, or auto)'
-        required: false
-        default: 'auto'
-      renderer_override:
-        description: 'Visual renderer (auto, html_anime_film, multi_scene_motion)'
+        description: 'Format override (narrator_recap, silent_amv, or auto)'
         required: false
         default: 'auto'
       topic_override:
         description: 'Optional anime or topic override (default: auto)'
         required: false
         default: 'auto'
-      force_run:
-        description: 'Bypass hard 24h daily upload cap on manual run (true/false)'
+      dry_run:
+        description: 'Validate config, rights & OAuth readiness without rendering or external APIs (true/false)'
         required: false
         default: 'false'
 
 concurrency:
-  group: cutline-shorts-bot-${{ github.ref }}
+  group: cutline-stage-a-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
-  generate-and-upload-short:
+  stage-a-generate-preview:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
 
-      - name: Setup Python 3.11 (Free Neural edge-tts & Optional Faster-Whisper Karaoke)
-        uses: actions/setup-python@v5
+      - name: Setup Python 3.11 (Pinned Voiceover & Word Alignment)
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.11'
 
-      - name: Install FFmpeg (Static GPL Build) & Verify Headless Chrome
+      - name: Run Cutline v14 Automated Unit Tests Before Generation
+        run: node --test bot/v14.test.mjs
+
+      - name: Backup & Decontaminate Analytics State Before Run
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: node bot/migrate-analytics-state.mjs
+
+      - name: Verify FFmpeg & Headless Chrome
+        if: ${{ github.event.inputs.dry_run != 'true' }}
         run: |
           if ! command -v ffmpeg >/dev/null 2>&1; then
-            curl -fsSL "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz" -o /tmp/ffmpeg.tar.xz
-            tar -xJf /tmp/ffmpeg.tar.xz -C /tmp
-            sudo install -m 755 /tmp/ffmpeg-*/bin/ffmpeg /usr/local/bin/ffmpeg
-            sudo install -m 755 /tmp/ffmpeg-*/bin/ffprobe /usr/local/bin/ffprobe
-            rm -rf /tmp/ffmpeg.tar.xz /tmp/ffmpeg-*
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           fi
           ffmpeg -version | head -n 1
-          which google-chrome chromium chromium-browser || true
+          ffprobe -version | head -n 1
+          which google-chrome chromium chromium-browser
 
-      - name: Install Neural Voiceover (edge-tts) & Optional Word Timings (faster-whisper)
+      - name: Install Pinned Neural Voiceover & Word Timing Packages
+        if: ${{ github.event.inputs.dry_run != 'true' }}
         run: |
-          python3 -m pip install --quiet edge-tts
-          edge-tts --version || true
-          python3 -m pip install --quiet faster-whisper || true
+          python3 -m pip install --quiet "edge-tts==7.0.2" "faster-whisper==1.1.0"
 
-      - name: Run v13 Channel-Safe Native Gemini Shorts Pipeline
+      - name: Run Cutline v14 Stage A Pipeline (Artifact-Only Preview by Default)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_REFRESH_TOKEN_AMV: ${{ secrets.YT_REFRESH_TOKEN_AMV }}
           YT_REFRESH_TOKEN_LORE: ${{ secrets.YT_REFRESH_TOKEN_LORE }}
           SLOT_MODE_OVERRIDE: ${{ github.event.inputs.slot_mode || 'auto' }}
-          RENDERER_OVERRIDE: ${{ github.event.inputs.renderer_override || 'auto' }}
           TOPIC_OVERRIDE: ${{ github.event.inputs.topic_override || 'auto' }}
-          FORCE_RUN: ${{ github.event.inputs.force_run || 'false' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: node bot/generate-and-upload.mjs
 
-      - name: Save rendered Short, Thumbnail & HTML Film as GitHub Artifact (14 days)
-        uses: actions/upload-artifact@v4
+      - name: Upload Stage A Preview Artifact, Thumbnail, Rights Manifest & Review Report (14 days)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: cutline-short-${{ github.run_number }}
+          name: cutline-stage-a-preview
           path: |
             output/short-latest.mp4
             output/thumbnail-latest.jpg
+            output/asset-rights-manifest.json
+            output/review-report.json
             output/film.html
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Sync & Commit Analytics Logs Safely (Rebase Before Push)
+      - name: Commit Updated 3-Store Analytics Logs Strictly (No Rebase Error Suppression)
+        if: ${{ github.event.inputs.dry_run != 'true' }}
         run: |
           git config user.name "cutline-shorts-bot"
           git config user.email "bot@users.noreply.github.com"
-          [ -f analytics/uploads.json ] && git add analytics/uploads.json || true
-          [ -f analytics/brain-decisions.json ] && git add analytics/brain-decisions.json || true
-          [ -f analytics/memory.md ] && git add analytics/memory.md || true
-          [ -f analytics/genome.json ] && git add analytics/genome.json || true
-          [ -f analytics/director-dna.json ] && git add analytics/director-dna.json || true
-          [ -f analytics/research-feedback.json ] && git add analytics/research-feedback.json || true
+          for f in analytics/uploads.json analytics/brain-decisions.json analytics/memory.md analytics/genome.json analytics/director-dna.json analytics/research-feedback.json analytics/creator-editing-memory.json analytics/bot-performance-memory.json analytics/competitor-research-memory.json; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
           if ! git diff --staged --quiet; then
-            git commit -m "chore(analytics): log v13 channel-safe Short #${{ github.run_number }}"
-            git pull --rebase --autostash origin HEAD || true
+            git commit -m "chore(analytics): log v14 Stage A preview #${{ github.run_number }}"
+            git pull --rebase --autostash origin HEAD
             git push
           fi
