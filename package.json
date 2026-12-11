@@ -10,7 +10,6 @@
     "publish": "node bot/publish-approved.mjs",
     "check-oauth": "node bot/check-oauth.mjs",
     "migrate-state": "node bot/migrate-analytics-state.mjs",
-    "test": "node --test bot/v14.test.mjs",
-    "test-kit": "node bot/test-video-kit.mjs"
+    "test": "node --test bot/v14.test.mjs"
   }
 }

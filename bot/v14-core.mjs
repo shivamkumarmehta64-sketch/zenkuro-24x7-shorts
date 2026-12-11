@@ -545,8 +545,15 @@ export function classifyVideoDataSource({
 export function extractBotUploadVideoIds(uploadLog = []) {
   const set = new Set();
   for (const row of Array.isArray(uploadLog) ? uploadLog : []) {
-    const vid = String(row?.youtubeVideoId || row?.videoId || '').trim();
-    if (/^[a-zA-Z0-9_-]{11}$/.test(vid)) set.add(vid);
+    const direct = String(row?.youtubeVideoId || row?.videoId || '').trim();
+    if (/^[a-zA-Z0-9_-]{11}$/.test(direct)) {
+      set.add(direct);
+      continue;
+    }
+    const urlMatch = String(row?.youtubeUrl || '').match(/(?:v=|shorts\/|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    if (urlMatch && urlMatch[1]) {
+      set.add(urlMatch[1]);
+    }
   }
   return set;
 }
@@ -575,6 +582,9 @@ export function decontaminateDirectorDna({ directorDna = {}, uploadLog = [] }) {
     });
   };
 
+  if (Array.isArray(cleaned.studiedHumanShorts)) {
+    cleaned.studiedHumanShorts = filterList(cleaned.studiedHumanShorts);
+  }
   if (Array.isArray(cleaned.studiedHumanVideos)) {
     cleaned.studiedHumanVideos = filterList(cleaned.studiedHumanVideos);
   }
@@ -588,8 +598,9 @@ export function decontaminateDirectorDna({ directorDna = {}, uploadLog = [] }) {
     cleaned.referenceVideos = filterList(cleaned.referenceVideos);
   }
 
-  // Reconcile humanShortsStudied count honestly
+  // Reconcile humanShortsStudied / humanShortsStudiedCount honestly across both v13 & v14 schemas
   const trackedArrays = [
+    cleaned.studiedHumanShorts,
     cleaned.studiedHumanVideos,
     cleaned.humanVideoIds,
     cleaned.topHumanShorts,
@@ -597,12 +608,31 @@ export function decontaminateDirectorDna({ directorDna = {}, uploadLog = [] }) {
   ].filter(Array.isArray);
 
   if (trackedArrays.length > 0) {
-    cleaned.humanShortsStudied = Math.max(...trackedArrays.map((a) => a.length));
-  } else if (removedBotIds.size > 0 && Number.isFinite(Number(cleaned.humanShortsStudied))) {
-    cleaned.humanShortsStudied = Math.max(0, Number(cleaned.humanShortsStudied) - removedBotIds.size);
+    const cleanCount = Math.max(...trackedArrays.map((a) => a.length));
+    cleaned.humanShortsStudied = cleanCount;
+    if ('humanShortsStudiedCount' in cleaned || Array.isArray(cleaned.studiedHumanShorts)) {
+      cleaned.humanShortsStudiedCount = cleanCount;
+    }
+  } else if (removedBotIds.size > 0) {
+    if (Number.isFinite(Number(cleaned.humanShortsStudied))) {
+      cleaned.humanShortsStudied = Math.max(0, Number(cleaned.humanShortsStudied) - removedBotIds.size);
+    }
+    if (Number.isFinite(Number(cleaned.humanShortsStudiedCount))) {
+      cleaned.humanShortsStudiedCount = Math.max(
+        0,
+        Number(cleaned.humanShortsStudiedCount) - removedBotIds.size
+      );
+    }
   }
 
   cleaned.botShortsExcludedFromHumanLearning = botIds.size;
+  if ('botShortsExcludedCount' in cleaned || Array.isArray(cleaned.studiedHumanShorts)) {
+    cleaned.botShortsExcludedCount = Math.max(
+      Number(cleaned.botShortsExcludedCount) || 0,
+      removedBotIds.size,
+      botIds.size
+    );
+  }
   cleaned.decontaminatedAt = new Date().toISOString();
   cleaned.removedContaminatedBotIds = [...removedBotIds];
 

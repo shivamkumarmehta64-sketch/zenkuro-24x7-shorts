@@ -200,8 +200,9 @@ test('7. Data-source classification & director-dna decontamination strips bot vi
   assert.equal(classifyVideoDataSource({ videoId: 'extVidId001', ownChannelId: 'UC1', videoChannelId: 'UC2', botUploadVideoIds: botSet }), 'external_competitor');
 
   const contaminatedDna = {
-    humanShortsStudied: 8,
-    studiedHumanVideos: [
+    humanShortsStudiedCount: 8,
+    botShortsExcludedCount: 0,
+    studiedHumanShorts: [
       { videoId: 'humVidId001', title: 'Human 1' },
       { videoId: 'humVidId002', title: 'Human 2' },
       { videoId: 'humVidId003', title: 'Human 3' },
@@ -219,11 +220,13 @@ test('7. Data-source classification & director-dna decontamination strips bot vi
   assert.equal(contaminatedCount, 3);
   assert.equal(removedBotIds.length, 3);
   assert.equal(cleaned.humanShortsStudied, 5);
-  assert.equal(cleaned.studiedHumanVideos.length, 5);
+  assert.equal(cleaned.humanShortsStudiedCount, 5);
+  assert.equal(cleaned.studiedHumanShorts.length, 5);
+  assert.ok(cleaned.botShortsExcludedCount >= 3);
 
   const mem = buildSeparatedMemoryRecords({
     channelHandle: '@ZenkuroAnime',
-    humanRows: cleaned.studiedHumanVideos,
+    humanRows: cleaned.studiedHumanShorts,
     botRows: [{ videoId: 'botVidId001', views: 500 }],
     competitorRows: [{ videoId: 'extVidId001', views: 90000 }],
     learningSignal: { status: 'LEARNED', learningConfidence: 'high', winningHookPattern: 'curiosity_gap' },

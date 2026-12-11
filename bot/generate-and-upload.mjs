@@ -2307,13 +2307,13 @@ async function runGeminiBrainRouter({ animeTitle, epNum, genres, synopsis, uploa
       channelName: primary.name,
       channelHandle: primary.handle,
       refreshTokenSecretName: primary.refreshTokenSecretName || 'YT_REFRESH_TOKEN',
-      decisionAction: 'upload_public',
+      decisionAction: 'artifact_only',
       slotMode: defaultSlotMode,
       atmosphere: primary.preferredAtmosphere || 'peak_op_sakuga',
       voiceName: primary.preferredVoice || BOT_CONFIG.defaultVoice || 'Fenrir',
       language: primary.language || BOT_CONFIG.language || 'English',
       confidenceScore: 85,
-      routingReason: 'Gemini Brain disabled; routed directly to primary channel.',
+      routingReason: 'Gemini Brain disabled; routed to primary channel in artifact-only preview mode.',
     };
   }
 
@@ -2368,7 +2368,7 @@ ${JSON.stringify(fleetSummary, null, 2)}`;
     const chosen = fleet.find((c) => c.id === String(decision?.chosenChannelId || '')) || primary;
     const allowedAtmo = ['peak_op_sakuga', 'crimson_embers', 'cyber_rain', 'domain_lightning', 'sakura_ash'];
     const allowedVoices = ['Fenrir', 'Puck', 'Charon', 'Kore', 'Aoede', 'Zephyr'];
-    const allowedActions = ['upload_public', 'upload_unlisted', 'hold_and_refine'];
+    const allowedActions = ['artifact_only', 'upload_unlisted', 'hold_and_refine'];
     const result = {
       usedBrain: true,
       channelId: chosen.id,
@@ -2377,7 +2377,7 @@ ${JSON.stringify(fleetSummary, null, 2)}`;
       refreshTokenSecretName: chosen.refreshTokenSecretName || 'YT_REFRESH_TOKEN',
       decisionAction: allowedActions.includes(String(decision?.decisionAction))
         ? String(decision.decisionAction)
-        : 'upload_public',
+        : 'artifact_only',
       slotMode:
         (process.env.SLOT_MODE_OVERRIDE && process.env.SLOT_MODE_OVERRIDE !== 'auto')
           ? defaultSlotMode
@@ -2415,20 +2415,24 @@ ${JSON.stringify(fleetSummary, null, 2)}`;
     console.log('Gemini Autonomous Brain Decision:', result);
     return result;
   } catch (err) {
-    console.warn('Gemini Brain router fallback -> primary channel:', err?.message || err);
+    console.warn('Gemini Brain router fallback -> primary channel (artifact_only):', err?.message || err);
+    const failPolicy = resolvePostGeminiPublishPolicy({
+      geminiSucceeded: false,
+      requestedPrivacy: 'artifact_only',
+    });
     return {
       usedBrain: false,
       channelId: primary.id,
       channelName: primary.name,
       channelHandle: primary.handle,
       refreshTokenSecretName: primary.refreshTokenSecretName || 'YT_REFRESH_TOKEN',
-      decisionAction: 'upload_public',
+      decisionAction: failPolicy.allowedPublishMode,
       slotMode: defaultSlotMode,
       atmosphere: primary.preferredAtmosphere || 'peak_op_sakuga',
       voiceName: primary.preferredVoice || BOT_CONFIG.defaultVoice || 'Fenrir',
       language: primary.language || BOT_CONFIG.language || 'English',
-      confidenceScore: 80,
-      routingReason: 'Fallback to primary channel because Gemini Brain call failed.',
+      confidenceScore: 65,
+      routingReason: failPolicy.reason,
     };
   }
 }
@@ -2669,12 +2673,9 @@ async function main() {
     channelHandle: effectiveChannelHandle,
     contentFingerprint: '',
     dailyCap: hardDailyCap,
-    emergencyOverride: process.env.EMERGENCY_CAP_OVERRIDE || '',
-    emergencyReason: process.env.EMERGENCY_OVERRIDE_REASON || '',
   });
   if (!preliminaryCapCheck.allowed) {
-    console.log(`Stage A skipped cleanly: ${preliminaryCapCheck.detail}`);
-    return;
+    console.warn(`Stage A preview continuing (Stage B publish will remain blocked until cap resets): ${preliminaryCapCheck.detail}`);
   }
 
   const leadCharacterFullName = Array.isArray(anime.characters?.nodes) && anime.characters.nodes[0]?.name?.full
@@ -3287,9 +3288,13 @@ ${memoryMd.slice(0, 900)}`;
     technicalIssues: audit.issues || [],
     rightsStatus,
     rightsBlockers: rightsResult.blockers,
+    dailyPublishCapReached: !preliminaryCapCheck.allowed,
+    dailyPublishCapDetail: preliminaryCapCheck.detail || '',
     nextStep:
       outcomeCode === PIPELINE_OUTCOMES.AWAITING_APPROVAL || outcomeCode === PIPELINE_OUTCOMES.ARTIFACT_READY
-        ? 'Review short-latest.mp4, thumbnail-latest.jpg, and asset-rights-manifest.json, then trigger Cutline v14 Stage B — Publish Approved Artifact with APPROVE_PUBLISH.'
+        ? !preliminaryCapCheck.allowed
+          ? `Preview ready, but Stage B publishing is currently blocked until the 24h daily cap resets (${preliminaryCapCheck.detail}).`
+          : 'Review short-latest.mp4, thumbnail-latest.jpg, and asset-rights-manifest.json, then trigger Cutline v14 Stage B — Publish Approved Artifact with APPROVE_PUBLISH.'
         : `Blocked (${outcomeCode}). Fix issues before running Stage B.`,
   };
   fs.writeFileSync(path.join(WORK_DIR, 'review-report.json'), JSON.stringify(reviewReport, null, 2));
