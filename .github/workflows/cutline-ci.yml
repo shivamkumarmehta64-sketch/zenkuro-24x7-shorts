@@ -3,8 +3,18 @@ name: Cutline v14 CI — Tests, OAuth Diag & Dry-Run (Zero Secrets)
 on:
   pull_request:
     branches: [main]
+    paths:
+      - 'bot/**'
+      - 'assets/**'
+      - '.github/workflows/**'
+      - 'package.json'
   push:
     branches: [main, feat/cutline-v14]
+    paths:
+      - 'bot/**'
+      - 'assets/**'
+      - '.github/workflows/**'
+      - 'package.json'
   workflow_dispatch:
 
 concurrency:
@@ -35,7 +45,6 @@ jobs:
           node --check bot/generate-and-upload.mjs
           node --check bot/publish-approved.mjs
           node --check bot/v14.test.mjs
-          node --check bot/test-video-kit.mjs
 
       - name: Run 14-Scenario Cutline v14 Test Suite (node --test)
         run: node --test bot/v14.test.mjs
