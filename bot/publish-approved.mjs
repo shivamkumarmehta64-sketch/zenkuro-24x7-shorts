@@ -153,7 +153,7 @@ async function main() {
   }
 
   const approvalConfirmation = String(process.env.APPROVAL_CONFIRMATION || '').trim();
-  const targetVisibility = String(process.env.TARGET_VISIBILITY || 'unlisted').trim();
+  const targetVisibility = String(process.env.TARGET_VISIBILITY || 'public').trim();
   const requestedChannel = String(process.env.TARGET_CHANNEL_HANDLE || cfg.channelHandle || '@ZenkuroAnime').trim();
   const requestedFormat = String(process.env.TARGET_FORMAT || 'auto').trim();
 

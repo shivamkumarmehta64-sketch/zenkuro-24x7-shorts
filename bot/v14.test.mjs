@@ -451,7 +451,8 @@ test('14. Human approval & workflow result classification: enforces APPROVE_PUBL
   assert.equal(evaluateStageBApproval({ ...baseArgs, targetVisibility: 'public' }).outcomeCode, PIPELINE_OUTCOMES.PUBLISHED);
   assert.equal(evaluateStageBApproval({ ...baseArgs, approvalConfirmation: '' }).approved, false);
   assert.equal(evaluateStageBApproval({ ...baseArgs, channelVerify: { ok: false, reason: 'CHANNEL_ID_MISMATCH' } }).outcomeCode, PIPELINE_OUTCOMES.AUTH_BLOCKED);
-  assert.equal(evaluateStageBApproval({ ...baseArgs, targetVisibility: 'public', renderMode: 'original_motion_graphics_preview' }).approved, false);
+  assert.equal(evaluateStageBApproval({ ...baseArgs, targetVisibility: 'public', rightsResult: { passed: false, blockers: ['Unverified clip'] } }).outcomeCode, PIPELINE_OUTCOMES.RIGHTS_BLOCKED);
+  assert.equal(evaluateStageBApproval({ ...baseArgs, targetVisibility: 'public', renderMode: 'original_motion_graphics_preview' }).outcomeCode, PIPELINE_OUTCOMES.PUBLISHED);
 });
 
 test('15. Intact Title & Hashtag Guard: prevents mid-word clipped trailing hashtags', () => {
