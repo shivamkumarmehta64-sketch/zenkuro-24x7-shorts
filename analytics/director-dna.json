@@ -2,8 +2,8 @@
   "enabled": true,
   "analyzedAt": 1796873559750,
   "channelHandle": "@ZenkuroAnime",
-  "humanShortsStudiedCount": 8,
-  "botShortsExcludedCount": 0,
+  "humanShortsStudiedCount": 5,
+  "botShortsExcludedCount": 9,
   "humanStyleSummary": "The creator utilizes a high-octane, rhythm-focused editing style that prioritizes emotional impact and character-driven highlights. The pacing relies on tight beat-syncing with heavy atmospheric phonk, keeping visual information centered to ensure rapid-fire cuts remain legible and punchy.",
   "whyPreviousOutputsFeltRobotic": "Automated outputs fail because they lack 'intentional silence'—the brief pauses before a massive impact—and they tend to overlay graphical clutter that masks the core character emotion, which is the anchor for human interest.",
   "colorPsychology": {
@@ -46,33 +46,6 @@
     "Use distinct, punchy SFX (impact thuds, sword clangs, air-whooshes) layered 3db above the music track to provide 'tactile' feedback for the audience."
   ],
   "studiedHumanShorts": [
-    {
-      "videoId": "cgcIZDSjX6c",
-      "title": "Lily Breaks Her Limit! #TheLaidOffCheatGrantingMageEnjoysaSecondLeaseonLife #Lily #TheLaidOff",
-      "views": 17,
-      "likes": 0,
-      "durationSec": 45,
-      "thumbnailUrl": "https://i.ytimg.com/vi/cgcIZDSjX6c/mqdefault.jpg",
-      "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
-    },
-    {
-      "videoId": "B4I6Zrly-rI",
-      "title": "Monkey D. Luffy Shakes the Grand Line! | One Piece Ep 1180 #Shorts",
-      "views": 15,
-      "likes": 0,
-      "durationSec": 35,
-      "thumbnailUrl": "https://i.ytimg.com/vi/B4I6Zrly-rI/mqdefault.jpg",
-      "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
-    },
-    {
-      "videoId": "oYveMsOnG4E",
-      "title": "Asta's Desperate Raid on the Spade Kingdom! ⚔️ #Shorts",
-      "views": 10,
-      "likes": 0,
-      "durationSec": 35,
-      "thumbnailUrl": "https://i.ytimg.com/vi/oYveMsOnG4E/mqdefault.jpg",
-      "whatWorkedForHumans": "Clean upper-third focal framing with immediate emotional tension and tight pacing tailored to anime fans."
-    },
     {
       "videoId": "6yh421CqPQk",
       "title": "Black Clover Goes HARD 🔥 | #asta & #yuno  Edit ⚡#blackcloverseason2  #shorts​ #animeshorts #reels",
@@ -131,5 +104,13 @@
       "howToApply": "Engine will apply a 'Crimson' LUT when the character enters a high-stakes/battle phase to push the emotional temperature of the edit."
     }
   ],
-  "peerReferenceUrls": []
+  "peerReferenceUrls": [],
+  "humanShortsStudied": 5,
+  "botShortsExcludedFromHumanLearning": 9,
+  "decontaminatedAt": "2026-12-12T03:00:43.413Z",
+  "removedContaminatedBotIds": [
+    "cgcIZDSjX6c",
+    "B4I6Zrly-rI",
+    "oYveMsOnG4E"
+  ]
 }

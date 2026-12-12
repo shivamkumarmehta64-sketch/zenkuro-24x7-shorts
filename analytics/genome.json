@@ -1,16 +1,24 @@
 {
-  "generation": 3,
+  "generation": 4,
   "visualComplexityTier": 5,
   "cutCadenceSec": 2.2,
   "targetBpm": 128,
   "winningHookPattern": "curiosity_gap",
+  "learningStatus": "INSUFFICIENT_HUMAN_DATA",
+  "learningConfidence": "low",
   "strategyMutatedFromLiveViews": false,
   "signalFloorViews": 100,
-  "topPerformerTitle": "",
-  "trackedLoggedRuns": 10,
+  "minHumanShortsRequired": 3,
+  "topPerformerTitle": null,
+  "trackedLoggedRuns": 11,
   "humanShortsStudied": 0,
-  "botShortsExcluded": 8,
-  "avgViews": 0,
+  "qualifiedHumanShorts": 0,
+  "botShortsExcluded": 0,
+  "avgHumanViews": null,
+  "avgHumanRetentionPct": null,
+  "analyticsApiStatus": "unavailable",
+  "analyticsScopeWarning": null,
+  "reportingDelayNote": null,
   "avgViewsHistory": [
     {
       "gen": 2,
@@ -21,7 +29,14 @@
       "gen": 3,
       "avgViews": 0,
       "at": "2026-12-10T10:56:41.085Z"
+    },
+    {
+      "gen": 4,
+      "avgHumanViews": null,
+      "avgHumanRetentionPct": null,
+      "status": "INSUFFICIENT_HUMAN_DATA",
+      "at": "2026-12-12T03:01:09.537Z"
     }
   ],
-  "updatedAt": "2026-12-10T10:56:41.085Z"
+  "updatedAt": "2026-12-12T03:01:09.537Z"
 }

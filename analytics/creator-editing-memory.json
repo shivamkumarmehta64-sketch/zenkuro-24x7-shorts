@@ -1,0 +1,11 @@
+{
+  "version": "v14",
+  "channelHandle": "@ZenkuroAnime",
+  "dataSource": "creator_human",
+  "updatedAt": "2026-12-12T03:01:09.536Z",
+  "learningStatus": "INSUFFICIENT_HUMAN_DATA",
+  "learningConfidence": "low",
+  "winningHookPattern": "curiosity_gap",
+  "recommendationReason": "Need at least 3 verified human Shorts with >= 100 views (currently 0). Preserved previous valid strategy (\"curiosity_gap\"). Excluded 0 bot upload(s).",
+  "records": []
+}
