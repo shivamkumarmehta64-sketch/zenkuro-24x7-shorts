@@ -1,5 +1,22 @@
 [
   {
+    "decidedAt": "2026-12-12T03:01:41.636Z",
+    "animeTitle": "Firefly Wedding",
+    "episodeNumber": 10,
+    "usedBrain": true,
+    "channelId": "ch-zenkuro-main",
+    "channelName": "Zenkuro Main — Shonen & Peak OP",
+    "channelHandle": "@ZenkuroAnime",
+    "refreshTokenSecretName": "YT_REFRESH_TOKEN",
+    "decisionAction": "hold_and_refine",
+    "slotMode": "narrator_recap",
+    "atmosphere": "crimson_embers",
+    "voiceName": "Charon",
+    "language": "English",
+    "confidenceScore": 68,
+    "routingReason": "As the sole channel in the fleet, ch-zenkuro-main takes the slot but requires holding to reframe the romance-drama around high-stakes assassin tension before public rollout."
+  },
+  {
     "decidedAt": "2026-12-10T09:20:15.002Z",
     "animeTitle": "A Returner's Magic Should be Special Season 2",
     "episodeNumber": 10,
