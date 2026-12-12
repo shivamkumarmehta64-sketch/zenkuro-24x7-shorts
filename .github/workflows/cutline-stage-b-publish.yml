@@ -1,16 +1,24 @@
-name: Cutline v14 Stage B — Publish Approved Artifact (@ZenkuroAnime)
+name: Cutline Stage B — Publish Held Artifact (@ZenkuroAnime)
 
 on:
   workflow_dispatch:
     inputs:
       approval_confirmation:
-        description: 'Type APPROVE_PUBLISH to confirm you reviewed the Stage A video, thumbnail & Asset Rights Manifest'
+        description: 'Type APPROVE_PUBLISH to confirm you reviewed the held artifact, thumbnail & Asset Rights Manifest'
         required: true
         default: ''
       artifact_run_id:
-        description: 'GitHub Actions Run ID from Stage A containing cutline-stage-a-preview'
+        description: 'GitHub Actions Run ID from Daily Upload containing cutline-stage-a-preview'
         required: true
         default: ''
+      target_format:
+        description: 'Target artifact format (short_9x16 or video_16x9)'
+        required: true
+        type: choice
+        options:
+          - short_9x16
+          - video_16x9
+        default: 'short_9x16'
       target_visibility:
         description: 'YouTube visibility (unlisted recommended first, or public)'
         required: true
@@ -45,7 +53,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Download Reviewed Stage A Artifact
+      - name: Download Held Preview Artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: cutline-stage-a-preview
@@ -61,6 +69,7 @@ jobs:
           YT_REFRESH_TOKEN_AMV: ${{ secrets.YT_REFRESH_TOKEN_AMV }}
           YT_REFRESH_TOKEN_LORE: ${{ secrets.YT_REFRESH_TOKEN_LORE }}
           APPROVAL_CONFIRMATION: ${{ github.event.inputs.approval_confirmation }}
+          TARGET_FORMAT: ${{ github.event.inputs.target_format || 'short_9x16' }}
           TARGET_VISIBILITY: ${{ github.event.inputs.target_visibility }}
           TARGET_CHANNEL_HANDLE: ${{ github.event.inputs.target_channel_handle }}
           ARTIFACT_DIR: output
@@ -73,7 +82,7 @@ jobs:
           git config user.email "bot@users.noreply.github.com"
           if [ -f analytics/uploads.json ]; then git add analytics/uploads.json; fi
           if ! git diff --staged --quiet; then
-            git commit -m "chore(publish): record v14 Stage B publication audit #${{ github.run_number }}"
+            git commit -m "chore(publish): record Stage B publication audit #${{ github.run_number }}"
             git pull --rebase --autostash origin "${GITHUB_REF_NAME:-main}"
             git push
           fi

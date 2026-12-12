@@ -1,9 +1,9 @@
 {
   "name": "cutline-v14-shorts-pipeline",
-  "version": "14.0.0",
+  "version": "14.2.0",
   "private": true,
   "type": "module",
-  "description": "Cutline v14 Rights-Aware Analytics-Driven YouTube Shorts Pipeline for @ZenkuroAnime",
+  "description": "Cutline v14 Daily YouTube Shorts Auto-Upload Pipeline for @ZenkuroAnime",
   "scripts": {
     "run": "node bot/generate-and-upload.mjs",
     "dry-run": "node bot/generate-and-upload.mjs --dry-run",
