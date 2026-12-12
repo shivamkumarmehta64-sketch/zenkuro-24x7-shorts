@@ -107,10 +107,6 @@
   "peerReferenceUrls": [],
   "humanShortsStudied": 5,
   "botShortsExcludedFromHumanLearning": 9,
-  "decontaminatedAt": "2026-12-12T03:00:43.413Z",
-  "removedContaminatedBotIds": [
-    "cgcIZDSjX6c",
-    "B4I6Zrly-rI",
-    "oYveMsOnG4E"
-  ]
+  "decontaminatedAt": "2026-12-12T10:56:38.231Z",
+  "removedContaminatedBotIds": []
 }
