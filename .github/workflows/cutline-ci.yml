@@ -1,4 +1,4 @@
-name: Cutline v14 CI — Tests, OAuth Diag & Dry-Run (Zero Secrets)
+name: Cutline CI — 18 Tests, OAuth Diag & Dual-Format Dry-Run (Zero Secrets)
 
 on:
   pull_request:
@@ -46,11 +46,13 @@ jobs:
           node --check bot/publish-approved.mjs
           node --check bot/v14.test.mjs
 
-      - name: Run 14-Scenario Cutline v14 Test Suite (node --test)
+      - name: Run 18-Scenario Cutline Test Suite (node --test)
         run: node --test bot/v14.test.mjs
 
       - name: Run Safe OAuth Readiness Diagnostic (Zero Secret Output)
         run: node bot/check-oauth.mjs
 
-      - name: Run Stage A Dry-Run Verification (Zero Secrets / Zero Uploads)
-        run: node bot/generate-and-upload.mjs --dry-run
+      - name: Run Dual-Format Dry-Run Verification (9:16 Short + 16:9 Video, Zero Uploads)
+        run: |
+          VIDEO_FORMAT=short_9x16 node bot/generate-and-upload.mjs --dry-run
+          VIDEO_FORMAT=video_16x9 node bot/generate-and-upload.mjs --dry-run
