@@ -1,5 +1,5 @@
 /**
- * ZENKURO Cutline v14 — 14-Scenario Automated Verification Suite (Node.js Built-In Test Runner)
+ * ZENKURO Cutline v15 — 18-Scenario Automated Verification Suite (Node.js Built-In Test Runner)
  * Runs with ZERO production YouTube/Gemini credentials and ZERO network uploads:
  *   node --test bot/v14.test.mjs
  */
@@ -27,6 +27,9 @@ import {
   checkDuplicateAndDailyCap,
   evaluateStageBApproval,
   classifyStageAOutcome,
+  trimTitleAndHashtagsCleanly,
+  validateDualFormatSpec,
+  evaluatePrePublishQualityCritic,
 } from './v14-core.mjs';
 
 test('1. JSON config validity: bot/config.json parses and enforces fail-closed active channels', () => {
@@ -449,4 +452,113 @@ test('14. Human approval & workflow result classification: enforces APPROVE_PUBL
   assert.equal(evaluateStageBApproval({ ...baseArgs, approvalConfirmation: '' }).approved, false);
   assert.equal(evaluateStageBApproval({ ...baseArgs, channelVerify: { ok: false, reason: 'CHANNEL_ID_MISMATCH' } }).outcomeCode, PIPELINE_OUTCOMES.AUTH_BLOCKED);
   assert.equal(evaluateStageBApproval({ ...baseArgs, targetVisibility: 'public', renderMode: 'original_motion_graphics_preview' }).approved, false);
+});
+
+test('15. Intact Title & Hashtag Guard: prevents mid-word clipped trailing hashtags', () => {
+  const cleanShort = trimTitleAndHashtagsCleanly(
+    "Fran's True Power Awakens! #ReincarnatedasaSwordSeason2 #Fran #Anime #Shorts #ReincarnatedAsASword",
+    ['#ReincarnatedasaSwordSeason2', '#Fran', '#Anime', '#ReincarnatedAsASword'],
+    95,
+    true
+  );
+  assert.ok(cleanShort.length <= 95);
+  assert.ok(cleanShort.endsWith('#Shorts'));
+  assert.equal(/#ReincarnatedAsA\b/i.test(cleanShort), false, 'Must never slice a hashtag mid-word');
+
+  const cleanLong = trimTitleAndHashtagsCleanly(
+    "Why Fran's Evolution Breaks Every Rule of the Sword System",
+    ['#Tenken', '#AnimeBreakdown'],
+    90,
+    false
+  );
+  assert.ok(cleanLong.length <= 90);
+  assert.equal(/#Shorts/i.test(cleanLong), false, '16:9 long-form videos should not include #Shorts');
+});
+
+test('16. Dual-format daily cap: allows 1 Short + 1 Video 16:9 under dailyCap=2, blocks same-format second upload', () => {
+  const now = Date.now();
+  const log = [
+    {
+      targetChannelHandle: '@ZenkuroAnime',
+      format: 'short_9x16',
+      youtubeVideoId: 'shortVid001',
+      contentFingerprint: 'fp_short_today',
+      uploadedAt: new Date(now - 60 * 60 * 1000).toISOString(),
+    },
+  ];
+  const allowVideo16x9 = checkDuplicateAndDailyCap({
+    uploadLog: log,
+    channelHandle: '@ZenkuroAnime',
+    contentFingerprint: 'fp_long_today',
+    dailyCap: 2,
+    videoFormat: 'video_16x9',
+    perFormatDailyCap: 1,
+    nowMs: now,
+  });
+  assert.equal(allowVideo16x9.allowed, true);
+
+  const blockSecondShort = checkDuplicateAndDailyCap({
+    uploadLog: log,
+    channelHandle: '@ZenkuroAnime',
+    contentFingerprint: 'fp_short_2',
+    dailyCap: 2,
+    videoFormat: 'short_9x16',
+    perFormatDailyCap: 1,
+    nowMs: now,
+  });
+  assert.equal(blockSecondShort.allowed, false);
+  assert.equal(blockSecondShort.reason, 'FORMAT_DAILY_CAP_REACHED');
+});
+
+test('17. Dual-format technical spec validation: enforces 1080x1920 Shorts and 1920x1080 16:9 Videos', () => {
+  assert.equal(
+    validateDualFormatSpec({ width: 1080, height: 1920, durationSec: 21, videoFormat: 'short_9x16' }).valid,
+    true
+  );
+  assert.equal(
+    validateDualFormatSpec({ width: 1920, height: 1080, durationSec: 21, videoFormat: 'short_9x16' }).valid,
+    false
+  );
+  assert.equal(
+    validateDualFormatSpec({ width: 1920, height: 1080, durationSec: 185, videoFormat: 'video_16x9' }).valid,
+    true
+  );
+  assert.equal(
+    validateDualFormatSpec({ width: 1920, height: 1080, durationSec: 22, videoFormat: 'video_16x9' }).valid,
+    false
+  );
+});
+
+test('18. Pre-publish AI quality critic: distinguishes AUTO_PUBLISH (>=85) from ARTIFACT_ONLY blockers', () => {
+  const strong = evaluatePrePublishQualityCritic({
+    videoFormat: 'short_9x16',
+    meanDb: -14.2,
+    rightsResult: { passed: true },
+    minPublishScore: 85,
+    blueprint: {
+      title: "Fran's Secret Black Lightning Evolution #Tenken #Shorts",
+      hookLine: "Nobody noticed the hidden seal breaking inside Fran's sword.",
+      script:
+        "Nobody noticed the hidden seal breaking inside Fran's sword. Right before the demon general struck, Teacher unlocked a forgotten tier that rewrote the entire battle and sealed her rank among true legends today.",
+      loopConnectorLine: 'Which is exactly why nobody saw what happened when',
+      hashtags: ['#Tenken', '#Fran', '#Anime', '#Shorts'],
+    },
+  });
+  assert.equal(strong.publishDecision, 'AUTO_PUBLISH');
+  assert.ok(strong.totalScore >= 85);
+
+  const weak = evaluatePrePublishQualityCritic({
+    videoFormat: 'short_9x16',
+    meanDb: -28.0,
+    rightsResult: { passed: false },
+    minPublishScore: 85,
+    blueprint: {
+      title: 'Hey',
+      hookLine: 'Hey guys welcome',
+      script: 'Too short.',
+      loopConnectorLine: '',
+    },
+  });
+  assert.equal(weak.publishDecision, 'ARTIFACT_ONLY');
+  assert.ok(weak.blockers.length >= 3);
 });
