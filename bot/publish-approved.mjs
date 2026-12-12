@@ -155,11 +155,24 @@ async function main() {
   const approvalConfirmation = String(process.env.APPROVAL_CONFIRMATION || '').trim();
   const targetVisibility = String(process.env.TARGET_VISIBILITY || 'unlisted').trim();
   const requestedChannel = String(process.env.TARGET_CHANNEL_HANDLE || cfg.channelHandle || '@ZenkuroAnime').trim();
+  const requestedFormat = String(process.env.TARGET_FORMAT || 'auto').trim();
 
-  const videoPath = path.join(ARTIFACT_DIR, 'short-latest.mp4');
-  const thumbPath = path.join(ARTIFACT_DIR, 'thumbnail-latest.jpg');
+  const wantLongForm =
+    requestedFormat === 'video_16x9' ||
+    (requestedFormat === 'auto' &&
+      !fs.existsSync(path.join(ARTIFACT_DIR, 'short-latest.mp4')) &&
+      fs.existsSync(path.join(ARTIFACT_DIR, 'video-16x9-latest.mp4')));
+
+  const videoPath = path.join(ARTIFACT_DIR, wantLongForm ? 'video-16x9-latest.mp4' : 'short-latest.mp4');
+  const thumbPath = path.join(ARTIFACT_DIR, wantLongForm ? 'thumbnail-16x9-latest.jpg' : 'thumbnail-latest.jpg');
   const manifestPath = path.join(ARTIFACT_DIR, 'asset-rights-manifest.json');
-  const reportPath = path.join(ARTIFACT_DIR, 'review-report.json');
+  const reportPath = path.join(
+    ARTIFACT_DIR,
+    wantLongForm && fs.existsSync(path.join(ARTIFACT_DIR, 'review-report-16x9.json'))
+      ? 'review-report-16x9.json'
+      : 'review-report.json'
+  );
+  const resolvedFormat = wantLongForm ? 'video_16x9' : 'short_9x16';
 
   if (!fs.existsSync(videoPath)) {
     throw new Error(`Stage A video artifact not found at ${videoPath}`);
@@ -199,7 +212,9 @@ async function main() {
     uploadLog,
     channelHandle: channelProfile.handle,
     contentFingerprint: reviewReport.contentFingerprint,
-    dailyCap: channelProfile.dailyUploadCap || 1,
+    dailyCap: channelProfile.dailyUploadCap || 2,
+    videoFormat: resolvedFormat,
+    perFormatDailyCap: 1,
   });
 
   const decision = evaluateStageBApproval({
@@ -235,6 +250,7 @@ async function main() {
   if (!uploadRes.ok || !uploadRes.videoId) {
     const failedRecord = {
       id: `stageb-${Date.now()}`,
+      format: resolvedFormat,
       animeTitle: reviewReport.animeTitle || 'Unknown',
       episodeNumber: reviewReport.episodeNumber || 1,
       slotMode: reviewReport.slotMode || 'narrator_recap',
@@ -267,13 +283,19 @@ async function main() {
     videoId: uploadRes.videoId,
   });
 
+  const ytUrl =
+    resolvedFormat === 'video_16x9'
+      ? `https://youtube.com/watch?v=${uploadRes.videoId}`
+      : `https://youtube.com/shorts/${uploadRes.videoId}`;
+
   const successRecord = {
     id: `stageb-${Date.now()}`,
+    format: resolvedFormat,
     animeTitle: reviewReport.animeTitle || 'Unknown',
     episodeNumber: reviewReport.episodeNumber || 1,
     slotMode: reviewReport.slotMode || 'narrator_recap',
     youtubeVideoId: uploadRes.videoId,
-    youtubeUrl: `https://youtube.com/shorts/${uploadRes.videoId}`,
+    youtubeUrl: ytUrl,
     youtubeTitle: reviewReport.youtubeTitle || '',
     musicTrack: reviewReport.musicTrack || 'Original Procedural',
     safetyScore: reviewReport.technicalQualityScore || 5,
@@ -295,7 +317,7 @@ async function main() {
   fs.mkdirSync(path.dirname(ANALYTICS_FILE), { recursive: true });
   fs.writeFileSync(ANALYTICS_FILE, JSON.stringify(uploadLog.slice(0, 200), null, 2), 'utf8');
 
-  console.log(`Stage B [${decision.outcomeCode}] succeeded: https://youtube.com/shorts/${uploadRes.videoId} (post-check verified: ${postCheck.verified})`);
+  console.log(`Stage B [${decision.outcomeCode}] succeeded: ${ytUrl} (post-check verified: ${postCheck.verified})`);
 }
 
 main().catch((err) => {

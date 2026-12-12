@@ -1,8 +1,8 @@
 /**
- * ZENKURO Cutline v14 Core Engine (Zero-Dependency ES Module)
+ * ZENKURO Cutline v15 Core Engine (Zero-Dependency ES Module)
  * Shared by Stage A (generate-and-upload.mjs), Stage B (publish-approved.mjs),
  * OAuth diagnostics (check-oauth.mjs), State Migrator (migrate-analytics-state.mjs),
- * and the 14-scenario automated test suite (v14.test.mjs).
+ * and the 18-scenario automated test suite (v14.test.mjs).
  */
 import crypto from 'node:crypto';
 import path from 'node:path';
@@ -270,9 +270,11 @@ export async function verifyAuthenticatedChannelId({
   accessToken,
   expectedChannelId,
   expectedHandle = '',
+  allowEmptyExpected = false,
   fetchImpl = fetch,
 }) {
   const expected = String(expectedChannelId || '').trim();
+  const hasValidExpected = Boolean(expected && /^UC[a-zA-Z0-9_-]{18,30}$/.test(expected));
   if (!accessToken) {
     return {
       ok: false,
@@ -282,7 +284,7 @@ export async function verifyAuthenticatedChannelId({
       reason: 'MISSING_ACCESS_TOKEN',
     };
   }
-  if (!expected || !/^UC[a-zA-Z0-9_-]{18,30}$/.test(expected)) {
+  if (!hasValidExpected && !allowEmptyExpected) {
     return {
       ok: false,
       outcomeCode: PIPELINE_OUTCOMES.AUTH_BLOCKED,
@@ -327,7 +329,7 @@ export async function verifyAuthenticatedChannelId({
         reason: 'NO_AUTHENTICATED_CHANNEL_RETURNED',
       };
     }
-    if (liveId !== expected) {
+    if (hasValidExpected && liveId !== expected) {
       return {
         ok: false,
         outcomeCode: PIPELINE_OUTCOMES.AUTH_BLOCKED,
@@ -1015,7 +1017,133 @@ export function resolvePostGeminiPublishPolicy({ geminiSucceeded, requestedPriva
 }
 
 /**
+ * CLEAN WORD-BOUNDARY TITLE & HASHTAG GUARD (Fixes clipped trailing tags like #ReincarnatedAsA)
+ */
+export function trimTitleAndHashtagsCleanly(
+  rawTitle,
+  hashtags = [],
+  maxChars = 95,
+  appendShortsTag = true
+) {
+  const safeMax = Math.max(40, Math.min(100, Number(maxChars) || 95));
+  const cleanBody = String(rawTitle || '')
+    .replace(/#[a-zA-Z0-9_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/[\s|:;,-]+$/, '')
+    .trim();
+
+  const normalizedTags = [];
+  const seen = new Set();
+  for (const rawTag of Array.isArray(hashtags) ? hashtags : []) {
+    const token = String(rawTag || '').replace(/[^a-zA-Z0-9#]/g, '').trim();
+    if (!token || token === '#') continue;
+    const tag = token.startsWith('#') ? token : `#${token}`;
+    const low = tag.toLowerCase();
+    if (low === '#shorts') continue;
+    if (!seen.has(low) && tag.length >= 3 && tag.length <= 28) {
+      seen.add(low);
+      normalizedTags.push(tag);
+    }
+  }
+
+  const requiredSuffix = appendShortsTag ? ' #Shorts' : '';
+  const bodyBudget = Math.max(24, safeMax - requiredSuffix.length);
+  let base = cleanBody || 'Anime Breakdown';
+  if (base.length > bodyBudget) {
+    const sliced = base.slice(0, bodyBudget);
+    const lastSpace = sliced.lastIndexOf(' ');
+    base = (lastSpace > 18 ? sliced.slice(0, lastSpace) : sliced).replace(/[\s|:;,-]+$/, '').trim();
+  }
+
+  let result = `${base}${requiredSuffix}`;
+  // Only append extra intact hashtags if the full hashtag fits cleanly (never slice mid-hashtag!)
+  for (const tag of normalizedTags) {
+    if (result.length + 1 + tag.length <= safeMax) {
+      result = appendShortsTag
+        ? `${result.slice(0, result.length - requiredSuffix.length)} ${tag}${requiredSuffix}`
+        : `${result} ${tag}`;
+    } else {
+      break;
+    }
+  }
+  return result.trim();
+}
+
+export function validateDualFormatSpec({ width, height, durationSec, videoFormat = 'short_9x16' }) {
+  const w = Number(width) || 0;
+  const h = Number(height) || 0;
+  const dur = Number(durationSec) || 0;
+  const blockers = [];
+  if (videoFormat === 'video_16x9') {
+    if (w !== 1920 || h !== 1080) {
+      blockers.push(`16:9 video must be 1920x1080 (got ${w}x${h}).`);
+    }
+    if (dur < 60 || dur > 900) {
+      blockers.push(`16:9 video duration must be 60s-900s (got ${dur.toFixed(1)}s).`);
+    }
+  } else {
+    if (w !== 1080 || h !== 1920) {
+      blockers.push(`9:16 Short must be 1080x1920 (got ${w}x${h}).`);
+    }
+    if (dur < 12 || dur > 60) {
+      blockers.push(`9:16 Short duration must be 12s-60s (got ${dur.toFixed(1)}s).`);
+    }
+  }
+  return { valid: blockers.length === 0, videoFormat, blockers };
+}
+
+export function evaluatePrePublishQualityCritic({
+  blueprint = {},
+  videoFormat = 'short_9x16',
+  meanDb = -16,
+  rightsResult = { passed: true },
+  minPublishScore = 85,
+}) {
+  const title = String(blueprint?.title || blueprint?.youtubeTitle || '').trim();
+  const script = String(blueprint?.script || blueprint?.scriptText || '').trim();
+  const hookLine = String(blueprint?.hookLine || '').trim();
+  const loopConnector = String(blueprint?.loopConnectorLine || '').trim();
+  const hashtags = Array.isArray(blueprint?.hashtags)
+    ? blueprint.hashtags
+    : Array.isArray(blueprint?.youtubeHashtags)
+    ? blueprint.youtubeHashtags
+    : [];
+  const words = script.split(/\s+/).filter(Boolean).length;
+  const clippedTag = /#[a-z0-9_]*$/i.test(title) && !/\s#Shorts$/i.test(title) && title.length >= 96;
+
+  const hookOk = hookLine.length >= 12 && !/^(hey guys|welcome back|hello everyone)/i.test(hookLine);
+  const titleOk = title.length >= 10 && title.length <= 98 && !clippedTag;
+  const pacingOk =
+    videoFormat === 'video_16x9'
+      ? words >= 180 && (!Array.isArray(blueprint?.chapters) || blueprint.chapters.length >= 4)
+      : words >= 24 && words <= 95;
+  const audioOk = Number(meanDb) > -22;
+  const loopOrEndOk = loopConnector.length >= 10 || /\?|!|\.$/.test(script);
+  const rightsOk = Boolean(rightsResult?.passed);
+
+  const pillars = [
+    { key: 'hook', label: '0-1.7s Pattern Interrupt Hook', weight: 20, passed: hookOk },
+    { key: 'pacing', label: 'Format Pacing & Structure', weight: 20, passed: pacingOk },
+    { key: 'title', label: 'Intact Title & Hashtag Guard', weight: 20, passed: titleOk },
+    { key: 'audio', label: 'Broadcast Audio & Ducking (-14 LUFS)', weight: 15, passed: audioOk },
+    { key: 'loop', label: 'Loop / Retention Payoff Continuity', weight: 10, passed: loopOrEndOk },
+    { key: 'rights', label: 'Canonical Rights Manifest Check', weight: 15, passed: rightsOk },
+  ];
+  const totalScore = pillars.reduce((s, p) => s + (p.passed ? p.weight : Math.round(p.weight * 0.35)), 0);
+  const blockers = pillars.filter((p) => !p.passed).map((p) => p.label);
+  if (hashtags.length > 10) blockers.push('Excessive hashtags (>10)');
+  const passed = totalScore >= Number(minPublishScore || 85) && rightsOk && audioOk && titleOk;
+  return {
+    totalScore,
+    publishDecision: passed ? 'AUTO_PUBLISH' : 'ARTIFACT_ONLY',
+    pillars,
+    blockers,
+  };
+}
+
+/**
  * PHASE G — MANDATORY CHANNEL-SPECIFIC DAILY CAP & DUPLICATE PREVENTION
+ * Supports dual-format cap (1 Short 9:16 + 1 Video 16:9 daily on @ZenkuroAnime).
  * Unrestricted FORCE_RUN bypass has been permanently removed.
  */
 export function checkDuplicateAndDailyCap({
@@ -1023,12 +1151,15 @@ export function checkDuplicateAndDailyCap({
   channelHandle,
   contentFingerprint,
   dailyCap = 1,
+  videoFormat = 'short_9x16',
+  perFormatDailyCap = 1,
   nowMs = Date.now(),
   forceRun = false, // Ignored intentionally — mandatory cap cannot be bypassed by forceRun!
 }) {
   const safeLog = Array.isArray(uploadLog) ? uploadLog : [];
   const targetHandle = String(channelHandle || '').toLowerCase();
   const safeCap = Math.max(1, Math.min(5, Number(dailyCap) || 1));
+  const safeFormatCap = Math.max(1, Math.min(3, Number(perFormatDailyCap) || 1));
 
   // 1. Duplicate fingerprint guard (last 14 days for same channel)
   const dupCutoff = nowMs - 14 * 24 * 60 * 60 * 1000;
@@ -1050,18 +1181,23 @@ export function checkDuplicateAndDailyCap({
       reason: 'DUPLICATE_CONTENT_BLOCKED',
       detail: `Duplicate fingerprint ${contentFingerprint} was already uploaded to ${channelHandle} on ${duplicateEntry.uploadedAt}.`,
       uploadsLast24h: 0,
+      sameFormatUploadsLast24h: 0,
       dailyCap: safeCap,
       forceRunIgnored: Boolean(forceRun),
     };
   }
 
-  // 2. Mandatory channel-specific 24h daily cap (NO forceRun bypass!)
+  // 2. Mandatory channel-specific 24h daily cap & per-format guard (NO forceRun bypass!)
   const cutoff24h = nowMs - 24 * 60 * 60 * 1000;
-  const uploadsLast24h = safeLog.filter((item) => {
+  const recentUploads = safeLog.filter((item) => {
     const ts = new Date(item?.uploadedAt || 0).getTime();
     const sameCh = String(item?.targetChannelHandle || '').toLowerCase() === targetHandle;
     return ts >= cutoff24h && sameCh && Boolean(item?.youtubeVideoId);
-  }).length;
+  });
+  const uploadsLast24h = recentUploads.length;
+  const sameFormatUploadsLast24h = recentUploads.filter(
+    (item) => String(item?.format || 'short_9x16') === videoFormat
+  ).length;
 
   if (uploadsLast24h >= safeCap) {
     return {
@@ -1069,6 +1205,19 @@ export function checkDuplicateAndDailyCap({
       reason: 'DAILY_CAP_REACHED',
       detail: `Channel ${channelHandle} reached mandatory daily cap (${uploadsLast24h}/${safeCap} uploads in last 24h). FORCE_RUN bypass is permanently disabled.`,
       uploadsLast24h,
+      sameFormatUploadsLast24h,
+      dailyCap: safeCap,
+      forceRunIgnored: Boolean(forceRun),
+    };
+  }
+
+  if (sameFormatUploadsLast24h >= safeFormatCap) {
+    return {
+      allowed: false,
+      reason: 'FORMAT_DAILY_CAP_REACHED',
+      detail: `Channel ${channelHandle} already uploaded ${sameFormatUploadsLast24h}/${safeFormatCap} ${videoFormat} in the last 24h.`,
+      uploadsLast24h,
+      sameFormatUploadsLast24h,
       dailyCap: safeCap,
       forceRunIgnored: Boolean(forceRun),
     };
@@ -1077,8 +1226,9 @@ export function checkDuplicateAndDailyCap({
   return {
     allowed: true,
     reason: 'OK',
-    detail: `Within mandatory daily cap (${uploadsLast24h}/${safeCap}).`,
+    detail: `Within mandatory daily cap (${uploadsLast24h}/${safeCap}; ${videoFormat}: ${sameFormatUploadsLast24h}/${safeFormatCap}).`,
     uploadsLast24h,
+    sameFormatUploadsLast24h,
     dailyCap: safeCap,
     forceRunIgnored: Boolean(forceRun),
   };
