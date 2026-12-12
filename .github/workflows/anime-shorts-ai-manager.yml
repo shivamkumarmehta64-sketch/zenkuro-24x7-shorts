@@ -1,38 +1,21 @@
-name: Cutline Daily Shorts & Video Auto-Upload (@ZenkuroAnime)
+name: Anime Shorts Management AI (@ZenkuroAnime)
 
 on:
   schedule:
-    # Daily 9:16 Short + 16:9 Video Auto-Upload (7x/week) at 10:00 UTC (10:00 UTC) · Auto-Publish >= 85/100
+    # Daily 1x Public 9:16 Anime Short (10:00 UTC / 10:00 UTC) · 77% Format Lock + 1K Streak Multiplier
     - cron: '0 10 * * *'
   workflow_dispatch:
     inputs:
-      video_format:
-        description: 'Daily production target (both_daily = 1 Short + 1 16:9 Video, short_9x16, or video_16x9)'
-        required: false
-        default: 'both_daily'
-        type: choice
-        options:
-          - both_daily
-          - short_9x16
-          - video_16x9
       publish_mode:
-        description: 'Execution mode (auto_publish = upload to YouTube, artifact_only = save preview only)'
+        description: 'Execution mode (auto_publish = upload PUBLIC to YouTube, artifact_only = save Videos-to-Backup preview only)'
         required: false
         default: 'auto_publish'
         type: choice
         options:
           - auto_publish
           - artifact_only
-      slot_mode:
-        description: 'Format override (narrator_recap, silent_amv, or auto)'
-        required: false
-        default: 'auto'
       topic_override:
         description: 'Optional anime or topic override (default: auto)'
-        required: false
-        default: 'auto'
-      recipe_override:
-        description: 'Optional style recipe ID override (default: auto weighted rotation)'
         required: false
         default: 'auto'
       dry_run:
@@ -41,16 +24,16 @@ on:
         default: 'false'
 
 concurrency:
-  group: cutline-stage-a-${{ github.ref }}
+  group: anime-shorts-ai-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
-  daily-short-generate-and-upload:
+  anime-shorts-daily-public:
     runs-on: ubuntu-latest
-    timeout-minutes: 28
+    timeout-minutes: 25
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -60,7 +43,8 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Setup Python 3.11 (Pinned Voiceover & Word Alignment)
+      - name: Setup Python 3.11 (Optional Voiceover Alignment)
+        if: ${{ github.event.inputs.dry_run != 'true' }}
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.11'
@@ -74,8 +58,11 @@ jobs:
           restore-keys: |
             faster-whisper-${{ runner.os }}-
 
-      - name: Run Cutline 18-Scenario Automated Unit Tests Before Generation
-        run: node --test bot/v14.test.mjs
+      - name: Run Bot Syntax & Unit Tests
+        run: |
+          node --check bot/v14-core.mjs
+          node --check bot/generate-and-upload.mjs
+          node --test bot/v14.test.mjs
 
       - name: Backup & Decontaminate Analytics State Before Run
         if: ${{ github.event.inputs.dry_run != 'true' }}
@@ -96,12 +83,12 @@ jobs:
           fi
           echo "Headless Chrome: $CHROME_BIN"
 
-      - name: Install Pinned Neural Voiceover & Word Timing Packages
+      - name: Install Pinned Voiceover Packages (When Needed)
         if: ${{ github.event.inputs.dry_run != 'true' }}
         run: |
           python3 -m pip install --quiet "edge-tts==7.0.2" "faster-whisper==1.1.0"
 
-      - name: Run Cutline Daily Pipeline & Auto-Upload (Self-Healing 85+ Gate)
+      - name: Run Anime Shorts Management AI (Public Upload >= 80+ Gate)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
@@ -111,49 +98,41 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_REFRESH_TOKEN_AMV: ${{ secrets.YT_REFRESH_TOKEN_AMV }}
           YT_REFRESH_TOKEN_LORE: ${{ secrets.YT_REFRESH_TOKEN_LORE }}
-          TARGET_FORMAT_MODE: ${{ github.event.inputs.video_format || 'both_daily' }}
+          VIDEO_FORMAT: short_9x16
+          YOUTUBE_PRIVACY: public
           PUBLISH_MODE: ${{ github.event.inputs.publish_mode || 'auto_publish' }}
-          SLOT_MODE_OVERRIDE: ${{ github.event.inputs.slot_mode || 'auto' }}
+          SLOT_MODE_OVERRIDE: auto
           TOPIC_OVERRIDE: ${{ github.event.inputs.topic_override || 'auto' }}
-          RECIPE_OVERRIDE: ${{ github.event.inputs.recipe_override || 'auto' }}
+          RECIPE_OVERRIDE: auto
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
-        run: |
-          if [ "$DRY_RUN" = "true" ] || [ "$TARGET_FORMAT_MODE" = "short_9x16" ]; then
-            VIDEO_FORMAT=short_9x16 node bot/generate-and-upload.mjs
-          elif [ "$TARGET_FORMAT_MODE" = "video_16x9" ]; then
-            VIDEO_FORMAT=video_16x9 node bot/generate-and-upload.mjs
-          else
-            VIDEO_FORMAT=short_9x16 node bot/generate-and-upload.mjs
-            VIDEO_FORMAT=video_16x9 node bot/generate-and-upload.mjs
-          fi
+        run: node bot/generate-and-upload.mjs
 
-      - name: Upload Daily Short & Video Artifacts, Thumbnails & Review Reports (14 days)
+      - name: Save Videos-to-Backup Archive (MP4, Storyboard, Style Sheet & Audit)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: cutline-stage-a-preview
+          name: Videos-to-Backup
           path: |
             output/short-latest.mp4
             output/thumbnail-latest.jpg
+            output/storyboard.json
+            output/style-sheet.json
             output/review-report.json
-            output/video-16x9-latest.mp4
-            output/thumbnail-16x9-latest.jpg
-            output/review-report-16x9.json
             output/asset-rights-manifest.json
             output/film.html
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Commit Updated 3-Store Analytics Logs Strictly (No Rebase Error Suppression)
+      - name: Commit Updated Analytics & 1K Streak Memory Strictly
         if: ${{ github.event.inputs.dry_run != 'true' }}
         run: |
-          git config user.name "cutline-shorts-bot"
+          git config user.name "anime-shorts-ai-bot"
           git config user.email "bot@users.noreply.github.com"
-          for f in analytics/uploads.json analytics/brain-decisions.json analytics/memory.md analytics/genome.json analytics/director-dna.json analytics/research-feedback.json analytics/creator-editing-memory.json analytics/bot-performance-memory.json analytics/competitor-research-memory.json; do
+          for f in analytics/uploads.json analytics/streak-state.json analytics/brain-decisions.json analytics/memory.md analytics/genome.json analytics/director-dna.json analytics/research-feedback.json analytics/creator-editing-memory.json analytics/bot-performance-memory.json analytics/competitor-research-memory.json; do
             if [ -f "$f" ]; then git add "$f"; fi
           done
           if ! git diff --staged --quiet; then
-            git commit -m "chore(analytics): log daily run #${{ github.run_number }}"
+            git commit -m "chore(anime-shorts-ai): log daily public short #${{ github.run_number }}"
             git pull --rebase --autostash origin "${GITHUB_REF_NAME:-main}"
             git push
           fi

@@ -1,17 +1,15 @@
-# @ZenkuroAnime — ZENKURO Cutline v15 (Daily Auto-Upload Shorts & 16:9 Videos)
+# @ZenkuroAnime — Anime Shorts Management AI (Single Public Workflow)
 
-Channel-aware, rights-conscious, analytics-driven YouTube Shorts & 16:9 Video production pipeline built on Node.js 22, Google Gemini REST API, AniList/Jikan/Kitsu metadata discovery, FFmpeg, Headless Chrome, Python 3.11 (pinned `edge-tts` & `faster-whisper` with HuggingFace cache), YouTube Data API v3, and YouTube Analytics API v2.
+Channel-focused, 77% repeatable-format YouTube Shorts automation pipeline engineered to reach **Level 1 Monetization (500 subscribers + 3M Shorts views)** and scale to **10M Shorts views**.
 
-## Strictly 3 Clean GitHub Actions Workflows
-1. **Daily Shorts & Video Auto-Upload (`cutline-24x7-shorts.yml`)**: Single daily workflow with `video_format` toggle (`both_daily`, `short_9x16`, `video_16x9`) generating and auto-uploading passing 9:16 Shorts and 16:9 Videos to `@ZenkuroAnime` on the daily schedule (10:00 UTC / 10:00 UTC).
-2. **Stage B Publish Held Artifact (`cutline-stage-b-publish.yml`)**: Manual-only (`workflow_dispatch`) fallback to publish either a held 9:16 Short or 16:9 Video artifact created with `publish_mode: artifact_only`.
-3. **CI Verification (`cutline-ci.yml`)**: Zero-secret syntax checks, 18 `node --test` unit tests, `check-oauth`, and dual-format `--dry-run` verification on PRs and pushes.
+## Strictly 1 Clean GitHub Actions Workflow
+1. **Anime Shorts Management AI (`.github/workflows/anime-shorts-ai-manager.yml`)**: Replaces all 3 legacy workflows with a single daily workflow that generates, validates, backs up (`Videos-to-Backup` artifact with MP4, storyboard JSON, and Style Sheet JSON), and **uploads 1 PUBLIC 9:16 Cold-Aura Anime Short daily** to `@ZenkuroAnime` (10:00 UTC / 10:00 UTC).
 
-## Key Features
-1. **Fail-Closed Multi-Channel OAuth & Safe Diagnostics**: Only `@ZenkuroAnime` starts active. Secondary channels remain `active: false` until their own refresh token secret and `expectedChannelId` (`UC...`) are configured.
-2. **Dual-Format Quality Critic & Clean Title/Hashtag Guard**: Enforces intact word-boundary titles/hashtags, 0–1.7s pattern-interrupt hooks, loudness `> -22 dB`, and custom QC prompt profiles synced from Cutline Studio.
-3. **Real YouTube Analytics API v2 + 3-Store Decontaminated Learning**: Strictly separates Creator Editing Memory, Bot Performance Memory, and Competitor Research Memory.
-4. **Canonical 12-Field Asset Rights Manifest (`assets/asset-manifest.json`) & Validated Creator Vault (`clips/`)**.
+## Key Capabilities
+1. **77% Format Lock & Cold-Aura Bass-Drop Style**: Checks `clips/` first and falls back cleanly to your 1 locked procedural animation engine skinned with your active Style Sheet.
+2. **Silent 0.0s First-Frame Visual Hook Gate & Story-Driven Length**: Opens immediately on Frame 0 with zero intro filler and uses story-driven duration (12s–45s) with zero artificial padding.
+3. **1K View Wall Breakout Streak Multiplier (`analytics/streak-state.json`)**: Detects any recent Short breaking `>= 1,000 views` and automatically clones its winning format for the next 3–5 Shorts.
+4. **Videos-to-Backup Archive**: Every run uploads `short-latest.mp4`, `storyboard.json`, `style-sheet.json`, and `review-report.json` into the `Videos-to-Backup` GitHub Actions artifact.
 
 ## Required GitHub Actions Secrets
 Configure under **Settings → Secrets and variables → Actions**:
@@ -19,13 +17,12 @@ Configure under **Settings → Secrets and variables → Actions**:
 - `YT_CLIENT_ID` — Google OAuth Client ID
 - `YT_CLIENT_SECRET` — Google OAuth Client Secret
 - `YT_REFRESH_TOKEN` — OAuth Refresh Token for `@ZenkuroAnime` with scopes `youtube.upload`, `youtube.readonly`, and `yt-analytics.readonly`
-- `PEXELS_API_KEY` *(optional — verified licensed vertical/landscape B-roll)*
-- `YOUTUBE_API_KEY` *(optional — YouTube Data API v3 competitor research)*
+- `PEXELS_API_KEY` *(optional — licensed vertical B-roll)*
+- `YOUTUBE_API_KEY` *(optional — YouTube Data API v3 research)*
 
 ## Local Verification Commands (Zero Production Secrets Required)
 ```bash
-npm test              # Runs all 18 Cutline unit tests (node --test)
-npm run check-oauth   # Safe credential & expectedChannelId diagnostic (never prints secrets)
-npm run migrate-state # Backs up analytics/ and strips any bot IDs from director-dna.json
-npm run dry-run       # Dual-format validation dry-run (zero external APIs, zero uploads)
+npm test              # Runs automated bot unit tests (node --test)
+npm run check-oauth   # Safe credential & expectedChannelId diagnostic
+npm run dry-run       # Full validation dry-run (zero external APIs, zero uploads)
 ```

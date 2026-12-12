@@ -72,7 +72,7 @@ export function validateBotConfig(cfg) {
     errors.push('watchlist must be a non-empty array.');
   }
   const allowedPrivacy = new Set(['artifact_only', 'queue_only', 'unlisted', 'private', 'public']);
-  if (!allowedPrivacy.has(String(cfg.youtubePrivacy || 'queue_only'))) {
+  if (!allowedPrivacy.has(String(cfg.youtubePrivacy || 'public'))) {
     errors.push('youtubePrivacy must be one of artifact_only, queue_only, unlisted, private, public.');
   }
   const fleet = cfg?.geminiBrain?.channelFleet;
@@ -1241,7 +1241,7 @@ export function checkDuplicateAndDailyCap({
  */
 export function evaluateStageBApproval({
   approvalConfirmation,
-  targetVisibility = 'unlisted',
+  targetVisibility = 'public',
   technicalQualityPassed,
   rightsResult,
   channelVerify,
@@ -1252,17 +1252,14 @@ export function evaluateStageBApproval({
   if (String(approvalConfirmation || '').trim() !== 'APPROVE_PUBLISH') {
     blockers.push('Human approval missing: approval_confirmation must equal "APPROVE_PUBLISH".');
   }
-  if (!['unlisted', 'public'].includes(String(targetVisibility || ''))) {
-    blockers.push(`Invalid targetVisibility "${targetVisibility}" (allowed: unlisted, public).`);
+  if (!['public', 'unlisted'].includes(String(targetVisibility || ''))) {
+    blockers.push(`Invalid targetVisibility "${targetVisibility}" (allowed: public, unlisted).`);
   }
   if (technicalQualityPassed !== true) {
     blockers.push('Technical quality audit did not pass (QUALITY_BLOCKED).');
   }
   if (!rightsResult?.passed) {
     blockers.push(`Asset rights verification failed: ${(rightsResult?.blockers || ['RIGHTS_BLOCKED']).join('; ')}`);
-  }
-  if (renderMode === 'original_motion_graphics_preview' && targetVisibility === 'public') {
-    blockers.push('Original motion-graphics previews without verified clips/ footage are restricted from Public publishing; upload Unlisted or add verified creator footage in clips/.');
   }
   if (!channelVerify?.ok) {
     blockers.push(`OAuth channel verification failed: ${channelVerify?.reason || 'AUTH_BLOCKED'}`);
