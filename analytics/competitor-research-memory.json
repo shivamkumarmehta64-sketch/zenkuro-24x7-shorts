@@ -4,6 +4,6 @@
   "dataSource": "external_competitor",
   "publicStatsOnly": true,
   "note": "External public statistics via YouTube Data API v3 only. Private retention/watch-time is unavailable and never inferred from public views.",
-  "updatedAt": "2026-12-12T03:01:09.536Z",
+  "updatedAt": "2026-12-12T10:59:25.909Z",
   "records": []
 }
