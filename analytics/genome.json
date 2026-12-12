@@ -1,5 +1,5 @@
 {
-  "generation": 6,
+  "generation": 7,
   "visualComplexityTier": 5,
   "cutCadenceSec": 2.2,
   "targetBpm": 128,
@@ -10,7 +10,7 @@
   "signalFloorViews": 100,
   "minHumanShortsRequired": 3,
   "topPerformerTitle": null,
-  "trackedLoggedRuns": 13,
+  "trackedLoggedRuns": 14,
   "humanShortsStudied": 0,
   "qualifiedHumanShorts": 0,
   "botShortsExcluded": 0,
@@ -50,7 +50,14 @@
       "avgHumanRetentionPct": null,
       "status": "INSUFFICIENT_HUMAN_DATA",
       "at": "2026-12-12T10:59:25.909Z"
+    },
+    {
+      "gen": 7,
+      "avgHumanViews": null,
+      "avgHumanRetentionPct": null,
+      "status": "INSUFFICIENT_HUMAN_DATA",
+      "at": "2026-12-12T13:23:48.088Z"
     }
   ],
-  "updatedAt": "2026-12-12T10:59:25.909Z"
+  "updatedAt": "2026-12-12T13:23:48.088Z"
 }

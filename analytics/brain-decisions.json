@@ -1,5 +1,22 @@
 [
   {
+    "decidedAt": "2026-12-12T13:24:13.191Z",
+    "animeTitle": "The Eminence in Shadow",
+    "episodeNumber": 20,
+    "usedBrain": true,
+    "channelId": "ch-zenkuro-main",
+    "channelName": "Zenkuro Main — Shonen & Peak OP",
+    "channelHandle": "@ZenkuroAnime",
+    "refreshTokenSecretName": "YT_REFRESH_TOKEN",
+    "decisionAction": "hold_and_refine",
+    "slotMode": "narrator_recap",
+    "atmosphere": "peak_op_sakuga",
+    "voiceName": "Fenrir",
+    "language": "English",
+    "confidenceScore": 89,
+    "routingReason": "The Eminence in Shadow Episode 20 matches Zenkuro Main's peak overpowered sakuga niche perfectly, though it is held to prevent exceeding the daily upload cap."
+  },
+  {
     "decidedAt": "2026-12-12T10:59:48.260Z",
     "animeTitle": "The Exiled Heavy Knight Knows How to Game the System",
     "episodeNumber": 24,
