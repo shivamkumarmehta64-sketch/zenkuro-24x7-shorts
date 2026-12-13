@@ -135,7 +135,7 @@ jobs:
           STYLE_OVERRIDE: ${{ inputs.style_override || 'dark-anime-motivation' }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
         run: |
-          if [ -n "$(find 'Raw Footage' -maxdepth 1 -type f \\( -iname '*.mp4' -o -iname '*.mov' -o -iname '*.webm' \\) -print -quit)" ] && [ "$DRY_RUN" != "true" ]; then
+          if [ -n "$(find 'Raw Footage' -maxdepth 1 -type f -iname '*.mp4' -print -quit)" ] && [ "$DRY_RUN" != "true" ]; then
             node bot/edit-source-short.mjs
             echo "stage_a_ready=true" >> "$GITHUB_OUTPUT"
           elif [ "$DRY_RUN" = "true" ]; then
