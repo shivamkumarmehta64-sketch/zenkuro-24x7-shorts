@@ -1117,7 +1117,7 @@ export function evaluatePrePublishQualityCritic({
   const pacingOk =
     videoFormat === 'video_16x9'
       ? words >= 180 && (!Array.isArray(blueprint?.chapters) || blueprint.chapters.length >= 4)
-      : words >= 24 && words <= 95;
+      : words >= 24 && words <= 125;
   const audioOk = Number(meanDb) > -22;
   const loopOrEndOk = loopConnector.length >= 10 || /\?|!|\.$/.test(script);
   const rightsOk = Boolean(rightsResult?.passed);

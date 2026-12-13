@@ -923,3 +923,66 @@ test('34. @ZenkuroAnime channel study guard: blocks off-niche gaming drift and c
   assert.equal(messyClover.matchedFranchise, 'Black Clover');
 });
 
+test('35. Full-bleed render & cropdetect fix: zero black letterbox bars in HTML canvas and max-frame cropdetect=limit=2', () => {
+  const genSrc = fs.readFileSync(path.resolve('bot', 'generate-and-upload.mjs'), 'utf8');
+  assert.equal(genSrc.includes("ctx.fillStyle = '#000000';\n      ctx.fillRect(0, 0, W"), false, 'Must not draw #000000 letterbox bars');
+  assert.ok(genSrc.includes('cropdetect=limit=2:round=2:reset=0'), 'Must use cropdetect=limit=2 so dark anime skies do not false-fail');
+  assert.ok(genSrc.includes('gemini-2.5-flash-preview-tts'), 'Must include live Gemini TTS model in fallback chain');
+  assert.ok(genSrc.includes('isValidImageBuffer'), 'Must validate magic bytes before saving AI art');
+});
+
+test('36. End-to-end voiced Stage A -> Stage B contract: 105-word 34s Short passes critic (>=80), probe, and publish gate', () => {
+  const script105 = Array(102).fill('Asta').join(' ') + ' shattered every limit!';
+  const critic = evaluatePrePublishQualityCritic({
+    videoFormat: 'short_9x16',
+    meanDb: -14.2,
+    rightsResult: { passed: true },
+    minPublishScore: 80,
+    blueprint: {
+      title: 'Why Lucifero Feared Asta Before One Swing #Shorts',
+      hookLine: 'Why Lucifero feared Asta before a single swing',
+      script: script105,
+      loopConnectorLine: 'Every devil misread his silence, and that is why',
+      hashtags: ['#BlackClover', '#Asta', '#Shorts'],
+    },
+  });
+  assert.equal(critic.publishDecision, 'AUTO_PUBLISH');
+  assert.ok(critic.totalScore >= 85, `Expected critic score >= 85, got ${critic.totalScore}`);
+
+  const probe = validateRenderProbeMetrics({
+    width: 1080,
+    height: 1920,
+    durationSec: 34,
+    hasAudioStream: true,
+    audioMeanDb: -14.2,
+    maxBlackDurationSec: 0,
+    captions: ['LUCIFERO FEARED ASTA', 'ANTI-MAGIC NEVER BLINKED'],
+    captionPositionYRatio: 0.72,
+  });
+  assert.equal(probe.passed, true);
+
+  const gate = evaluateAutomaticQualityGate({
+    hookScore: 88,
+    originalityScore: 86,
+    policyRiskScore: 96,
+    threshold: 80,
+    attempt: 1,
+  });
+  assert.equal(gate.decision, 'publish');
+});
+
+test('37. Berserk 3M-Views Winner Blueprint: niplKiLJ7eY DNA, 3/day quota-safe cap (<=4800/10000), and kokoro verification', () => {
+  const cfg = JSON.parse(fs.readFileSync(path.resolve('bot', 'config.json'), 'utf8'));
+  assert.equal(cfg.winnerBlueprint?.referenceVideoId, 'niplKiLJ7eY');
+  assert.equal(cfg.winnerBlueprint?.uniqueVariationRequired, true);
+  assert.ok(cfg.reliability.maxShortsPerDay >= 1 && cfg.reliability.maxShortsPerDay <= 3);
+  assert.ok(cfg.reliability.maxShortsPerDay * cfg.reliability.quotaUnitsPerUpload <= 4800);
+  assert.ok(cfg.qualityGate.minCompositeScore >= 80);
+
+  const wf = fs.readFileSync(path.resolve('.github', 'workflows', 'anime-shorts-ai-manager.yml'), 'utf8');
+  assert.ok(wf.includes("import kokoro_onnx, soundfile"), 'Workflow must verify kokoro-onnx import');
+  assert.ok(wf.includes('stage_a_ready='), 'Workflow must compute strict stage_a_ready from review-report.json');
+  const cronMatches = wf.match(/- cron:/g) || [];
+  assert.ok(cronMatches.length >= 2, 'Workflow must include multiple daily launch slots');
+});
+

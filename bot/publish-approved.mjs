@@ -197,16 +197,17 @@ async function main() {
 
   let uploadLog = readJsonSafe(ANALYTICS_FILE, []) || [];
 
-  // Enforce strictly 1 Short per day so the 16:00 UTC retry slot never double-publishes!
-  const dailyShortCap = Math.max(1, Number(cfg?.reliability?.maxShortsPerDay || 1));
+  // Enforce configured daily Shorts cap (1-3/day; 3/day = 4,800 of 10,000 YouTube quota units)
+  const dailyShortCap = Math.max(1, Math.min(3, Number(cfg?.reliability?.maxShortsPerDay || 3)));
   const shortQuotaCheck = calculateYouTubeDailyQuota({
     uploadLog,
     maxUploadsPerDay: dailyShortCap,
   });
   if (!shortQuotaCheck.allowed) {
-    console.log(`Daily Short cap reached (${shortQuotaCheck.uploadsToday}/${dailyShortCap}) — skipping duplicate retry slot safely.`);
+    console.log(`Daily Short cap reached (${shortQuotaCheck.uploadsToday}/${dailyShortCap}) — skipping extra slot safely.`);
     return;
   }
+  console.log(`Daily launch slot ${shortQuotaCheck.uploadsToday + 1}/${dailyShortCap} open (${shortQuotaCheck.quotaUnitsUsed}/${shortQuotaCheck.quotaLimit} YouTube units used today).`);
 
   const quotaCheck = calculateYouTubeDailyQuota({
     uploadLog,
@@ -249,6 +250,17 @@ async function main() {
       qualityScore: Number(stageAReport.compositeQualityScore || stageAReport.criticScore || 85),
     };
   } else {
+    console.warn('Stage A gate summary:', JSON.stringify({
+      hasVideoFile: fs.existsSync(stageAVideoPath),
+      hasManifest: Boolean(stageAManifest),
+      hasVoiceover: stageAHasVoiceover,
+      voiceDurationSec: Number(stageAReport?.voiceDurationSec || 0),
+      technicalQualityPassed: Boolean(stageAReport?.technicalQualityPassed),
+      compositeQualityScore: Number(stageAReport?.compositeQualityScore || 0),
+      minQualityScore,
+      technicalIssues: stageAReport?.technicalIssues || [],
+      criticBlockers: stageAReport?.criticBlockers || [],
+    }));
     if (stageAReport && !stageAHasVoiceover) {
       console.warn('Stage A blocked: voiceover missing (hasVoiceover=false / voiceDurationSec=0). Never publishing without voiceover.');
     }

@@ -1,7 +1,7 @@
 {
   "version": "v16",
   "reliability": {
-    "maxShortsPerDay": 1,
+    "maxShortsPerDay": 3,
     "maxUploadsPerDay": 3,
     "maxDailyUploads": 3,
     "youtubeDailyQuotaLimit": 10000,
@@ -12,6 +12,22 @@
     "noUploadCriticalThreshold": 7,
     "backoffBaseDelayMs": 1200,
     "backoffMaxAttempts": 4
+  },
+  "winnerBlueprint": {
+    "referenceVideoId": "niplKiLJ7eY",
+    "referenceUrl": "https://www.youtube.com/shorts/niplKiLJ7eY",
+    "referenceTitle": "Fran's True Power Awakens!",
+    "mode": "niplKiLJ7eY_awakening",
+    "atmosphere": "peak_op_sakuga",
+    "targetDurationSecRange": [
+      16,
+      22
+    ],
+    "preferredBpm": 130,
+    "targetViews90d": 3000000,
+    "dailyLaunchCap": 3,
+    "uniqueVariationRequired": true,
+    "policyNote": "Clones winning pacing, 100% full-bleed peak_op_sakuga visual energy, 130 BPM phonk ducking, and awakening hook structure into fresh unique Shorts (never byte-identical re-uploads)."
   },
   "qualityGate": {
     "enabled": true,
@@ -256,14 +272,13 @@
   "slot2Mode": "narrator_recap",
   "slot1UtcHour": 10,
   "watchlist": [
+    "Reincarnated as a Sword",
+    "The Eminence in Shadow",
+    "Solo Leveling",
     "Black Clover",
     "Jujutsu Kaisen",
     "One Piece",
-    "Solo Leveling",
-    "Bleach",
-    "The Apothecary Diaries",
-    "Demon Slayer",
-    "The Eminence in Shadow"
+    "Bleach"
   ],
   "autoPickTrending": true,
   "visualSourceMode": "anilist_plus_stock",

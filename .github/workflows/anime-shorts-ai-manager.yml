@@ -2,10 +2,12 @@ name: Anime Shorts Management AI (@ZenkuroAnime)
 
 on:
   schedule:
-    # Daily Unattended 9:16 Anime Short (10:00 UTC / 10:00 UTC)
+    # Primary 9:16 Winner-DNA Short (10:00 UTC / 10:00 UTC)
     - cron: '0 10 * * *'
-    # Daily retry slot (daily cap & duplicate guard ensure at most 1 Short/day is published)
-    - cron: '0 16 * * *'
+    # Berserk 3M-Views launch slot #2 (quota-safe cap: 3/day, unique variation enforced)
+    - cron: '0 14 * * *'
+    # Berserk 3M-Views launch slot #3 (quota-safe cap: 3/day, unique variation enforced)
+    - cron: '0 20 * * *'
   workflow_dispatch:
     inputs:
       topic_override:
@@ -91,10 +93,12 @@ jobs:
           ffmpeg -version | head -n 1
           ffprobe -version | head -n 1
 
-      - name: Install Lightweight kokoro-onnx (Zero PyTorch, Zero Edge-TTS)
+      - name: Install & Verify Lightweight kokoro-onnx (Zero PyTorch, Zero Edge-TTS)
         if: ${{ steps.pause_check.outputs.paused != 'true' && github.event.inputs.dry_run != 'true' }}
         run: |
           python3 -m pip install --quiet "kokoro-onnx==0.6.1" "soundfile==0.14.0"
+          python3 -c "import kokoro_onnx, soundfile; print('kokoro-onnx ready')"
+          ls -lh ~/.cache/kokoro/kokoro-v1.0.int8.onnx ~/.cache/kokoro/voices-v1.0.bin
 
       - name: Stage A — Generate, Voiceover (Gemini TTS -> kokoro-onnx), Auto-Score (>= 80) & FFmpeg Validate
         id: gen
@@ -116,7 +120,7 @@ jobs:
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
           if node bot/generate-and-upload.mjs; then
-            echo "stage_a_ready=true" >> "$GITHUB_OUTPUT"
+            node -e "const fs=require('fs');const r=fs.existsSync('output/review-report.json')?JSON.parse(fs.readFileSync('output/review-report.json','utf8')):{};const ok=r.hasVoiceover===true&&Number(r.voiceDurationSec||0)>0&&Boolean(r.technicalQualityPassed)&&Number(r.compositeQualityScore||0)>=80;console.log('stage_a_ready='+(ok?'true':'false'));" >> "$GITHUB_OUTPUT"
           else
             echo "stage_a_ready=false" >> "$GITHUB_OUTPUT"
           fi
