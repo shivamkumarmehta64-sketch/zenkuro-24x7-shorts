@@ -1,10 +1,8 @@
 /**
  * ZENKURO Cutline v16 — Automatic Stage B & Bench Queue YouTube Publisher
  *
- * No manual approval required:
- * 1. Honors PAUSED=true kill switch and DRY_RUN=true mode.
- * 2. Publishes Stage A's quality-gated Short (score >= config threshold) OR,
- *    if Stage A failed/skipped, automatically posts the next approved video from bench/manifest.json.
+ * 1. Requires explicit dispatch approval before any upload and honors the PAUSED kill switch.
+ * 2. Publishes Stage A's quality-gated Short OR, if Stage A failed, uses the approved bench queue.
  * 3. Enforces 3/day YouTube quota cap (1,600 units/upload of 10,000), rights manifest, and Channel ID match.
  * 4. Idempotent uploads: computes SHA-256 videoHash & saves state before/after retry so nothing uploads twice.
  * 5. Always sets status.containsSyntheticMedia = true (YouTube altered/synthetic content flag).
@@ -29,6 +27,7 @@ import {
   evaluateCircuitBreaker,
   setGitHubRepoPausedVariable,
   selectNextBenchVideo,
+  validatePublicationRequest,
   sendTelegramAlert,
 } from './v14-core.mjs';
 
@@ -191,7 +190,14 @@ async function main() {
     throw new Error(`Invalid bot/config.json: ${cfgCheck.errors.join(' | ')}`);
   }
 
-  const targetVisibility = String(process.env.TARGET_VISIBILITY || cfg.youtubePrivacy || 'public').trim();
+  const targetVisibility = String(process.env.TARGET_VISIBILITY || cfg.youtubePrivacy || 'private').trim();
+  const publishAuthorization = validatePublicationRequest({
+    approvalConfirmation: process.env.APPROVE_PUBLISH,
+    targetVisibility,
+  });
+  if (!DRY_RUN && !publishAuthorization.authorized) {
+    throw new Error(`Publication blocked: ${publishAuthorization.blockers.join(' ')}`);
+  }
   const requestedChannel = String(process.env.TARGET_CHANNEL_HANDLE || cfg.channelHandle || '@ZenkuroAnime').trim();
   const minQualityScore = Math.max(80, Number(cfg?.qualityGate?.minCompositeScore || cfg?.qualityGate?.minScore || cfg.autoPublishMinScore || 80));
 

@@ -26,6 +26,7 @@ import {
   resolvePostGeminiPublishPolicy,
   checkDuplicateAndDailyCap,
   evaluateStageBApproval,
+  validatePublicationRequest,
   classifyStageAOutcome,
   trimTitleAndHashtagsCleanly,
   validateDualFormatSpec,
@@ -971,7 +972,7 @@ test('36. End-to-end voiced Stage A -> Stage B contract: 105-word 34s Short pass
   assert.equal(gate.decision, 'publish');
 });
 
-test('37. Berserk 3M-Views Winner Blueprint: niplKiLJ7eY DNA, 3/day quota-safe cap (<=4800/10000), and kokoro verification', () => {
+test('37. Shorts runner uses the headless renderer and keeps scheduled runs artifact-only', () => {
   const cfg = JSON.parse(fs.readFileSync(path.resolve('bot', 'config.json'), 'utf8'));
   assert.equal(cfg.winnerBlueprint?.referenceVideoId, 'niplKiLJ7eY');
   assert.equal(cfg.winnerBlueprint?.uniqueVariationRequired, true);
@@ -980,9 +981,18 @@ test('37. Berserk 3M-Views Winner Blueprint: niplKiLJ7eY DNA, 3/day quota-safe c
   assert.ok(cfg.qualityGate.minCompositeScore >= 80);
 
   const wf = fs.readFileSync(path.resolve('.github', 'workflows', 'anime-shorts-ai-manager.yml'), 'utf8');
-  assert.ok(wf.includes("import kokoro_onnx, soundfile"), 'Workflow must verify kokoro-onnx import');
+  assert.ok(wf.includes('headless_render.py'), 'Workflow must invoke the ZeroManaHQ headless renderer');
+  assert.ok(wf.includes("default: 'artifact-only'"), 'Workflow must default to artifact-only');
+  assert.ok(wf.includes("environment:") && wf.includes("'youtube-public'"), 'Public publishing must use a protected environment');
+  assert.ok(wf.includes("inputs.dry_run != true"), 'Dry-runs must never enter the publishing job');
   assert.ok(wf.includes('stage_a_ready='), 'Workflow must compute strict stage_a_ready from review-report.json');
   const cronMatches = wf.match(/- cron:/g) || [];
   assert.ok(cronMatches.length >= 2, 'Workflow must include multiple daily launch slots');
+});
+
+test('38. YouTube upload requires explicit approval and a supported visibility', () => {
+  assert.equal(validatePublicationRequest({ approvalConfirmation: 'true', targetVisibility: 'public' }).authorized, true);
+  assert.equal(validatePublicationRequest({ approvalConfirmation: 'false', targetVisibility: 'public' }).authorized, false);
+  assert.equal(validatePublicationRequest({ approvalConfirmation: 'true', targetVisibility: 'default' }).authorized, false);
 });
 
