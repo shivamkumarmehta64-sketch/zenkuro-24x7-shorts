@@ -1,4 +1,5 @@
 {
-  "paused": false,
-  "reason": ""
+  "paused": true,
+  "reason": "Circuit breaker tripped after 4 consecutive failures: [AUTH_BLOCKED] OAUTH_TOKEN_EXCHANGE_FAILED: HTTP 400",
+  "updatedAt": "2026-12-13T08:17:16.662Z"
 }
