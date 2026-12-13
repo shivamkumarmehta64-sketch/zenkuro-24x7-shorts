@@ -1,22 +1,26 @@
-# @ZenkuroAnime — Unattended 30+ Day YouTube Shorts Automation (100% Free Stack)
+# @ZenkuroAnime — Headless YouTube Shorts Rendering & Human-Gated Publishing
 
-Built to run unattended for 30+ days using strictly free tools, with zero manual approval bottlenecks, automatic failover, policy-safe monetization safeguards, and instant Telegram observability.
+The scheduled pipeline renders a Shorts review package on CPU-only GitHub Actions runners. Uploads are opt-in, and public publishing requires an explicit dispatch approval plus approval from the protected `youtube-public` environment. Inference providers are optional free tiers; their quotas and availability are not guaranteed.
 
 ## Workflows
-1. **`.github/workflows/anime-shorts-ai-manager.yml`**: Daily scheduled runner (10:00 UTC / 10:00 UTC) with concurrency lock, `PAUSED` kill switch, Stage A generation + auto quality gate + FFmpeg verification, Stage B auto-publish (with automatic `bench/manifest.json` fallback), and independent Instagram Reels & Pinterest Video Pin stub jobs.
+1. **`.github/workflows/anime-shorts-ai-manager.yml`**: Daily scheduled CPU render with concurrency lock and `PAUSED` kill switch. It checks out the pinned ZeroManaHQ renderer, runs technical/QC checks, and uploads a 14-day review artifact. Scheduled runs do not upload to YouTube.
 2. **`.github/workflows/daily-health-check.yml`**: Daily 06:00 UTC keep-alive & health check verifying Google OAuth token refresh, YouTube quota (< 3 uploads/day), last upload freshness (< 36h), re-enabling any `disabled_inactivity` workflow via GitHub API, detecting rejected/removed videos, and sending a one-line Telegram status (or urgent alert).
 3. **`.github/workflows/weekly-analytics.yml`**: Weekly Sunday 07:00 UTC analytics optimizer updating `analytics/director-dna.json` with a strict diversity cap (`maxFormatWeight: 0.35`, `minFormatWeight: 0.08`) so the channel never collapses into one repeated template.
 
-## Required GitHub Secrets & Repository Variables
+## GitHub Secrets & Repository Variables
+
 Configure under **Settings → Secrets and variables → Actions**:
 
-### Required Secrets
+### Secrets for uploads and health notifications
+
+These are not needed for scheduled artifact-only rendering. YouTube secrets are needed only when an upload is explicitly requested.
+
 | Secret | Purpose |
 | --- | --- |
 | `YT_CLIENT_ID` | Google OAuth Client ID (YouTube Data API v3) |
 | `YT_CLIENT_SECRET` | Google OAuth Client Secret |
 | `YT_REFRESH_TOKEN` | Long-lived OAuth refresh token for `@ZenkuroAnime` (Production OAuth app — not Testing mode!) |
-| `GEMINI_API_KEY` | Google AI Studio free-tier API key (runtime model discovery: Flash → Flash-Lite → Gemma) |
+| `GEMINI_API_KEY` | Optional Google AI Studio free-tier scripting/vision provider |
 | `TELEGRAM_TOKEN` | Telegram BotFather token for daily status & urgent failure alerts |
 | `TELEGRAM_CHAT_ID` | Your Telegram chat/user ID |
 
@@ -29,6 +33,12 @@ Configure under **Settings → Secrets and variables → Actions**:
 | `REPO_ADMIN_TOKEN` | Optional PAT with `actions:write` + `variables:write` so the circuit breaker can set `PAUSED=true` automatically |
 | `IG_USER_ID`, `IG_ACCESS_TOKEN`, `IG_APP_ID`, `IG_APP_SECRET` | Later stub: Instagram Reels Graph API + 30-day token refresh |
 | `PINTEREST_ACCESS_TOKEN`, `PINTEREST_BOARD_ID` | Later stub: Pinterest API v5 video pins |
+
+### Rendering, Review, and Publishing
+
+Run **Anime Shorts Management AI** from Actions with `dry_run: true` for contract tests, or leave it false to render. The default `publish_visibility: artifact-only` never uploads. Review the `zenkuro-short-review` artifact, including its QC report and rights manifest. The renderer deliberately marks generated assets `review_required` until actual model, voice, soundtrack, and source terms are verified; the YouTube publisher rejects unverified manifests.
+
+To request an upload, set `approve_publication: true` and choose `private`, `unlisted`, or `public`. Configure the `youtube-public` GitHub environment with required reviewers; the public job waits for that environment approval. Private/unlisted uploads use `youtube-staging`. YouTube OAuth secrets are only needed for these upload jobs. Never treat a QC score or environment approval as a substitute for rights verification.
 
 ### Repository Variables (`Settings → Variables → Actions`)
 | Variable | Default | Purpose |
