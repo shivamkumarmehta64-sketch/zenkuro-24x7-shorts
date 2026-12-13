@@ -19,6 +19,12 @@ Generate and lint the optional HyperFrames motion-graphics overlay with:
 npm run motion-graphics
 ```
 
+## Daily Private-Draft Automation
+
+The configured default produces one 16-20 second Shorts draft per day at 10:00 UTC.
+It requires human private-draft approval before any YouTube upload and uses the
+45/35/20 franchise allocation recorded in `automation/shorts-production-brief.json`.
+
 ## Claude Editing Skills
 
 The repository includes project-level adapters for the technical editing stack:

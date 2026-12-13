@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "goal": "maximize_views",
+  "cadence": {
+    "draftsPerDay": 1,
+    "scheduleUtc": "10:00",
+    "underperformerAction": "pause 48-hour topic and adapt the next hook"
+  },
+  "publishing": {
+    "approvalMode": "private-draft-human-review",
+    "defaultVisibility": "private",
+    "publicUploadRequiresApproval": true
+  },
+  "franchiseAllocation": {
+    "blackClover": 45,
+    "highVelocityPillars": 35,
+    "seasonalBreakout": 20,
+    "pillars": ["Jujutsu Kaisen", "One Piece", "Bleach"]
+  },
+  "style": {
+    "primary": "fast_narration_high_contrast_sakuga",
+    "durationSec": [16, 20],
+    "voice": "deep_dramatic_male",
+    "language": "English",
+    "region": "US/India",
+    "music": "dark_aggressive_phonk",
+    "sourcePolicy": "licensed_or_generated_only"
+  },
+  "topicSelection": "live_trends_plus_franchise_mix",
+  "quality": {
+    "minimumScore": 80,
+    "humanReviewRequired": true,
+    "humanReviewScoreTarget": 9.7
+  },
+  "metadata": {
+    "titleMaxChars": 52,
+    "trailingShortsHashtagOnly": true,
+    "discoveryTagsInDescription": true
+  },
+  "alerts": {
+    "telegram": "failures_and_private_draft_approvals"
+  }
+}

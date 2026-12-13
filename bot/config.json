@@ -1,9 +1,9 @@
 {
   "version": "v16",
   "reliability": {
-    "maxShortsPerDay": 3,
-    "maxUploadsPerDay": 3,
-    "maxDailyUploads": 3,
+    "maxShortsPerDay": 1,
+    "maxUploadsPerDay": 1,
+    "maxDailyUploads": 1,
     "youtubeDailyQuotaLimit": 10000,
     "quotaUnitsPerUpload": 1600,
     "maxHoursSinceLastUpload": 36,
@@ -265,7 +265,7 @@
     "titleHashtagGuardPrompt": "Keep Short titles <= 52 chars (plus clean intact hashtags under 95 chars total) and 16:9 Video titles <= 68 chars. Never allow trailing words or hashtags to be cut mid-token like #ReincarnatedAsA; drop whole hashtags cleanly before exceeding character limits.",
     "minPublishScore": 80
   },
-  "scheduleSummary": "Daily short_9x16 Auto-Upload (10:00 UTC)",
+  "scheduleSummary": "One private-draft Shorts run per day at 10:00 UTC",
   "channelHandle": "@ZenkuroAnime",
   "youtubeChannelId": "",
   "slot1Mode": "narrator_recap",
@@ -281,7 +281,7 @@
     "Bleach"
   ],
   "autoPickTrending": true,
-  "visualSourceMode": "anilist_plus_stock",
+  "visualSourceMode": "licensed_or_generated_only",
   "visualRenderer": "html_anime_film",
   "codeAnimationStyle": "auto_agent",
   "agentEngine": "native_gemini",
@@ -299,7 +299,7 @@
   "minSafetyScore": 75,
   "defaultVoice": "Fenrir",
   "language": "English",
-  "youtubePrivacy": "public",
+  "youtubePrivacy": "private",
   "maxTargetDurationSec": 20,
   "autoFitVoiceDuration": true,
   "autoPostDebateComment": true,

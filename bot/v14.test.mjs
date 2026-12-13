@@ -1067,12 +1067,12 @@ test('37. Shorts runner uses the headless renderer and keeps scheduled runs arti
 
   const wf = fs.readFileSync(path.resolve('.github', 'workflows', 'anime-shorts-ai-manager.yml'), 'utf8');
   assert.ok(wf.includes('headless_render.py'), 'Workflow must invoke the ZeroManaHQ headless renderer');
-  assert.ok(wf.includes("default: 'artifact-only'"), 'Workflow must default to artifact-only');
+  assert.ok(wf.includes("default: 'private'"), 'Workflow must default to private draft review');
   assert.ok(wf.includes("environment:") && wf.includes("'youtube-public'"), 'Public publishing must use a protected environment');
   assert.ok(wf.includes("inputs.dry_run != true"), 'Dry-runs must never enter the publishing job');
   assert.ok(wf.includes('stage_a_ready='), 'Workflow must compute strict stage_a_ready from review-report.json');
   const cronMatches = wf.match(/- cron:/g) || [];
-  assert.ok(cronMatches.length >= 2, 'Workflow must include multiple daily launch slots');
+  assert.ok(cronMatches.length >= 1, 'Workflow must include a daily private-draft launch slot');
 });
 
 test('38. YouTube upload requires explicit approval and a supported visibility', () => {
@@ -1139,5 +1139,29 @@ test('41. Claude editing skill adapters are present and linked to their upstream
     assert.match(content, /^---\nname: /);
   }
   assert.match(fs.readFileSync(path.resolve('CLAUDE.md'), 'utf8'), /faster-whisper/);
+});
+
+test('42. Production brief enforces one private draft, 80-point QA and 45/35/20 allocation', () => {
+  const brief = JSON.parse(fs.readFileSync(path.resolve('automation', 'shorts-production-brief.json'), 'utf8'));
+  const cfg = JSON.parse(fs.readFileSync(path.resolve('bot', 'config.json'), 'utf8'));
+  assert.equal(brief.goal, 'maximize_views');
+  assert.equal(brief.cadence.draftsPerDay, 1);
+  assert.equal(brief.cadence.scheduleUtc, '10:00');
+  assert.equal(brief.publishing.defaultVisibility, 'private');
+  assert.equal(brief.franchiseAllocation.blackClover, 45);
+  assert.equal(brief.franchiseAllocation.highVelocityPillars, 35);
+  assert.equal(brief.franchiseAllocation.seasonalBreakout, 20);
+  assert.equal(brief.style.durationSec[0], 16);
+  assert.equal(brief.style.durationSec[1], 20);
+  assert.equal(brief.quality.minimumScore, 80);
+  assert.equal(brief.metadata.titleMaxChars, 52);
+  assert.equal(cfg.reliability.maxShortsPerDay, 1);
+  assert.equal(cfg.youtubePrivacy, 'private');
+  assert.equal(cfg.visualSourceMode, 'licensed_or_generated_only');
+
+  const wf = fs.readFileSync(path.resolve('.github', 'workflows', 'anime-shorts-ai-manager.yml'), 'utf8');
+  assert.equal((wf.match(/- cron:/g) || []).length, 1);
+  assert.ok(wf.includes("- cron: '0 10 * * *'"));
+  assert.ok(wf.includes("default: 'private'"));
 });
 

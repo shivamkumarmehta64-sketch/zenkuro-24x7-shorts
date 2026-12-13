@@ -2,12 +2,8 @@ name: Anime Shorts Management AI (@ZenkuroAnime)
 
 on:
   schedule:
-    # Primary 9:16 Winner-DNA Short (10:00 UTC / 10:00 UTC)
+    # One private-draft-ready 9:16 Short per day.
     - cron: '0 10 * * *'
-    # Berserk 3M-Views launch slot #2 (quota-safe cap: 3/day, unique variation enforced)
-    - cron: '0 14 * * *'
-    # Berserk 3M-Views launch slot #3 (quota-safe cap: 3/day, unique variation enforced)
-    - cron: '0 20 * * *'
   workflow_dispatch:
     inputs:
       topic_override:
@@ -25,9 +21,9 @@ on:
         default: 'dark-anime-motivation'
         type: string
       publish_visibility:
-        description: 'Artifact-only by default; upload is opt-in'
+        description: 'Private draft review is the default; public upload requires approval'
         required: false
-        default: 'artifact-only'
+        default: 'private'
         type: choice
         options:
           - artifact-only
