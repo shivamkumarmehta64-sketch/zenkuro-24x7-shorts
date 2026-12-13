@@ -1,0 +1,42 @@
+{
+  "version": "v16",
+  "instructions": "Pre-rendered, approved backup Shorts queue. If live AI generation fails or scores below threshold twice, Stage B (bot/publish-approved.mjs) automatically publishes the next unused approved entry here.",
+  "videos": [],
+  "exampleEntry": {
+    "id": "bench-001",
+    "filePath": "bench/bench-001.mp4",
+    "thumbnailPath": "bench/bench-001.jpg",
+    "title": "The Quietest Anime Power Reveal Ranked #Anime #Shorts",
+    "description": "Original commentary Short from the pre-approved Zenkuro bench queue.\\n\\n#Anime #Shorts",
+    "tags": [
+      "anime",
+      "anime shorts",
+      "cold aura",
+      "shorts"
+    ],
+    "formatId": "character_spotlight",
+    "animeTitle": "The Eminence in Shadow",
+    "videoHash": "replace-with-sha256-of-mp4",
+    "approved": true,
+    "published": false,
+    "containsSyntheticMedia": true,
+    "rightsManifest": {
+      "assets": [
+        {
+          "assetId": "bench-art-001",
+          "filename": "bench/bench-001.mp4",
+          "originalUrl": "local://bench/bench-001.mp4",
+          "sourceProvider": "creator_vault",
+          "assetType": "video",
+          "ownershipCategory": "creator_owned",
+          "licenceName": "Creator Pre-Approved Bench Short",
+          "licenceUrl": "local://bench/manifest.json",
+          "attributionRequired": false,
+          "attributionText": "",
+          "verificationDate": "2026-12-12",
+          "verificationStatus": "verified"
+        }
+      ]
+    }
+  }
+}

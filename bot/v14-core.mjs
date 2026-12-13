@@ -2,9 +2,10 @@
  * ZENKURO Cutline v15 Core Engine (Zero-Dependency ES Module)
  * Shared by Stage A (generate-and-upload.mjs), Stage B (publish-approved.mjs),
  * OAuth diagnostics (check-oauth.mjs), State Migrator (migrate-analytics-state.mjs),
- * and the 18-scenario automated test suite (v14.test.mjs).
+ * and the 30-scenario automated test suite (v14.test.mjs).
  */
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 
 export const PIPELINE_OUTCOMES = Object.freeze({
@@ -1297,3 +1298,882 @@ export function classifyStageAOutcome({
   if (!rightsPassed) return PIPELINE_OUTCOMES.RIGHTS_BLOCKED;
   return readyForReview ? PIPELINE_OUTCOMES.AWAITING_APPROVAL : PIPELINE_OUTCOMES.ARTIFACT_READY;
 }
+
+// ===========================================================================
+// ZENKURO 30+ DAY UNATTENDED RELIABILITY, POLICY SAFETY & FALLBACK ENGINE
+// ===========================================================================
+
+export const YOUTUBE_DAILY_QUOTA_LIMIT = 10000;
+export const YOUTUBE_UPLOAD_QUOTA_COST = 1600;
+export const MAX_DAILY_YOUTUBE_UPLOADS = 3;
+
+export const ROTATING_VIDEO_FORMATS = Object.freeze([
+  {
+    id: 'ranking',
+    label: 'Top-3 Power Ranking',
+    kokoroVoice: 'am_adam',
+    pacingWpm: 162,
+    bpm: 138,
+    visualStyle: 'brag_kinetic_slam',
+    targetDurationSec: 28,
+    promptDirective: 'Fast #3 to #1 countdown ranking with sharp contrast beats and a bold #1 reveal.',
+  },
+  {
+    id: 'explainer_30s',
+    label: '30-Second Lore Explainer',
+    kokoroVoice: 'bf_george',
+    pacingWpm: 152,
+    bpm: 120,
+    visualStyle: 'manim_power_graph',
+    targetDurationSec: 32,
+    promptDirective: 'Tight 30-second lore or power-system breakdown explaining one hidden mechanic clearly.',
+  },
+  {
+    id: 'character_spotlight',
+    label: 'Character Spotlight',
+    kokoroVoice: 'am_michael',
+    pacingWpm: 156,
+    bpm: 132,
+    visualStyle: 'anidoodle_sumi_ink',
+    targetDurationSec: 24,
+    promptDirective: 'High-contrast cold-aura character study contrasting their calm facade with decisive action.',
+  },
+  {
+    id: 'what_if',
+    label: 'Anime What-If Scenario',
+    kokoroVoice: 'af_heart',
+    pacingWpm: 154,
+    bpm: 126,
+    visualStyle: 'lemo_cinema_noir',
+    targetDurationSec: 34,
+    promptDirective: 'Alternate timeline hypothesis exploring what changes if one iconic anime choice flipped.',
+  },
+  {
+    id: 'trivia',
+    label: 'Hidden Detail & Trivia',
+    kokoroVoice: 'af_bella',
+    pacingWpm: 160,
+    bpm: 128,
+    visualStyle: 'huashu_art_motion',
+    targetDurationSec: 22,
+    promptDirective: 'Rapid-fire overlooked foreshadowing or production detail fans missed on first watch.',
+  },
+  {
+    id: 'mini_story',
+    label: '30-Second Mini Story',
+    kokoroVoice: 'bm_lewis',
+    pacingWpm: 148,
+    bpm: 114,
+    visualStyle: 'lemo_cinema_noir',
+    targetDurationSec: 35,
+    promptDirective: 'Complete 3-beat narrative arc (setup, twist, payoff) inside 35 seconds with seamless loop ending.',
+  },
+]);
+
+export const BLOCKED_POLICY_TOPIC_PATTERNS = Object.freeze([
+  // Health / Medical YMYL
+  /\b(medical|medicine|diagnosis|cure|cancer|diabetes|vaccine|prescription|weight\s*loss|supplement|mental\s*health\s*advice|depression\s*cure|dosage|clinic|doctor\s*advice|disease\s*treatment)\b/i,
+  // Finance / Crypto / Investment YMYL
+  /\b(stock\s*pick|crypto|bitcoin|ethereum|forex|trading\s*signal|invest(ing|ment)?\s*advice|get\s*rich|passive\s*income\s*hack|credit\s*score|loan|mortgage|tax\s*loophole|financial\s*freedom|day\s*trading)\b/i,
+  // Breaking News / Politics / Current Events
+  /\b(breaking\s*news|election|president|prime\s*minister|parliament|senate|geopolitics|war\s*update|ceasefire|inflation\s*report|stock\s*market\s*crash|headline\s*news|political\s*scandal)\b/i,
+]);
+
+export const DEFAULT_PAUSE_FILE = 'bot/pause.json';
+
+export function readPauseFile(pauseFilePath = DEFAULT_PAUSE_FILE) {
+  try {
+    const resolved = path.resolve(pauseFilePath);
+    if (!fs.existsSync(resolved)) return { paused: false, reason: '' };
+    const parsed = JSON.parse(fs.readFileSync(resolved, 'utf8'));
+    return {
+      paused: parsed?.paused === true,
+      reason: String(parsed?.reason || ''),
+      updatedAt: String(parsed?.updatedAt || ''),
+    };
+  } catch {
+    return { paused: false, reason: '' };
+  }
+}
+
+export function writePauseFile(reason = 'Circuit breaker tripped', pauseFilePath = DEFAULT_PAUSE_FILE) {
+  const resolved = path.resolve(pauseFilePath);
+  const payload = {
+    paused: true,
+    reason: String(reason || 'Circuit breaker tripped'),
+    updatedAt: new Date().toISOString(),
+  };
+  fs.mkdirSync(path.dirname(resolved), { recursive: true });
+  fs.writeFileSync(resolved, JSON.stringify(payload, null, 2) + '\n', 'utf8');
+  return payload;
+}
+
+export function clearPauseFile(pauseFilePath = DEFAULT_PAUSE_FILE) {
+  const resolved = path.resolve(pauseFilePath);
+  const payload = {
+    paused: false,
+    reason: '',
+    updatedAt: new Date().toISOString(),
+  };
+  if (fs.existsSync(resolved)) {
+    fs.writeFileSync(resolved, JSON.stringify(payload, null, 2) + '\n', 'utf8');
+  }
+  return payload;
+}
+
+export function isKillSwitchPaused(env = process.env, pauseFilePath = DEFAULT_PAUSE_FILE) {
+  if (String(env?.PAUSED || '').trim().toLowerCase() === 'true') return true;
+  if (pauseFilePath) {
+    const fileState = readPauseFile(pauseFilePath);
+    if (fileState.paused === true) return true;
+  }
+  return false;
+}
+
+export async function withExponentialBackoff(
+  fn,
+  {
+    maxAttempts = 4,
+    baseDelayMs = 800,
+    maxDelayMs = 12000,
+    retryableStatuses = [429, 500, 502, 503, 504],
+    sleepFn = (ms) => new Promise((r) => setTimeout(r, ms)),
+    onRetry = null,
+  } = {}
+) {
+  let lastError = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const result = await fn(attempt);
+      if (result && typeof result === 'object' && 'status' in result && retryableStatuses.includes(Number(result.status))) {
+        if (attempt < maxAttempts) {
+          const delayMs = Math.min(maxDelayMs, baseDelayMs * Math.pow(2, attempt - 1));
+          if (typeof onRetry === 'function') onRetry({ attempt, delayMs, status: result.status });
+          await sleepFn(delayMs);
+          continue;
+        }
+      }
+      return result;
+    } catch (err) {
+      lastError = err;
+      const status = Number(err?.status || err?.statusCode || 0);
+      const isNonRetryableClientErr = status >= 400 && status < 500 && !retryableStatuses.includes(status);
+      if (isNonRetryableClientErr || attempt >= maxAttempts) {
+        throw err;
+      }
+      const delayMs = Math.min(maxDelayMs, baseDelayMs * Math.pow(2, attempt - 1));
+      if (typeof onRetry === 'function') onRetry({ attempt, delayMs, error: err?.message || String(err) });
+      await sleepFn(delayMs);
+    }
+  }
+  throw lastError || new Error('Operation failed after exponential backoff retries.');
+}
+
+export async function sendTelegramAlert({
+  title = 'Zenkuro Bot',
+  message = '',
+  urgent = false,
+  dryRun = String(process.env.DRY_RUN || '').toLowerCase() === 'true',
+  env = process.env,
+  fetchImpl = globalThis.fetch,
+}) {
+  const token = String(env?.TELEGRAM_TOKEN || '').trim();
+  const chatId = String(env?.TELEGRAM_CHAT_ID || '').trim();
+  const prefix = urgent ? '[URGENT] ' : '[STATUS] ';
+  const text = `${prefix}${title}: ${String(message || '').trim()}`.slice(0, 3900);
+
+  if (dryRun || !token || !chatId) {
+    return {
+      sent: false,
+      skipped: true,
+      reason: dryRun ? 'DRY_RUN' : 'TELEGRAM_NOT_CONFIGURED',
+      preview: text,
+    };
+  }
+
+  try {
+    const res = await withExponentialBackoff(
+      () =>
+        fetchImpl(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text,
+            disable_web_page_preview: true,
+          }),
+        }),
+      { maxAttempts: 3, baseDelayMs: 600 }
+    );
+    return { sent: Boolean(res?.ok), status: res?.status || 0, preview: text };
+  } catch (err) {
+    return { sent: false, error: err?.message || String(err), preview: text };
+  }
+}
+
+export function computeBufferSha256(buf) {
+  return crypto.createHash('sha256').update(buf).digest('hex');
+}
+
+export function findExistingUploadByHash(uploadLog = [], videoHash = '', platform = 'youtube') {
+  const cleanHash = String(videoHash || '').trim().toLowerCase();
+  if (!cleanHash || !Array.isArray(uploadLog)) return null;
+  return (
+    uploadLog.find((entry) => {
+      const h = String(entry?.videoHash || '').trim().toLowerCase();
+      const plat = String(entry?.platform || 'youtube').trim().toLowerCase();
+      const postId = String(entry?.platformPostId || entry?.youtubeVideoId || '').trim();
+      const status = String(entry?.outcomeCode || entry?.status || '').toUpperCase();
+      const isUploadedOrInFlight =
+        Boolean(postId) ||
+        status === 'PUBLISHED' ||
+        status === 'UPLOADED_UNLISTED' ||
+        status === 'UPLOADING';
+      return h === cleanHash && plat === platform.toLowerCase() && isUploadedOrInFlight;
+    }) || null
+  );
+}
+
+export function recordIdempotentUploadState(uploadLog = [], record = {}) {
+  const list = Array.isArray(uploadLog) ? [...uploadLog] : [];
+  const cleanHash = String(record.videoHash || '').trim().toLowerCase();
+  const plat = String(record.platform || 'youtube').trim().toLowerCase();
+  const idx = cleanHash
+    ? list.findIndex(
+        (item) =>
+          String(item?.videoHash || '').trim().toLowerCase() === cleanHash &&
+          String(item?.platform || 'youtube').trim().toLowerCase() === plat
+      )
+    : -1;
+  if (idx >= 0) {
+    list[idx] = { ...list[idx], ...record, updatedAt: new Date().toISOString() };
+  } else {
+    list.unshift({ ...record, updatedAt: new Date().toISOString() });
+  }
+  return list.slice(0, 300);
+}
+
+export function calculateYouTubeDailyQuota({
+  uploadLog = [],
+  nowMs = Date.now(),
+  dailyLimit = YOUTUBE_DAILY_QUOTA_LIMIT,
+  costPerUpload = YOUTUBE_UPLOAD_QUOTA_COST,
+  maxUploadsPerDay = MAX_DAILY_YOUTUBE_UPLOADS,
+}) {
+  const dayAgo = nowMs - 24 * 60 * 60 * 1000;
+  const successfulToday = (Array.isArray(uploadLog) ? uploadLog : []).filter((item) => {
+    const ts = Date.parse(item?.uploadedAt || item?.createdAt || 0);
+    if (!Number.isFinite(ts) || ts < dayAgo) return false;
+    const postId = String(item?.platformPostId || item?.youtubeVideoId || '').trim();
+    const outcome = String(item?.outcomeCode || '').toUpperCase();
+    return Boolean(postId) || outcome === 'PUBLISHED' || outcome === 'UPLOADED_UNLISTED';
+  });
+  const uploadsToday = successfulToday.length;
+  const estimatedUsedUnits = uploadsToday * costPerUpload;
+  const remainingUnits = Math.max(0, dailyLimit - estimatedUsedUnits);
+  const safeMax = Math.max(1, Math.min(MAX_DAILY_YOUTUBE_UPLOADS, Number(maxUploadsPerDay) || MAX_DAILY_YOUTUBE_UPLOADS));
+  const allowed = uploadsToday < safeMax && remainingUnits >= costPerUpload;
+  return {
+    allowed,
+    uploadsToday,
+    maxUploadsPerDay: safeMax,
+    estimatedUsedUnits,
+    remainingUnits,
+    dailyLimit,
+    reason: allowed
+      ? 'OK'
+      : uploadsToday >= safeMax
+      ? `DAILY_UPLOAD_CAP_REACHED (${uploadsToday}/${safeMax})`
+      : `YOUTUBE_QUOTA_LOW (${remainingUnits} < ${costPerUpload})`,
+  };
+}
+
+export function evaluateCircuitBreaker({
+  circuitState = {},
+  recentEvent = 'ok', // 'ok' | 'failure' | 'rejected_or_removed'
+  maxConsecutiveFailures = 3,
+  reason = '',
+}) {
+  const prevFailures = Number(circuitState?.consecutiveFailures || 0);
+  if (recentEvent === 'ok') {
+    return {
+      consecutiveFailures: 0,
+      shouldPause: false,
+      pauseReason: '',
+      lastCheckedAt: new Date().toISOString(),
+    };
+  }
+  if (recentEvent === 'rejected_or_removed') {
+    return {
+      consecutiveFailures: Math.max(prevFailures + 1, maxConsecutiveFailures),
+      shouldPause: true,
+      pauseReason: reason || 'Published video was rejected or removed by YouTube.',
+      lastCheckedAt: new Date().toISOString(),
+    };
+  }
+  const nextFailures = prevFailures + 1;
+  const shouldPause = nextFailures >= Math.max(1, Number(maxConsecutiveFailures) || 3);
+  return {
+    consecutiveFailures: nextFailures,
+    shouldPause,
+    pauseReason: shouldPause
+      ? `Circuit breaker tripped after ${nextFailures} consecutive failures: ${reason || 'pipeline failure'}`
+      : '',
+    lastCheckedAt: new Date().toISOString(),
+  };
+}
+
+export async function setGitHubRepoPausedVariable({
+  paused = true,
+  reason = '',
+  repo = String(process.env.GITHUB_REPOSITORY || '').trim(),
+  token = String(process.env.REPO_ADMIN_TOKEN || '').trim(),
+  dryRun = String(process.env.DRY_RUN || '').toLowerCase() === 'true',
+  pauseFilePath = DEFAULT_PAUSE_FILE,
+  fetchImpl = globalThis.fetch,
+}) {
+  const value = paused ? 'true' : 'false';
+  const writeLocalPauseFallback = () => {
+    if (dryRun) {
+      return { updated: false, skipped: true, fallback: 'pause.json', reason: 'DRY_RUN', value };
+    }
+    const fileResult = paused
+      ? writePauseFile(reason || 'Circuit breaker tripped (PAT-free pause.json)', pauseFilePath)
+      : clearPauseFile(pauseFilePath);
+    return { updated: true, method: 'LOCAL_PAUSE_FILE', filePath: pauseFilePath, value, state: fileResult };
+  };
+
+  if (dryRun) {
+    return {
+      updated: false,
+      skipped: true,
+      reason: 'DRY_RUN',
+      value,
+    };
+  }
+
+  // Without REPO_ADMIN_TOKEN, persist PAT-free bot/pause.json so workflows commit & honor it automatically
+  if (!token || !repo || !repo.includes('/')) {
+    return writeLocalPauseFallback();
+  }
+
+  const [owner, name] = repo.split('/');
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'Content-Type': 'application/json',
+    'User-Agent': 'zenkuro-24x7-shorts-bot',
+  };
+  const patchUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/actions/variables/PAUSED`;
+  const patchRes = await fetchImpl(patchUrl, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({ name: 'PAUSED', value }),
+  });
+  if (patchRes.ok) {
+    if (!paused) clearPauseFile(pauseFilePath);
+    return { updated: true, method: 'PATCH', value };
+  }
+  if (patchRes.status === 404) {
+    const createUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/actions/variables`;
+    const postRes = await fetchImpl(createUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ name: 'PAUSED', value }),
+    });
+    if (postRes.ok) {
+      if (!paused) clearPauseFile(pauseFilePath);
+      return { updated: true, method: 'POST', status: postRes.status, value };
+    }
+  }
+  // If GitHub Variables API denied permission (e.g. token lacks variables:write), fall back to bot/pause.json
+  return writeLocalPauseFallback();
+}
+
+export function evaluateAutomaticQualityGate({
+  hookScore = 0,
+  originalityScore = 0,
+  policyRiskScore = 0, // 0-100 where 100 = completely policy-safe (lowest risk)
+  overallScore = null,
+  threshold = 80,
+  minPolicySafety = 70,
+  attempt = 1,
+}) {
+  const h = Math.max(0, Math.min(100, Number(hookScore) || 0));
+  const o = Math.max(0, Math.min(100, Number(originalityScore) || 0));
+  const p = Math.max(0, Math.min(100, Number(policyRiskScore) || 0));
+  const computed = overallScore === null ? Math.round(h * 0.35 + o * 0.35 + p * 0.3) : Math.max(0, Math.min(100, Number(overallScore) || 0));
+  const safeThreshold = Math.max(50, Math.min(98, Number(threshold) || 80));
+  const safePolicyMin = Math.max(50, Math.min(95, Number(minPolicySafety) || 70));
+  const passed = computed >= safeThreshold && p >= safePolicyMin;
+  if (passed) {
+    return {
+      decision: 'publish',
+      action: 'PUBLISH',
+      passed: true,
+      score: computed,
+      compositeScore: computed,
+      threshold: safeThreshold,
+      hookScore: h,
+      originalityScore: o,
+      policyRiskScore: p,
+    };
+  }
+  if (attempt < 2) {
+    return {
+      decision: 'regenerate_different_format',
+      action: 'REGENERATE_DIFFERENT_FORMAT',
+      passed: false,
+      score: computed,
+      compositeScore: computed,
+      threshold: safeThreshold,
+      hookScore: h,
+      originalityScore: o,
+      policyRiskScore: p,
+      reason: `Score ${computed} below threshold ${safeThreshold} (or policy safety ${p} < ${safePolicyMin}); regenerating once with a different format.`,
+    };
+  }
+  return {
+    decision: 'skip_to_bench',
+    action: 'SKIP',
+    passed: false,
+    score: computed,
+    compositeScore: computed,
+    threshold: safeThreshold,
+    hookScore: h,
+    originalityScore: o,
+    policyRiskScore: p,
+    reason: `Second attempt scored ${computed} (< ${safeThreshold}); skipping to avoid publishing junk.`,
+  };
+}
+
+export function buildRunSummaryTelegramPayload({
+  uploadLog = [],
+  reviewReport = null,
+  nowMs = Date.now(),
+  staleMinutes = 60,
+} = {}) {
+  const latestUpload = Array.isArray(uploadLog) && uploadLog.length > 0 ? uploadLog[0] : null;
+  const uploadTs = Date.parse(latestUpload?.uploadedAt || latestUpload?.updatedAt || latestUpload?.createdAt || 0);
+  const reportTs = Date.parse(reviewReport?.generatedAt || 0);
+  const newestTs = Math.max(Number.isFinite(uploadTs) ? uploadTs : 0, Number.isFinite(reportTs) ? reportTs : 0);
+  const ageMin = newestTs > 0 ? (nowMs - newestTs) / 60000 : Infinity;
+
+  if (!Number.isFinite(ageMin) || ageMin > staleMinutes) {
+    return {
+      status: 'PAUSED_OR_SKIPPED',
+      urgent: false,
+      title: 'Zenkuro Run Summary (Paused / Skipped)',
+      message: `Run was paused or skipped (newest record is ${Number.isFinite(ageMin) ? `${Math.round(ageMin)}m` : 'missing'} old, > ${staleMinutes}m threshold).`,
+    };
+  }
+
+  const uploadFresh = Number.isFinite(uploadTs) && (nowMs - uploadTs) / 60000 <= staleMinutes;
+  const publishedId =
+    (uploadFresh && String(latestUpload?.platformPostId || latestUpload?.youtubeVideoId || '').trim()) ||
+    String(reviewReport?.youtubeVideoId || '').trim();
+  const publishedOutcome = String(
+    (uploadFresh ? latestUpload?.outcomeCode : '') || reviewReport?.outcomeCode || ''
+  ).toUpperCase();
+
+  if (publishedId && (publishedOutcome === 'PUBLISHED' || publishedOutcome === 'UPLOADED_UNLISTED' || !reviewReport?.outcomeCode)) {
+    const title = String((uploadFresh && latestUpload?.youtubeTitle) || reviewReport?.youtubeTitle || 'Untitled Short').trim();
+    const url =
+      String((uploadFresh && latestUpload?.youtubeUrl) || reviewReport?.youtubeUrl || '').trim() ||
+      `https://youtube.com/shorts/${publishedId}`;
+    return {
+      status: 'PUBLISHED',
+      urgent: false,
+      title: 'Zenkuro Published Short',
+      message: `${title} -> ${url}`,
+    };
+  }
+
+  const outcomeCode = String(reviewReport?.outcomeCode || (uploadFresh ? latestUpload?.outcomeCode : '') || 'NOT_UPLOADED');
+  const score = Number(reviewReport?.compositeQualityScore ?? reviewReport?.criticScore ?? (uploadFresh ? latestUpload?.qualityScore : 0) ?? 0);
+  const rawIssues = Array.isArray(reviewReport?.technicalIssues)
+    ? reviewReport.technicalIssues
+    : Array.isArray(reviewReport?.criticBlockers)
+      ? reviewReport.criticBlockers
+      : [];
+  const top3Issues = rawIssues.slice(0, 3).map((x) => String(x || '').trim()).filter(Boolean);
+  const voiceGenerated =
+    typeof reviewReport?.hasVoiceover === 'boolean'
+      ? reviewReport.hasVoiceover
+      : Number(reviewReport?.voiceDurationSec || 0) > 0;
+
+  return {
+    status: 'NOT_UPLOADED',
+    urgent: true,
+    title: 'Zenkuro Run NOT Uploaded',
+    message: [
+      `outcomeCode=${outcomeCode}`,
+      `score=${score}`,
+      `voiceover=${voiceGenerated ? `yes (${Number(reviewReport?.voiceDurationSec || 0).toFixed(1)}s)` : 'NO'}`,
+      `issues=[${top3Issues.length ? top3Issues.join(' | ') : 'none recorded'}]`,
+    ].join(' | '),
+  };
+}
+
+export function evaluateNoUploadStreak({
+  uploadLog = [],
+  warnThreshold = 3,
+  criticalThreshold = 7,
+} = {}) {
+  const list = Array.isArray(uploadLog) ? uploadLog : [];
+  let consecutiveNoUploadRuns = 0;
+  for (const item of list) {
+    const postId = String(item?.platformPostId || item?.youtubeVideoId || '').trim();
+    const outcome = String(item?.outcomeCode || '').toUpperCase();
+    const didUpload = Boolean(postId) || outcome === 'PUBLISHED' || outcome === 'UPLOADED_UNLISTED';
+    if (didUpload) break;
+    consecutiveNoUploadRuns += 1;
+  }
+  const severity =
+    consecutiveNoUploadRuns >= criticalThreshold
+      ? 'CRITICAL'
+      : consecutiveNoUploadRuns >= warnThreshold
+        ? 'WARN'
+        : 'OK';
+  return {
+    consecutiveNoUploadRuns,
+    severity,
+    warnThreshold,
+    criticalThreshold,
+    message:
+      severity === 'CRITICAL'
+        ? `CRITICAL: ${consecutiveNoUploadRuns} consecutive runs with no upload (>= ${criticalThreshold}).`
+        : severity === 'WARN'
+          ? `WARNING: ${consecutiveNoUploadRuns} consecutive runs with no upload (>= ${warnThreshold}).`
+          : 'OK',
+  };
+}
+
+export function addVideoToBenchManifest({
+  mp4Path,
+  title,
+  benchDir = path.resolve('bench'),
+  manifestPath = path.resolve('bench', 'manifest.json'),
+} = {}) {
+  const srcPath = path.resolve(String(mp4Path || ''));
+  if (!mp4Path || !fs.existsSync(srcPath)) {
+    throw new Error(`Source MP4 not found: ${mp4Path || '(empty)'}`);
+  }
+  if (!/\.mp4$/i.test(srcPath)) {
+    throw new Error(`Expected an .mp4 file, received: ${path.basename(srcPath)}`);
+  }
+  const cleanTitle = String(title || '').trim();
+  if (!cleanTitle) {
+    throw new Error('Title is required: npm run bench:add -- <mp4> <title>');
+  }
+
+  fs.mkdirSync(benchDir, { recursive: true });
+  const slug = cleanTitle
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 42) || 'bench-short';
+  const id = `bench-${Date.now()}-${slug.slice(0, 16)}`;
+  const destFilename = `${id}.mp4`;
+  const destFullPath = path.join(benchDir, destFilename);
+  fs.copyFileSync(srcPath, destFullPath);
+
+  const bytes = fs.readFileSync(destFullPath);
+  const videoHash = computeBufferSha256(bytes);
+  const relPath = path.relative(process.cwd(), destFullPath).replace(/\\/g, '/');
+
+  let manifest = { version: 'v16', videos: [] };
+  if (fs.existsSync(manifestPath)) {
+    try {
+      manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    } catch {
+      manifest = { version: 'v16', videos: [] };
+    }
+  }
+  if (!Array.isArray(manifest.videos)) manifest.videos = [];
+
+  const entry = {
+    id,
+    filePath: relPath.startsWith('bench/') ? relPath : `bench/${destFilename}`,
+    title: cleanTitle,
+    description: `${cleanTitle}\n\n#Anime #Shorts`,
+    tags: ['anime', 'anime shorts', 'shorts'],
+    formatId: 'character_spotlight',
+    animeTitle: cleanTitle.slice(0, 48),
+    videoHash,
+    approved: false,
+    published: false,
+    containsSyntheticMedia: true,
+    addedAt: new Date().toISOString(),
+    rightsManifest: {
+      assets: [
+        {
+          assetId: `bench-asset-${videoHash.slice(0, 10)}`,
+          filename: relPath.startsWith('bench/') ? relPath : `bench/${destFilename}`,
+          originalUrl: `local://bench/${destFilename}`,
+          sourceProvider: 'creator_vault',
+          assetType: 'video',
+          ownershipCategory: 'creator_owned',
+          licenceName: 'Creator Pre-Approved Bench Short',
+          licenceUrl: 'local://bench/manifest.json',
+          attributionRequired: false,
+          attributionText: '',
+          verificationDate: new Date().toISOString().slice(0, 10),
+          verificationStatus: 'verified',
+        },
+      ],
+    },
+  };
+
+  manifest.videos.push(entry);
+  fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  return { entry, destFullPath, manifestPath };
+}
+
+export function selectNextBenchVideo({ benchManifest = {}, uploadLog = [] }) {
+  const items = Array.isArray(benchManifest?.videos) ? benchManifest.videos : [];
+  for (const item of items) {
+    if (!item || item.approved !== true || item.published === true) continue;
+    const hash = String(item.videoHash || '').trim();
+    if (hash && findExistingUploadByHash(uploadLog, hash, 'youtube')) continue;
+    return item;
+  }
+  return null;
+}
+
+export function isBlockedPolicyTopic(text = '', extraKeywords = []) {
+  const sample = String(text || '').trim();
+  if (!sample) return { blocked: false, matchedRule: '' };
+  for (const rx of BLOCKED_POLICY_TOPIC_PATTERNS) {
+    const m = sample.match(rx);
+    if (m) return { blocked: true, matchedRule: `policy_blocklist:${m[0].toLowerCase()}` };
+  }
+  for (const kw of Array.isArray(extraKeywords) ? extraKeywords : []) {
+    const clean = String(kw || '').trim().toLowerCase();
+    if (clean && sample.toLowerCase().includes(clean)) {
+      return { blocked: true, matchedRule: `custom_blocklist:${clean}` };
+    }
+  }
+  return { blocked: false, matchedRule: '' };
+}
+
+export function pickNextRotatingFormat({
+  lastFormatId = '',
+  excludedFormatIds = [],
+  directorDna = {},
+  formats = ROTATING_VIDEO_FORMATS,
+  seedIndex = 0,
+}) {
+  const excluded = new Set(
+    [String(lastFormatId || '').trim(), ...(Array.isArray(excludedFormatIds) ? excludedFormatIds : [])]
+      .filter(Boolean)
+      .map((s) => s.toLowerCase())
+  );
+  const candidates = formats.filter((f) => !excluded.has(String(f.id).toLowerCase()));
+  const pool = candidates.length > 0 ? candidates : [...formats];
+  const weights = directorDna?.formatWeights && typeof directorDna.formatWeights === 'object' ? directorDna.formatWeights : {};
+  const sorted = [...pool].sort((a, b) => {
+    const wa = Math.min(0.35, Number(weights[a.id]) || 1 / formats.length);
+    const wb = Math.min(0.35, Number(weights[b.id]) || 1 / formats.length);
+    return wb - wa;
+  });
+  return sorted[Math.abs(Number(seedIndex) || 0) % sorted.length];
+}
+
+export function extractOriginalAngleFromDirectorDna(directorDna = {}, formatId = 'explainer_30s', topic = '') {
+  const angles = Array.isArray(directorDna?.editorialAngles) && directorDna.editorialAngles.length > 0
+    ? directorDna.editorialAngles
+    : [
+        'Unpopular take: restraint and discipline make anime power reveals hit ten times harder than screaming power-ups.',
+        'Most viewers miss that the quietest decision in the episode actually seals the final victory.',
+        'Great anime rivalries are never about raw stats—they expose a clash of philosophies under pressure.',
+        'Visual pacing and silence tell more of the story than ten minutes of exposition.',
+      ];
+  const idx = Math.abs(
+    String(`${formatId}:${topic}`)
+      .split('')
+      .reduce((acc, ch) => acc + ch.charCodeAt(0), 0)
+  ) % angles.length;
+  return String(angles[idx]);
+}
+
+export function validateClipManifestEntryStrict(entry) {
+  if (!entry || typeof entry !== 'object') {
+    return { valid: false, reason: 'Missing clip manifest entry.' };
+  }
+  const source = String(entry.source || entry.originalUrl || entry.sourceUrl || '').trim();
+  const creator = String(entry.creator || entry.sourceProvider || '').trim();
+  const licence = String(entry.licence || entry.licenceName || '').trim();
+  const verified = String(entry.verificationStatus || '').toLowerCase() === 'verified';
+  const missing = [];
+  if (!source) missing.push('source');
+  if (!creator) missing.push('creator');
+  if (!licence) missing.push('licence');
+  if (!verified) missing.push('verificationStatus=verified');
+  return {
+    valid: missing.length === 0,
+    reason: missing.length === 0 ? 'OK' : `Missing required clip manifest fields: ${missing.join(', ')}`,
+  };
+}
+
+export async function discoverFreeGeminiModelChain({
+  apiKey = String(process.env.GEMINI_API_KEY || '').trim(),
+  fetchImpl = globalThis.fetch,
+}) {
+  if (!apiKey) return [];
+  try {
+    const res = await fetchImpl(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=100`
+    );
+    if (!res.ok) return [];
+    const data = await res.json().catch(() => ({}));
+    const raw = Array.isArray(data?.models) ? data.models : [];
+    const usable = raw
+      .filter(
+        (m) =>
+          Array.isArray(m?.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes('generateContent')
+      )
+      .map((m) => String(m.name || '').replace(/^models\//, ''))
+      .filter((name) => name && !/(tts|image|audio|embed|live|robotics|computer|vision-only|aqa)/i.test(name));
+
+    const flash = usable.filter((n) => /gemini/i.test(n) && /flash/i.test(n) && !/lite/i.test(n));
+    const flashLite = usable.filter((n) => /gemini/i.test(n) && /flash-lite|lite/i.test(n));
+    const gemma = usable.filter((n) => /^gemma/i.test(n));
+    return [...new Set([...flash, ...flashLite, ...gemma])];
+  } catch {
+    return [];
+  }
+}
+
+export function validateCaptionLayoutBounds(captions = [], { maxCharsPerLine = 38, maxLines = 2, positionYRatio = 0.74, safeBottomRatio = 0.82 } = {}) {
+  const issues = [];
+  if (!Array.isArray(captions) || captions.length === 0) {
+    return { valid: false, issues: ['No captions provided.'] };
+  }
+  if (positionYRatio > safeBottomRatio || positionYRatio < 0.14) {
+    issues.push(`Caption Y ratio ${positionYRatio} outside safe Shorts zone [0.14, ${safeBottomRatio}].`);
+  }
+  for (let i = 0; i < captions.length; i++) {
+    const text = String(captions[i] || '').trim();
+    if (!text) continue;
+    const lines = text.split(/\r?\n/);
+    if (lines.length > maxLines) {
+      issues.push(`Caption #${i + 1} exceeds ${maxLines} lines and risks overflow.`);
+    }
+    for (const line of lines) {
+      if (line.length > maxCharsPerLine) {
+        issues.push(`Caption #${i + 1} line length ${line.length} exceeds ${maxCharsPerLine} chars (cut-off risk).`);
+      }
+    }
+  }
+  return { valid: issues.length === 0, issues };
+}
+
+export function validateRenderProbeMetrics({
+  width,
+  height,
+  durationSec,
+  hasAudioStream,
+  audioMeanDb,
+  maxBlackDurationSec = 0,
+  captions = [],
+  captionPositionYRatio = 0.74,
+}) {
+  const blockers = [];
+  if (Number(width) !== 1080 || Number(height) !== 1920) {
+    blockers.push(`Expected 1080x1920 vertical Short, got ${width}x${height}.`);
+  }
+  if (!Number.isFinite(Number(durationSec)) || Number(durationSec) < 10 || Number(durationSec) > 59) {
+    blockers.push(`Duration ${durationSec}s outside valid Shorts range (10s-59s).`);
+  }
+  if (!hasAudioStream) {
+    blockers.push('Rendered MP4 is missing an audio stream.');
+  }
+  if (!Number.isFinite(Number(audioMeanDb)) || Number(audioMeanDb) <= -42) {
+    blockers.push(`Audio track is silent or too quiet (${audioMeanDb} dB <= -42 dB).`);
+  }
+  if (Number(maxBlackDurationSec) >= 0.5) {
+    blockers.push(`Black frame segment detected (${maxBlackDurationSec}s >= 0.5s).`);
+  }
+  const capCheck = validateCaptionLayoutBounds(captions, { positionYRatio: captionPositionYRatio });
+  if (!capCheck.valid) {
+    blockers.push(...capCheck.issues);
+  }
+  return { passed: blockers.length === 0, blockers };
+}
+
+export function updateDirectorDnaWithDiversityCap({
+  directorDna = {},
+  uploadLog = [],
+  formats = ROTATING_VIDEO_FORMATS,
+  maxFormatWeight = 0.35,
+  minFormatWeight = 0.08,
+}) {
+  const stats = {};
+  for (const f of formats) {
+    stats[f.id] = { count: 0, totalScore: 0 };
+  }
+  for (const u of Array.isArray(uploadLog) ? uploadLog : []) {
+    const fid = String(u?.formatId || '').trim();
+    if (!fid || !stats[fid]) continue;
+    const views = Number(u?.views || 0);
+    const quality = Number(u?.qualityScore || u?.safetyScore || 80);
+    stats[fid].count += 1;
+    stats[fid].totalScore += views > 0 ? Math.log10(views + 10) * 25 + quality * 0.5 : quality;
+  }
+
+  const rawWeights = {};
+  let sum = 0;
+  for (const f of formats) {
+    const s = stats[f.id];
+    const avg = s.count > 0 ? s.totalScore / s.count : 80;
+    rawWeights[f.id] = Math.max(10, avg);
+    sum += rawWeights[f.id];
+  }
+
+  // Normalize and clamp iteratively so no single format exceeds maxFormatWeight
+  const clamped = {};
+  for (const f of formats) {
+    clamped[f.id] = sum > 0 ? rawWeights[f.id] / sum : 1 / formats.length;
+  }
+  for (let iter = 0; iter < 6; iter++) {
+    let excess = 0;
+    let uncappedIds = [];
+    for (const f of formats) {
+      if (clamped[f.id] > maxFormatWeight) {
+        excess += clamped[f.id] - maxFormatWeight;
+        clamped[f.id] = maxFormatWeight;
+      } else if (clamped[f.id] < minFormatWeight) {
+        excess -= minFormatWeight - clamped[f.id];
+        clamped[f.id] = minFormatWeight;
+      } else {
+        uncappedIds.push(f.id);
+      }
+    }
+    if (Math.abs(excess) < 1e-6 || uncappedIds.length === 0) break;
+    const delta = excess / uncappedIds.length;
+    for (const id of uncappedIds) {
+      clamped[id] = Math.max(minFormatWeight, Math.min(maxFormatWeight, clamped[id] + delta));
+    }
+  }
+
+  // Final strict normalization while preserving ceiling
+  const total = Object.values(clamped).reduce((a, b) => a + b, 0) || 1;
+  const finalWeights = {};
+  for (const f of formats) {
+    finalWeights[f.id] = Number(Math.min(maxFormatWeight, clamped[f.id] / total).toFixed(4));
+  }
+
+  return {
+    ...directorDna,
+    formatWeights: finalWeights,
+    diversityCap: {
+      maxFormatWeight,
+      minFormatWeight,
+      enforcedAt: new Date().toISOString(),
+    },
+  };
+}
+

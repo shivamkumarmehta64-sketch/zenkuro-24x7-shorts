@@ -1,0 +1,6 @@
+# Never commit raw MP4s in clips/ unless verified in assets/asset-manifest.json and explicitly force-added (git add -f)
+clips/*.mp4
+output/
+node_modules/
+.env
+.env.local

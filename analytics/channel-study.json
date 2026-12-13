@@ -1,0 +1,501 @@
+{
+  "fetchedAt": "2026-12-13T05:09:34.379Z",
+  "source": "cached_live_baseline",
+  "channelHandle": "@ZenkuroAnime",
+  "channelUrl": "https://youtube.com/@zenkuroanime",
+  "channelName": "ZENKURO",
+  "subscribersLabel": "108 subscribers",
+  "videosCountLabel": "93 videos",
+  "channelBio": "Welcome to ZENKURO — your gateway to the Animeverse. Anime Lore & Hidden Details, Power Scaling Breakdowns, AMVs, Edits & Shorts covering Black Clover, One Piece, Jujutsu Kaisen & more.",
+  "sampledShortsCount": 30,
+  "avgTitleLength": 91,
+  "avgHashtagCount": 5.1,
+  "hashtagSpamRatePct": 90,
+  "offNicheDriftCount": 2,
+  "franchiseBreakdown": [
+    {
+      "franchise": "Black Clover",
+      "count": 15,
+      "sharePct": 50,
+      "tier": "core_anchor",
+      "recommendation": "Double down with 45% share using narrated Anti-Magic lore, Devil Union power-scaling, and Yami/Mereoleona cold-aura breakdowns."
+    },
+    {
+      "franchise": "Seasonal Anime Discovery",
+      "count": 5,
+      "sharePct": 17,
+      "tier": "seasonal_discovery",
+      "recommendation": "Cap at 20% share strictly for top-velocity seasonal peaks (Solo Leveling, Apothecary Diaries, Demon Slayer) with intact titles."
+    },
+    {
+      "franchise": "One Piece",
+      "count": 3,
+      "sharePct": 10,
+      "tier": "growth_pillar",
+      "recommendation": "Allocate 35% share to high-contrast Toji/Mahoraga/Gojo, Luffy/Whitebeard, and Aizen mindset breakdowns with tight 24s loops."
+    },
+    {
+      "franchise": "Jujutsu Kaisen",
+      "count": 3,
+      "sharePct": 10,
+      "tier": "growth_pillar",
+      "recommendation": "Allocate 35% share to high-contrast Toji/Mahoraga/Gojo, Luffy/Whitebeard, and Aizen mindset breakdowns with tight 24s loops."
+    },
+    {
+      "franchise": "Cold Aura & Mindset",
+      "count": 2,
+      "sharePct": 7,
+      "tier": "growth_pillar",
+      "recommendation": "Allocate 35% share to high-contrast Toji/Mahoraga/Gojo, Luffy/Whitebeard, and Aizen mindset breakdowns with tight 24s loops."
+    },
+    {
+      "franchise": "Off-Niche Drift",
+      "count": 2,
+      "sharePct": 7,
+      "tier": "off_niche_drift",
+      "recommendation": "Block automatically in bot/skills-engine.mjs so off-niche gaming or generic compilations never fracture the anime Shorts feed."
+    }
+  ],
+  "topBottlenecks": [
+    {
+      "id": "title_hashtag_bloat",
+      "severity": "high",
+      "title": "Hashtag-stuffed & mid-word clipped titles",
+      "evidence": "90% of sampled Shorts exceed 65 chars or carry 3+ inline hashtags (avg 5.1 tags/title, including glued tags like #anime#amv and clipped tags like #ReincarnatedAsA).",
+      "automatedFix": "Enforce <= 52 char curiosity-hook titles + single trailing #Shorts via auditChannelTitleAndFranchise() and move all discovery tags cleanly into the description/tags array."
+    },
+    {
+      "id": "voiceover_and_motion_cadence",
+      "severity": "high",
+      "title": "Static edit cadence & silent/no-voiceover quality blocks",
+      "evidence": "Prior automated runs scored 75-77 (QUALITY_BLOCKED) when voiceover failed, while silent AMV clips struggle to hold non-subscriber Shorts swipe-away in seconds 0.0-1.7.",
+      "automatedFix": "Combine always-on narration (Gemini TTS -> kokoro-onnx INT8 over ducked bass-drop music) with Reanimate spring punch-ins every 2.2-3.8s and procedural SFX hits."
+    },
+    {
+      "id": "audience_seed_dilution",
+      "severity": "medium",
+      "title": "Off-niche uploads & scattered minor seasonal titles",
+      "evidence": "Detected 2 off-niche posts (e.g., GTA5/God of War gaming, generic anime girls) plus low-search obscure isekai titles mixed with your dominant Black Clover / JJK / One Piece identity.",
+      "automatedFix": "Lock an 80/20 franchise matrix in analytics/channel-study.json: 80% Core Trio (Black Clover, Jujutsu Kaisen, One Piece + Aizen/Solo Leveling) and 20% top-velocity seasonal anime."
+    }
+  ],
+  "recommendedAllocation": [
+    {
+      "bucket": "Core Anchor (45%)",
+      "sharePct": 45,
+      "franchises": [
+        "Black Clover (Asta, Yami, Mereoleona, Lucifero, Yuno)"
+      ],
+      "formats": [
+        "character_spotlight",
+        "explainer_30s",
+        "what_if"
+      ]
+    },
+    {
+      "bucket": "High-Velocity Shonen Pillars (35%)",
+      "sharePct": 35,
+      "franchises": [
+        "Jujutsu Kaisen (Toji, Mahoraga, Gojo)",
+        "One Piece (Luffy, Whitebeard, Zoro)",
+        "Bleach (Aizen Mindset)"
+      ],
+      "formats": [
+        "ranking",
+        "mini_story",
+        "character_spotlight"
+      ]
+    },
+    {
+      "bucket": "Breakout Seasonal Discovery (20%)",
+      "sharePct": 20,
+      "franchises": [
+        "Solo Leveling",
+        "The Apothecary Diaries (Maomao)",
+        "Demon Slayer",
+        "The Eminence in Shadow"
+      ],
+      "formats": [
+        "trivia",
+        "explainer_30s"
+      ]
+    }
+  ],
+  "sampleAudit": [
+    {
+      "title": "mereoleona in black clover episode 11 #blackclover #mereoleona #shorts #amv #fyp #animeedit  #anime",
+      "videoId": "z11YDTrgCz0",
+      "franchise": "Black Clover",
+      "titleLength": 99,
+      "hashtagCount": 7,
+      "issues": [
+        "Title too long (99 chars > 52 ideal)",
+        "Hashtag stuffing (7 tags in title)"
+      ],
+      "rewrittenTitle": "mereoleona in black clover episode 11 #Shorts"
+    },
+    {
+      "title": "yami sukehiro in new black clover episode 11 backed! #blackclover #yamisukehiro #animeedit #anime",
+      "videoId": "YOEQFpAVz0U",
+      "franchise": "Black Clover",
+      "titleLength": 97,
+      "hashtagCount": 4,
+      "issues": [
+        "Title too long (97 chars > 52 ideal)",
+        "Hashtag stuffing (4 tags in title)"
+      ],
+      "rewrittenTitle": "yami sukehiro in new black clover episode #Shorts"
+    },
+    {
+      "title": "THE CLOVER KINGDOM ISN'T READY FOR THIS DEMONIC POWER!😈🔥 | BLACK CLOVER EDIT #Shorts #fyp #anime#amv",
+      "videoId": "_C24sLSKEwQ",
+      "franchise": "Black Clover",
+      "titleLength": 102,
+      "hashtagCount": 4,
+      "issues": [
+        "Title too long (102 chars > 52 ideal)",
+        "Hashtag stuffing (4 tags in title)",
+        "Malformed glued/double hashtags"
+      ],
+      "rewrittenTitle": "THE CLOVER KINGDOM ISN'T READY FOR THIS #Shorts"
+    },
+    {
+      "title": "THE DEVIL'S POWER IS ABOUT TO DESTROY EVERYTHING ☠️🔥#shorts #fyp #Asta #BlackCloverEdit #AnimeShorts",
+      "videoId": "q59CfJ1aXHs",
+      "franchise": "Black Clover",
+      "titleLength": 101,
+      "hashtagCount": 5,
+      "issues": [
+        "Title too long (101 chars > 52 ideal)",
+        "Hashtag stuffing (5 tags in title)"
+      ],
+      "rewrittenTitle": "THE DEVIL'S POWER IS ABOUT TO DESTROY #Shorts"
+    },
+    {
+      "title": "Maomao Uncovers a Secret Threat as the Empire Faces Ruin #Shorts",
+      "videoId": "arlrPM2Tkdo",
+      "franchise": "Seasonal Anime Discovery",
+      "titleLength": 64,
+      "hashtagCount": 1,
+      "issues": [
+        "Title too long (64 chars > 52 ideal)"
+      ],
+      "rewrittenTitle": "Maomao Uncovers a Secret Threat as the #Shorts"
+    },
+    {
+      "title": "Her SSS Skill Just Broke Reality! #TheWorldsStrongestWitch #Rona #Anime #Shorts #TheWorldS",
+      "videoId": "7vJWGni_LFs",
+      "franchise": "Seasonal Anime Discovery",
+      "titleLength": 90,
+      "hashtagCount": 5,
+      "issues": [
+        "Title too long (90 chars > 52 ideal)",
+        "Hashtag stuffing (5 tags in title)",
+        "Mid-word truncated hashtag"
+      ],
+      "rewrittenTitle": "Her SSS Skill Just Broke Reality! #Shorts"
+    },
+    {
+      "title": "Desir Herrman’s Tactical Genius Changes Everything #Shorts",
+      "videoId": "kpGevqOvAOU",
+      "franchise": "Seasonal Anime Discovery",
+      "titleLength": 58,
+      "hashtagCount": 1,
+      "issues": [],
+      "rewrittenTitle": "Desir Herrman’s Tactical Genius Changes #Shorts"
+    },
+    {
+      "title": "Fran's True Power Awakens! #ReincarnatedasaSwordSeason2 #Fran #Anime #Shorts #ReincarnatedAsA",
+      "videoId": "niplKiLJ7eY",
+      "franchise": "Seasonal Anime Discovery",
+      "titleLength": 93,
+      "hashtagCount": 5,
+      "issues": [
+        "Title too long (93 chars > 52 ideal)",
+        "Hashtag stuffing (5 tags in title)",
+        "Mid-word truncated hashtag"
+      ],
+      "rewrittenTitle": "Fran's True Power Awakens! #Shorts"
+    },
+    {
+      "title": "He saved her because that’s who Asta is. 🔥🖤 #blackclover #asta #sisterlily #blackcloveredits#shorts",
+      "videoId": "RoXvIRapK00",
+      "franchise": "Black Clover",
+      "titleLength": 101,
+      "hashtagCount": 5,
+      "issues": [
+        "Title too long (101 chars > 52 ideal)",
+        "Hashtag stuffing (5 tags in title)",
+        "Malformed glued/double hashtags"
+      ],
+      "rewrittenTitle": "He saved her because that’s who Asta is. #Shorts"
+    },
+    {
+      "title": "The King of Devils vs The Boy Who Defies Fate. 🔥⚔️” #asta #blackcloveranime #viral #manga#trending",
+      "videoId": "V7XFvUVdbS8",
+      "franchise": "Black Clover",
+      "titleLength": 99,
+      "hashtagCount": 5,
+      "issues": [
+        "Title too long (99 chars > 52 ideal)",
+        "Hashtag stuffing (5 tags in title)",
+        "Malformed glued/double hashtags"
+      ],
+      "rewrittenTitle": "The King of Devils vs The Boy Who Defies #Shorts"
+    },
+    {
+      "title": "Lily Breaks Her Limit! #TheLaidOffCheatGrantingMageEnjoysaSecondLeaseonLife #Lily #TheLaidOff",
+      "videoId": "cgcIZDSjX6c",
+      "franchise": "Seasonal Anime Discovery",
+      "titleLength": 93,
+      "hashtagCount": 3,
+      "issues": [
+        "Title too long (93 chars > 52 ideal)",
+        "Hashtag stuffing (3 tags in title)",
+        "Mid-word truncated hashtag"
+      ],
+      "rewrittenTitle": "Lily Breaks Her Limit! #Shorts"
+    },
+    {
+      "title": "Asta's Desperate Raid on the Spade Kingdom! ⚔️ #Shorts",
+      "videoId": "oYveMsOnG4E",
+      "franchise": "Black Clover",
+      "titleLength": 54,
+      "hashtagCount": 1,
+      "issues": [],
+      "rewrittenTitle": "Asta's Desperate Raid on the Spade Kingdom! #Shorts"
+    },
+    {
+      "title": "Monkey D. Luffy Shakes the Grand Line! | One Piece Ep 1180 #Shorts",
+      "videoId": "B4I6Zrly-rI",
+      "franchise": "One Piece",
+      "titleLength": 66,
+      "hashtagCount": 1,
+      "issues": [
+        "Title too long (66 chars > 52 ideal)"
+      ],
+      "rewrittenTitle": "Monkey D. Luffy Shakes the Grand Line! #Shorts"
+    },
+    {
+      "title": "THE ARRIVAL OF THE KING OF DEVILS. 👑💀 #anime  #blackclover #blackcloveredit #asta #lucifero#shorts",
+      "videoId": "A6se9a5vPM0",
+      "franchise": "Black Clover",
+      "titleLength": 100,
+      "hashtagCount": 6,
+      "issues": [
+        "Title too long (100 chars > 52 ideal)",
+        "Hashtag stuffing (6 tags in title)",
+        "Malformed glued/double hashtags"
+      ],
+      "rewrittenTitle": "THE ARRIVAL OF THE KING OF DEVILS. 👑💀 #Shorts"
+    },
+    {
+      "title": "THE MOST INSANE BLACK CLOVER MOMENT🔥🥶 #BlackClover #AnimeEdit #Shorts#newepisode #blackcloverseason2",
+      "videoId": "IlVLDvbROIc",
+      "franchise": "Black Clover",
+      "titleLength": 102,
+      "hashtagCount": 5,
+      "issues": [
+        "Title too long (102 chars > 52 ideal)",
+        "Hashtag stuffing (5 tags in title)",
+        "Malformed glued/double hashtags"
+      ],
+      "rewrittenTitle": "THE MOST INSANE BLACK CLOVER MOMENT🔥🥶 #Shorts"
+    },
+    {
+      "title": "Jujutsu Kaisen — Mahoraga \"Endure & Evolve\" Phonk Edit#Mahoraga #JJK #JJKedit #AnimeEdit #shorts#amv",
+      "videoId": "ky7ctrI729A",
+      "franchise": "Jujutsu Kaisen",
+      "titleLength": 100,
+      "hashtagCount": 6,
+      "issues": [
+        "Title too long (100 chars > 52 ideal)",
+        "Hashtag stuffing (6 tags in title)",
+        "Malformed glued/double hashtags"
+      ],
+      "rewrittenTitle": "Jujutsu Kaisen — Mahoraga \"Endure & Evolve\" #Shorts"
+    },
+    {
+      "title": "The Heartbreaking Secret Behind Asta's Anti-Magic#asta #blackcloverseason2 #juliusnovachrono #shorts",
+      "videoId": "fXrvXV3kRfo",
+      "franchise": "Black Clover",
+      "titleLength": 100,
+      "hashtagCount": 4,
+      "issues": [
+        "Title too long (100 chars > 52 ideal)",
+        "Hashtag stuffing (4 tags in title)"
+      ],
+      "rewrittenTitle": "The Heartbreaking Secret Behind Asta's #Shorts"
+    },
+    {
+      "title": "They Called Him a Loser… Until Toji Appeared#Shorts #zeninclan #jujutsukaisen #jjk  #TojiFushiguro",
+      "videoId": "Ol7L2RpVIyU",
+      "franchise": "Jujutsu Kaisen",
+      "titleLength": 98,
+      "hashtagCount": 5,
+      "issues": [
+        "Title too long (98 chars > 52 ideal)",
+        "Hashtag stuffing (5 tags in title)"
+      ],
+      "rewrittenTitle": "They Called Him a Loser… Until Toji Appeared #Shorts"
+    },
+    {
+      "title": "Black Clover Goes HARD 🔥 | #asta & #yuno  Edit ⚡#blackcloverseason2  #shorts #animeshorts #reels ",
+      "videoId": "6yh421CqPQk",
+      "franchise": "Black Clover",
+      "titleLength": 98,
+      "hashtagCount": 6,
+      "issues": [
+        "Title too long (97 chars > 52 ideal)",
+        "Hashtag stuffing (6 tags in title)"
+      ],
+      "rewrittenTitle": "Black Clover Goes HARD 🔥 | & ⚡ #Shorts"
+    },
+    {
+      "title": "\"It's Too Much... Ya Know?\" 😈 | Black Clover #shorts#BlackClover #yuno #wizardking #reels #Asta #fyp",
+      "videoId": "zrSFomrZrNY",
+      "franchise": "Black Clover",
+      "titleLength": 101,
+      "hashtagCount": 7,
+      "issues": [
+        "Title too long (101 chars > 52 ideal)",
+        "Hashtag stuffing (7 tags in title)",
+        "Malformed glued/double hashtags"
+      ],
+      "rewrittenTitle": "\"It's Too Much... Ya Know?\" 😈 | Black #Shorts"
+    },
+    {
+      "title": "The Invincible Mikey👑#tokyorevengersspoiler #mikey #trendingshorts #anime #reels #shorts #amv #trend",
+      "videoId": "yw5xy0m37f0",
+      "franchise": "Cold Aura & Mindset",
+      "titleLength": 101,
+      "hashtagCount": 8,
+      "issues": [
+        "Title too long (101 chars > 52 ideal)",
+        "Hashtag stuffing (8 tags in title)"
+      ],
+      "rewrittenTitle": "The Invincible Mikey👑 #Shorts"
+    },
+    {
+      "title": "Surpass Your Limits Right Here, Right Now!🔥|#asta  x #yami #amv #shorts #reels #black #viral #shorts",
+      "videoId": "LwuwChtESMo",
+      "franchise": "Black Clover",
+      "titleLength": 101,
+      "hashtagCount": 8,
+      "issues": [
+        "Title too long (101 chars > 52 ideal)",
+        "Hashtag stuffing (8 tags in title)"
+      ],
+      "rewrittenTitle": "Surpass Your Limits Right Here, Right #Shorts"
+    },
+    {
+      "title": "Trust Your Intelligence — Sosuke Aizen Mindset 🥶 #Shorts #anime #amv #exammotivation #aizen #aura",
+      "videoId": "PJxUd_s-uLA",
+      "franchise": "Cold Aura & Mindset",
+      "titleLength": 98,
+      "hashtagCount": 6,
+      "issues": [
+        "Title too long (98 chars > 52 ideal)",
+        "Hashtag stuffing (6 tags in title)"
+      ],
+      "rewrittenTitle": "Trust Your Intelligence — Sosuke Aizen #Shorts"
+    },
+    {
+      "title": "ASTA 🔥 THE DEVIL'S POWER | BLACK CLOVER EDIT 🍀 #shorts #BlackClover #Asta #Anime #yami #wizardking",
+      "videoId": "zQmZqQ2RYcA",
+      "franchise": "Black Clover",
+      "titleLength": 100,
+      "hashtagCount": 6,
+      "issues": [
+        "Title too long (100 chars > 52 ideal)",
+        "Hashtag stuffing (6 tags in title)"
+      ],
+      "rewrittenTitle": "ASTA 🔥 THE DEVIL'S POWER | 🍀 #Shorts"
+    },
+    {
+      "title": "Not Lucky. Built From Pain. 🔥 | Asta Motivation #Shorts  #edit #feed #asta #blackclover",
+      "videoId": "zw_E5rCv6fc",
+      "franchise": "Black Clover",
+      "titleLength": 88,
+      "hashtagCount": 5,
+      "issues": [
+        "Title too long (88 chars > 52 ideal)",
+        "Hashtag stuffing (5 tags in title)"
+      ],
+      "rewrittenTitle": "Not Lucky. Built From Pain. 🔥 | Asta #Shorts"
+    },
+    {
+      "title": "ONE PIECE live action chooper 🦌🦌🦌 #onepiece #chooper #luffy #edit #shorts #anime",
+      "videoId": "KjyAyUxV0xU",
+      "franchise": "One Piece",
+      "titleLength": 83,
+      "hashtagCount": 6,
+      "issues": [
+        "Title too long (83 chars > 52 ideal)",
+        "Hashtag stuffing (6 tags in title)"
+      ],
+      "rewrittenTitle": "ONE PIECE live action Chopper 🦌🦌🦌 #Shorts"
+    },
+    {
+      "title": "Jujutsu kaisen is back #rap #music #animeedit ##jujutsukaisen #newepisode #gojo #gojosatoru#shorts",
+      "videoId": "hYSTyPBttW4",
+      "franchise": "Jujutsu Kaisen",
+      "titleLength": 98,
+      "hashtagCount": 8,
+      "issues": [
+        "Title too long (98 chars > 52 ideal)",
+        "Hashtag stuffing (8 tags in title)",
+        "Malformed glued/double hashtags"
+      ],
+      "rewrittenTitle": "Jujutsu kaisen is back #Shorts"
+    },
+    {
+      "title": "WHITEBEARD V/S NAVY #onepiece #newepisode #whitebeard #shorts",
+      "videoId": "WTeh-4h4v4M",
+      "franchise": "One Piece",
+      "titleLength": 61,
+      "hashtagCount": 4,
+      "issues": [
+        "Title too long (61 chars > 52 ideal)",
+        "Hashtag stuffing (4 tags in title)"
+      ],
+      "rewrittenTitle": "WHITEBEARD V/S NAVY #Shorts"
+    },
+    {
+      "title": "GAMING #gaming #games #shorts #shortsfeed #viral #gta5 #godofwar #love",
+      "videoId": "OtHrEwYQVJs",
+      "franchise": "Off-Niche Drift",
+      "titleLength": 70,
+      "hashtagCount": 8,
+      "issues": [
+        "Title too long (70 chars > 52 ideal)",
+        "Hashtag stuffing (8 tags in title)",
+        "Off-niche topic dilutes anime seed audience"
+      ],
+      "rewrittenTitle": "The Hidden Secret Behind This Anime Moment #Shorts"
+    },
+    {
+      "title": "ALL ANIME GIRLS 🔥🔥 #anime #viral #trending #nezuko #makima #MAKI #SUNADA #shortsfeed #shortsviral",
+      "videoId": "SRLDOyEBMbs",
+      "franchise": "Off-Niche Drift",
+      "titleLength": 99,
+      "hashtagCount": 9,
+      "issues": [
+        "Title too long (99 chars > 52 ideal)",
+        "Hashtag stuffing (9 tags in title)",
+        "Off-niche topic dilutes anime seed audience"
+      ],
+      "rewrittenTitle": "ALL ANIME GIRLS 🔥🔥 #Shorts"
+    }
+  ],
+  "recommendedWatchlist": [
+    "Black Clover",
+    "Jujutsu Kaisen",
+    "One Piece",
+    "Solo Leveling",
+    "Bleach",
+    "The Apothecary Diaries",
+    "Demon Slayer",
+    "The Eminence in Shadow"
+  ]
+}

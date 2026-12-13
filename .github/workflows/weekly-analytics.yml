@@ -1,0 +1,57 @@
+name: Weekly Analytics & Director DNA Optimizer (@ZenkuroAnime)
+
+on:
+  schedule:
+    # Runs every Sunday at 07:00 UTC
+    - cron: '0 7 * * 0'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry-run without committing director-dna.json (true/false)'
+        required: false
+        default: 'false'
+
+concurrency:
+  group: zenkuro-weekly-analytics-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  weekly-analytics:
+    if: ${{ vars.PAUSED != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Study Live Channel Shorts & Franchise Mix (@ZenkuroAnime)
+        env:
+          PAUSED: ${{ vars.PAUSED }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: node bot/channel-study.mjs
+      - name: Update director-dna.json with Diversity Cap
+        env:
+          PAUSED: ${{ vars.PAUSED }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: node bot/weekly-analytics.mjs
+      - name: Commit Updated Director DNA & Channel Study
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: |
+          git config user.name "anime-shorts-ai-bot"
+          git config user.email "bot@users.noreply.github.com"
+          for f in analytics/director-dna.json analytics/channel-study.json; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(analytics): weekly channel study & diversity-capped director-dna update"
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME:-main}"
+            git push
+          fi

@@ -1,5 +1,99 @@
 {
-  "version": "v15",
+  "version": "v16",
+  "reliability": {
+    "maxShortsPerDay": 1,
+    "maxUploadsPerDay": 3,
+    "maxDailyUploads": 3,
+    "youtubeDailyQuotaLimit": 10000,
+    "quotaUnitsPerUpload": 1600,
+    "maxHoursSinceLastUpload": 36,
+    "circuitBreakerMaxFailures": 3,
+    "noUploadWarnThreshold": 3,
+    "noUploadCriticalThreshold": 7,
+    "backoffBaseDelayMs": 1200,
+    "backoffMaxAttempts": 4
+  },
+  "qualityGate": {
+    "enabled": true,
+    "minCompositeScore": 80,
+    "minScore": 80,
+    "maxRegenerationsWithDifferentFormat": 1,
+    "requirePolicySafetyScore": 70,
+    "requireVoiceover": true
+  },
+  "policySafety": {
+    "rotatingFormats": [
+      "ranking",
+      "explainer_30s",
+      "character_spotlight",
+      "what_if",
+      "trivia",
+      "mini_story"
+    ],
+    "forbidConsecutiveSameFormat": true,
+    "requireDirectorDnaAngle": true,
+    "requireClipManifestFields": [
+      "source",
+      "creator",
+      "licence"
+    ],
+    "preferAiGeneratedArt": true,
+    "setContainsSyntheticMediaFlag": true,
+    "blockedTopicCategories": [
+      "health",
+      "finance",
+      "news"
+    ]
+  },
+  "fallbacks": {
+    "brainOrder": [
+      "gemini_flash",
+      "gemini_flash_lite",
+      "gemma",
+      "cloudflare_workers_ai",
+      "script_pool"
+    ],
+    "imageOrder": [
+      "cloudflare_flux_schnell",
+      "huggingface_or_pollinations",
+      "approved_art_reanimate"
+    ],
+    "voiceOrder": [
+      "gemini_tts",
+      "kokoro_onnx"
+    ],
+    "voiceEngine": "kokoro_onnx_int8",
+    "musicRequirePerTrackLicenceFile": true,
+    "ffmpegValidation": {
+      "width": 1080,
+      "height": 1920,
+      "minDurationSec": 10,
+      "maxDurationSec": 59,
+      "minAudioMeanDb": -42,
+      "maxBlackDurationSec": 0.5,
+      "safeCaptionBottomRatio": 0.82
+    }
+  },
+  "benchQueue": {
+    "enabled": true,
+    "manifestPath": "bench/manifest.json"
+  },
+  "weeklyAnalytics": {
+    "maxFormatWeight": 0.35,
+    "minFormatWeight": 0.08
+  },
+  "platforms": {
+    "youtube": {
+      "enabled": true
+    },
+    "instagramStub": {
+      "enabled": true,
+      "tokenRefreshDays": 30
+    },
+    "pinterestStub": {
+      "enabled": true
+    }
+  },
   "publishStageDefault": "autonomous_quality_gated",
   "autopilotMode": "autonomous_quality_gated",
   "dailyFormatMode": "short_9x16",
@@ -163,10 +257,13 @@
   "slot1UtcHour": 10,
   "watchlist": [
     "Black Clover",
-    "Solo Leveling",
-    "One Piece",
     "Jujutsu Kaisen",
-    "Bleach"
+    "One Piece",
+    "Solo Leveling",
+    "Bleach",
+    "The Apothecary Diaries",
+    "Demon Slayer",
+    "The Eminence in Shadow"
   ],
   "autoPickTrending": true,
   "visualSourceMode": "anilist_plus_stock",

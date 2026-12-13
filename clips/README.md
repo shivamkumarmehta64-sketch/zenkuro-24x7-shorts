@@ -1,8 +1,4 @@
-# @ZenkuroAnime Original Clips Vault (Cutline v15)
+# @ZenkuroAnime Original Clips Vault (Policy-Safe)
 
-Drop your own original or licensed clips (`.mp4`, `.mov`, `.webm`) into `clips/` and register each file in `assets/asset-manifest.json`.
-
-## Selection Priority
-1. **Creator-owned original clips** (`ownershipCategory: "creator_owned"`, `verificationStatus: "verified"`)
-2. **Verified licensed video assets** (`ownershipCategory: "licensed"`, `verificationStatus: "verified"`)
-3. **Original multi-template motion graphics** (locked to `artifact_only` / `ARTIFACT_READY` preview)
+Every clip in `clips/` MUST have a verified manifest entry in `assets/asset-manifest.json` with `source`, `creator`, `licence`, and `verificationStatus: "verified"`.
+Clips without a manifest entry are automatically skipped. Original AI-generated art (Cloudflare FLUX.1 schnell / Hugging Face / Pollinations) is preferred by default.

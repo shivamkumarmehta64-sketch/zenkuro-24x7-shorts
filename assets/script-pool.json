@@ -1,0 +1,109 @@
+{
+  "version": "v16",
+  "description": "Evergreen original anime Shorts script pool used only if all free AI APIs (Gemini Flash/Flash-Lite/Gemma + Cloudflare Workers AI) return 429 or fail.",
+  "scripts": [
+    {
+      "id": "pool-ranking-01",
+      "formatId": "ranking",
+      "animeTitle": "The Eminence in Shadow",
+      "title": "Top 3 Coldest Anime Entrances Ranked #Anime #Shorts",
+      "silentFrame0Hook": "NUMBER ONE STOPPED BREATHING.",
+      "hookLine": "Three anime entrances that silenced the entire room before a single attack landed.",
+      "narrationScript": "Three anime entrances that silenced the entire room before a single attack landed. Number three, Jinwoo walking past S-rank hunters without turning his head. Number two, Gojo stepping off the veil while curses froze mid-step. Number one, Shadow whispering I am Atomic while the whole city stopped breathing. Restraint always hits harder than screaming power-ups, which is why these are the",
+      "loopConnectorLine": "which is why these are the",
+      "captionLines": [
+        "NUMBER ONE STOPPED BREATHING",
+        "NO. 3: SILENT WALK-IN",
+        "NO. 2: DOMAIN PRESSURE",
+        "NO. 1: I AM ATOMIC",
+        "RESTRAINT BEATS NOISE"
+      ],
+      "engagementQuestion": "Which entrance gave you bigger chills — #1 or #2?"
+    },
+    {
+      "id": "pool-explainer-01",
+      "formatId": "explainer_30s",
+      "animeTitle": "Jujutsu Kaisen",
+      "title": "Why Binding Vows Are Actually Broken #Anime #Shorts",
+      "silentFrame0Hook": "ONE RULE BREAKS THE SYSTEM.",
+      "hookLine": "Most fans miss the exact loophole that makes Binding Vows the deadliest power in anime.",
+      "narrationScript": "Most fans miss the exact loophole that makes Binding Vows the deadliest power in anime. Trade one tiny restriction today, and the universe multiplies your output on demand. Breaking a vow with yourself only cancels your gain, while breaking one with someone else invites unknown ruin. That asymmetry rewards cold calculation over raw strength, and that is why",
+      "loopConnectorLine": "and that is why",
+      "captionLines": [
+        "ONE RULE BREAKS THE SYSTEM",
+        "TRADE SMALL, GAIN MASSIVE",
+        "ASYMMETRIC RISK LOOPHOLE",
+        "STRATEGY BEATS RAW STATS"
+      ],
+      "engagementQuestion": "Would you risk a Binding Vow for double power?"
+    },
+    {
+      "id": "pool-spotlight-01",
+      "formatId": "character_spotlight",
+      "animeTitle": "Solo Leveling",
+      "title": "The Quiet Habit That Made Jinwoo Unstoppable #Anime #Shorts",
+      "silentFrame0Hook": "HE NEVER WASTED A SECOND.",
+      "hookLine": "Jinwoo did not become a Monarch because of luck—he weaponized silence.",
+      "narrationScript": "Jinwoo did not become a Monarch because of luck—he weaponized silence. While louder hunters bragged about rank, he cleared every daily quest alone in the dark. Every fight was decided before he even drew a dagger because he measured fear instead of flexing. True cold aura is built when nobody is watching, which proves",
+      "loopConnectorLine": "which proves",
+      "captionLines": [
+        "HE NEVER WASTED A SECOND",
+        "SILENT DAILY GRIND",
+        "ZERO EGO, PURE PRECISION",
+        "BUILT IN THE DARK"
+      ],
+      "engagementQuestion": "Was Jinwoo colder as an E-rank survivor or Shadow Monarch?"
+    },
+    {
+      "id": "pool-whatif-01",
+      "formatId": "what_if",
+      "animeTitle": "Black Clover",
+      "title": "What If Asta Was Born With Royal Magic? #Anime #Shorts",
+      "silentFrame0Hook": "HE WOULD HAVE LOST.",
+      "hookLine": "If Asta had been born with royal mana, the Clover Kingdom would have fallen.",
+      "narrationScript": "If Asta had been born with royal mana, the Clover Kingdom would have fallen. Royal privilege would have dulled his obsession and left zero counter for devil magic. Having nothing forced him to forge a body strong enough to swing Anti-Magic itself. Sometimes your biggest disadvantage is the exact weapon the story requires, proving",
+      "loopConnectorLine": "proving",
+      "captionLines": [
+        "HE WOULD HAVE LOST",
+        "COMFORT KILLS EDGE",
+        "ANTI-MAGIC DEMANDS GRIT",
+        "DISADVANTAGE = WEAPON"
+      ],
+      "engagementQuestion": "Could any royal knight have survived Asta’s training?"
+    },
+    {
+      "id": "pool-trivia-01",
+      "formatId": "trivia",
+      "animeTitle": "Frieren: Beyond Journeys End",
+      "title": "The Hidden Detail in Frierens Mana Suppression #Anime #Shorts",
+      "silentFrame0Hook": "EVERY FRAME WAS A TRAP.",
+      "hookLine": "You probably missed how Frieren telegraphed her deadliest trick in episode one.",
+      "narrationScript": "You probably missed how Frieren telegraphed her deadliest trick in episode one. Demons judge status purely by visible aura, so hiding your real output for a century turns pride into a fatal blind spot. Quiet patience beats flashy arrogance every single time in fantasy writing, which is why",
+      "loopConnectorLine": "which is why",
+      "captionLines": [
+        "EVERY FRAME WAS A TRAP",
+        "CENTURY OF RESTRAINT",
+        "PRIDE IS THE BLIND SPOT",
+        "PATIENCE WINS THE DUEL"
+      ],
+      "engagementQuestion": "Who is the best strategist in modern anime?"
+    },
+    {
+      "id": "pool-ministory-01",
+      "formatId": "mini_story",
+      "animeTitle": "Reincarnated as a Sword",
+      "title": "30 Seconds That Changed Frans Destiny #Anime #Shorts",
+      "silentFrame0Hook": "ONE CHOICE SHATTERED CHAINS.",
+      "hookLine": "Thirty seconds separated a forgotten slave from the fiercest Black Cat warrior.",
+      "narrationScript": "Thirty seconds separated a forgotten slave from the fiercest Black Cat warrior. Cornered by a monster nobody else dared face, Fran did not run—she reached for a talking blade buried in stone. That single fearless step turned trauma into unstoppable resolve. Power never chooses the comfortable; it chooses whoever refuses to kneel, and",
+      "loopConnectorLine": "and",
+      "captionLines": [
+        "ONE CHOICE SHATTERED CHAINS",
+        "CORNERED WITH ZERO HELP",
+        "NO FEAR, PURE RESOLVE",
+        "REFUSED TO KNEEL"
+      ],
+      "engagementQuestion": "Best mentor-student duo in anime?"
+    }
+  ]
+}
