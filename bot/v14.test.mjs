@@ -30,6 +30,29 @@ import {
   trimTitleAndHashtagsCleanly,
   validateDualFormatSpec,
   evaluatePrePublishQualityCritic,
+  ROTATING_VIDEO_FORMATS,
+  isKillSwitchPaused,
+  readPauseFile,
+  writePauseFile,
+  clearPauseFile,
+  setGitHubRepoPausedVariable,
+  computeBufferSha256,
+  findExistingUploadByHash,
+  recordIdempotentUploadState,
+  calculateYouTubeDailyQuota,
+  evaluateCircuitBreaker,
+  evaluateAutomaticQualityGate,
+  buildRunSummaryTelegramPayload,
+  evaluateNoUploadStreak,
+  addVideoToBenchManifest,
+  selectNextBenchVideo,
+  isBlockedPolicyTopic,
+  pickNextRotatingFormat,
+  extractOriginalAngleFromDirectorDna,
+  validateClipManifestEntryStrict,
+  discoverFreeGeminiModelChain,
+  validateRenderProbeMetrics,
+  updateDirectorDnaWithDiversityCap,
 } from './v14-core.mjs';
 
 test('1. JSON config validity: bot/config.json parses and enforces fail-closed active channels', () => {
@@ -563,3 +586,340 @@ test('18. Pre-publish AI quality critic: distinguishes AUTO_PUBLISH (>=85) from 
   assert.equal(weak.publishDecision, 'ARTIFACT_ONLY');
   assert.ok(weak.blockers.length >= 3);
 });
+
+test('19. Kill switch & daily quota cap: honors PAUSED=true and caps YouTube uploads at 3/day (1600 units each)', () => {
+  assert.equal(isKillSwitchPaused({ PAUSED: 'true' }), true);
+  assert.equal(isKillSwitchPaused({ PAUSED: 'false' }), false);
+
+  const now = Date.now();
+  const threeUploads = [1, 2, 3].map((i) => ({
+    platform: 'youtube',
+    platformPostId: `vid_${i}`,
+    outcomeCode: 'PUBLISHED',
+    uploadedAt: new Date(now - i * 3600000).toISOString(),
+  }));
+  const q = calculateYouTubeDailyQuota({ uploadLog: threeUploads, nowMs: now, maxUploadsPerDay: 3 });
+  assert.equal(q.allowed, false);
+  assert.equal(q.uploadsToday, 3);
+  assert.equal(q.estimatedUsedUnits, 4800);
+});
+
+test('20. Idempotent uploads: detects existing videoHash and prevents duplicate upload on retry', () => {
+  const hash = computeBufferSha256(Buffer.from('rendered-mp4-bytes'));
+  const log = recordIdempotentUploadState([], {
+    videoHash: hash,
+    platform: 'youtube',
+    platformPostId: 'yt_abc12345',
+    outcomeCode: 'PUBLISHED',
+  });
+  const hit = findExistingUploadByHash(log, hash, 'youtube');
+  assert.ok(hit);
+  assert.equal(hit.platformPostId, 'yt_abc12345');
+});
+
+test('21. Circuit breaker: trips PAUSED=true after 3 consecutive failures or any video rejection/removal', () => {
+  let state = { consecutiveFailures: 0 };
+  state = evaluateCircuitBreaker({ circuitState: state, recentEvent: 'failure', maxConsecutiveFailures: 3 });
+  assert.equal(state.shouldPause, false);
+  state = evaluateCircuitBreaker({ circuitState: state, recentEvent: 'failure', maxConsecutiveFailures: 3 });
+  assert.equal(state.shouldPause, false);
+  state = evaluateCircuitBreaker({ circuitState: state, recentEvent: 'failure', maxConsecutiveFailures: 3 });
+  assert.equal(state.shouldPause, true);
+
+  const rejected = evaluateCircuitBreaker({ circuitState: { consecutiveFailures: 0 }, recentEvent: 'rejected_or_removed' });
+  assert.equal(rejected.shouldPause, true);
+});
+
+test('22. Automatic quality gate & bench queue: publishes >= threshold, retries once with different format, then skips to bench', () => {
+  const pass = evaluateAutomaticQualityGate({ hookScore: 88, originalityScore: 85, policyRiskScore: 95, threshold: 80, attempt: 1 });
+  assert.equal(pass.decision, 'publish');
+
+  const retry = evaluateAutomaticQualityGate({ hookScore: 60, originalityScore: 65, policyRiskScore: 90, threshold: 80, attempt: 1 });
+  assert.equal(retry.decision, 'regenerate_different_format');
+
+  const skip = evaluateAutomaticQualityGate({ hookScore: 60, originalityScore: 65, policyRiskScore: 90, threshold: 80, attempt: 2 });
+  assert.equal(skip.decision, 'skip_to_bench');
+
+  const nextBench = selectNextBenchVideo({
+    benchManifest: {
+      videos: [
+        { id: 'b1', approved: true, published: true, videoHash: 'h1' },
+        { id: 'b2', approved: true, published: false, videoHash: 'h2' },
+      ],
+    },
+    uploadLog: [],
+  });
+  assert.equal(nextBench?.id, 'b2');
+});
+
+test('23. 6 rotating formats & director-dna angle: never uses same format twice in a row', () => {
+  assert.ok(ROTATING_VIDEO_FORMATS.length >= 6);
+  const next = pickNextRotatingFormat({ lastFormatId: 'ranking', directorDna: {} });
+  assert.notEqual(next.id, 'ranking');
+  const angle = extractOriginalAngleFromDirectorDna({}, next.id, 'Solo Leveling');
+  assert.ok(angle.length > 20);
+});
+
+test('24. Policy safety blocklist & clip manifest strict check: skips health/finance/news and unmanifested clips', () => {
+  assert.equal(isBlockedPolicyTopic('Best crypto investing advice for passive income').blocked, true);
+  assert.equal(isBlockedPolicyTopic('Breaking news election update').blocked, true);
+  assert.equal(isBlockedPolicyTopic('Medical cure for weight loss').blocked, true);
+  assert.equal(isBlockedPolicyTopic('Cid Kagenou atomic aura character spotlight').blocked, false);
+
+  assert.equal(validateClipManifestEntryStrict({ source: 'local', creator: 'Zenkuro' }).valid, false);
+  assert.equal(
+    validateClipManifestEntryStrict({ source: 'local', creator: 'Zenkuro', licence: 'CC0', verificationStatus: 'verified' }).valid,
+    true
+  );
+});
+
+test('25. Runtime Gemini model discovery: orders Flash -> Flash-Lite -> Gemma without hardcoded names', async () => {
+  const fakeFetch = async () => ({
+    ok: true,
+    json: async () => ({
+      models: [
+        { name: 'models/gemma-3-27b-it', supportedGenerationMethods: ['generateContent'] },
+        { name: 'models/gemini-2.5-flash-lite', supportedGenerationMethods: ['generateContent'] },
+        { name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] },
+        { name: 'models/gemini-2.5-flash-tts', supportedGenerationMethods: ['generateContent'] },
+      ],
+    }),
+  });
+  const chain = await discoverFreeGeminiModelChain({ apiKey: 'test-key', fetchImpl: fakeFetch });
+  assert.deepEqual(chain, ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemma-3-27b-it']);
+});
+
+test('26. FFmpeg render & caption cut-off validation: catches bad resolution, silence, black frames, and cut-off captions', () => {
+  const ok = validateRenderProbeMetrics({
+    width: 1080,
+    height: 1920,
+    durationSec: 26,
+    hasAudioStream: true,
+    audioMeanDb: -15.5,
+    maxBlackDurationSec: 0,
+    captions: ['HE NEVER WASTED A SECOND', 'SILENT DAILY GRIND'],
+    captionPositionYRatio: 0.74,
+  });
+  assert.equal(ok.passed, true);
+
+  const bad = validateRenderProbeMetrics({
+    width: 1920,
+    height: 1080,
+    durationSec: 26,
+    hasAudioStream: true,
+    audioMeanDb: -60,
+    maxBlackDurationSec: 1.2,
+    captions: ['THIS CAPTION LINE IS WAY TOO LONG AND WILL BE CUT OFF ON A 1080X1920 VERTICAL SCREEN'],
+    captionPositionYRatio: 0.92,
+  });
+  assert.equal(bad.passed, false);
+  assert.ok(bad.blockers.length >= 4);
+});
+
+test('27. Weekly analytics diversity cap: prevents director-dna.json from collapsing into one template', () => {
+  const skewedUploads = Array.from({ length: 40 }, () => ({ formatId: 'ranking', views: 500000, qualityScore: 95 }));
+  const updated = updateDirectorDnaWithDiversityCap({
+    directorDna: {},
+    uploadLog: skewedUploads,
+    maxFormatWeight: 0.35,
+    minFormatWeight: 0.08,
+  });
+  for (const weight of Object.values(updated.formatWeights)) {
+    assert.ok(Number(weight) <= 0.3501, `Expected weight <= 0.35, got ${weight}`);
+    assert.ok(Number(weight) >= 0.0799, `Expected weight >= 0.08, got ${weight}`);
+  }
+});
+
+test('28. Silent-failure run-summary & health-check no-upload streak: formats published, failed, stale (>60m), warn@3, critical@7', () => {
+  const now = Date.parse('2026-12-12T12:00:00Z');
+  const published = buildRunSummaryTelegramPayload({
+    uploadLog: [{ youtubeVideoId: 'abc12345678', youtubeTitle: 'Cid Aura Test', youtubeUrl: 'https://youtube.com/shorts/abc12345678', outcomeCode: 'PUBLISHED', uploadedAt: '2026-12-12T11:45:00Z' }],
+    reviewReport: null,
+    nowMs: now,
+  });
+  assert.equal(published.status, 'PUBLISHED');
+  assert.ok(published.message.includes('Cid Aura Test') && published.message.includes('https://youtube.com/shorts/abc12345678'));
+
+  const blocked = buildRunSummaryTelegramPayload({
+    uploadLog: [],
+    reviewReport: {
+      generatedAt: '2026-12-12T11:55:00Z',
+      outcomeCode: 'QUALITY_BLOCKED',
+      compositeQualityScore: 76,
+      hasVoiceover: false,
+      voiceDurationSec: 0,
+      technicalIssues: ['Missing voiceover', 'Audio silent', 'Low score', 'Fourth issue ignored'],
+    },
+    nowMs: now,
+  });
+  assert.equal(blocked.status, 'NOT_UPLOADED');
+  assert.equal(blocked.urgent, true);
+  assert.ok(blocked.message.includes('QUALITY_BLOCKED'));
+  assert.ok(blocked.message.includes('score=76'));
+  assert.ok(blocked.message.includes('voiceover=NO'));
+  assert.ok(blocked.message.includes('Missing voiceover') && !blocked.message.includes('Fourth issue ignored'));
+
+  const stale = buildRunSummaryTelegramPayload({
+    uploadLog: [{ uploadedAt: '2026-12-12T09:00:00Z', outcomeCode: 'PUBLISHED', youtubeVideoId: 'old12345678' }],
+    reviewReport: { generatedAt: '2026-12-12T09:00:00Z' },
+    nowMs: now,
+  });
+  assert.equal(stale.status, 'PAUSED_OR_SKIPPED');
+  assert.ok(stale.message.toLowerCase().includes('paused or skipped'));
+
+  const warn3 = evaluateNoUploadStreak({
+    uploadLog: [
+      { outcomeCode: 'QUALITY_BLOCKED' },
+      { outcomeCode: 'VOICEOVER_FAILED' },
+      { outcomeCode: 'QUALITY_BLOCKED' },
+      { outcomeCode: 'PUBLISHED', youtubeVideoId: 'good1234567' },
+    ],
+  });
+  assert.equal(warn3.consecutiveNoUploadRuns, 3);
+  assert.equal(warn3.severity, 'WARN');
+
+  const crit7 = evaluateNoUploadStreak({
+    uploadLog: Array.from({ length: 7 }, () => ({ outcomeCode: 'QUALITY_BLOCKED' })),
+  });
+  assert.equal(crit7.consecutiveNoUploadRuns, 7);
+  assert.equal(crit7.severity, 'CRITICAL');
+});
+
+test('29. PAT-free pause.json & resume: circuit breaker writes pause.json when REPO_ADMIN_TOKEN absent and isKillSwitchPaused honors it', async () => {
+  const tmpPause = path.resolve('.tmp-test-pause.json');
+  try {
+    clearPauseFile(tmpPause);
+    assert.equal(isKillSwitchPaused({ PAUSED: 'false' }, tmpPause), false);
+    const res = await setGitHubRepoPausedVariable({
+      paused: true,
+      reason: '3 consecutive failures',
+      repo: 'owner/repo',
+      token: '',
+      dryRun: false,
+      pauseFilePath: tmpPause,
+    });
+    assert.equal(res.method, 'LOCAL_PAUSE_FILE');
+    assert.equal(isKillSwitchPaused({ PAUSED: 'false' }, tmpPause), true);
+    assert.equal(readPauseFile(tmpPause).reason, '3 consecutive failures');
+
+    clearPauseFile(tmpPause);
+    assert.equal(isKillSwitchPaused({ PAUSED: 'false' }, tmpPause), false);
+  } finally {
+    if (fs.existsSync(tmpPause)) fs.unlinkSync(tmpPause);
+  }
+});
+
+test('30. Bench queue CLI helper: copies MP4 into bench/, computes SHA-256 and appends approved:false entry to manifest', () => {
+  const tmpDir = path.resolve('.tmp-bench-test');
+  const tmpSrc = path.join(tmpDir, 'sample-short.mp4');
+  const tmpBenchDir = path.join(tmpDir, 'bench');
+  const tmpManifest = path.join(tmpBenchDir, 'manifest.json');
+  try {
+    fs.mkdirSync(tmpDir, { recursive: true });
+    const fakeVideoBytes = Buffer.from('FAKE_MP4_HEADER_ZENKURO_TEST_DATA');
+    fs.writeFileSync(tmpSrc, fakeVideoBytes);
+
+    const expectedHash = computeBufferSha256(fakeVideoBytes);
+    const { entry, destFullPath } = addVideoToBenchManifest({
+      mp4Path: tmpSrc,
+      title: 'Cid Kagenou Coldest Entrance',
+      benchDir: tmpBenchDir,
+      manifestPath: tmpManifest,
+    });
+    assert.equal(fs.existsSync(destFullPath), true);
+    assert.equal(entry.videoHash, expectedHash);
+    assert.equal(entry.approved, false);
+    assert.equal(entry.published, false);
+    const saved = JSON.parse(fs.readFileSync(tmpManifest, 'utf8'));
+    assert.equal(saved.videos.length, 1);
+    assert.equal(saved.videos[0].videoHash, expectedHash);
+    assert.equal(saved.videos[0].approved, false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('31. Reanimate & Remotion skills engine: deterministic spring overshoot + 2.2s-3.8s visual reset schedule', async () => {
+  const skills = await import('./skills-engine.mjs');
+  const s0 = skills.computeReanimateSpring({ frame: 0, fps: 30, stiffness: 260, damping: 16 });
+  const sPeak = skills.computeReanimateSpring({ frame: 9, fps: 30, stiffness: 260, damping: 16 });
+  const sSettled = skills.computeReanimateSpring({ frame: 45, fps: 30, stiffness: 260, damping: 16 });
+  assert.equal(s0, 0);
+  assert.ok(sPeak > 0.9, `Expected responsive spring rise, got ${sPeak}`);
+  assert.ok(Math.abs(sSettled - 1) < 0.05, `Expected spring to settle near 1.0, got ${sSettled}`);
+
+  const sched = skills.buildVisualResetSchedule({ durationSec: 28, fps: 30, formatId: 'character_spotlight' });
+  assert.equal(sched.beats[0].endSec, 1.7);
+  assert.equal(sched.beats[0].role, 'pattern_interrupt_hook');
+  assert.ok(sched.averageBeatIntervalSec >= 2.2 && sched.averageBeatIntervalSec <= 3.8);
+});
+
+test('32. Remotion-Shorts safe-zone guard & procedural SFX schedule: blocks YouTube UI collisions', async () => {
+  const skills = await import('./skills-engine.mjs');
+  const safe = skills.validateShortsSafeZone({
+    captions: ['ASTA NEVER NEEDED MAGIC', 'HE BROKE THE SYSTEM'],
+    boxX: 90,
+    boxY: 1180,
+    boxWidth: 800,
+    fontSizePx: 60,
+  });
+  assert.equal(safe.passed, true);
+
+  const colliding = skills.validateShortsSafeZone({
+    captions: ['THIS CAPTION IS FAR TOO LONG FOR A 9:16 VERTICAL YOUTUBE SHORT'],
+    boxX: 40,
+    boxY: 1420,
+    boxWidth: 980,
+    fontSizePx: 72,
+  });
+  assert.equal(colliding.passed, false);
+  assert.ok(colliding.issues.length >= 3);
+
+  const sched = skills.buildVisualResetSchedule({ durationSec: 24, fps: 30, formatId: 'ranking' });
+  const sfx = skills.buildProceduralSfxSchedule(sched);
+  assert.equal(sfx.length, sched.beats.length);
+  assert.equal(sfx[0].cue, 'hook_slam');
+});
+
+test('33. Claude-Shorts 5-dimension viral rubric, word-boundary cut snapping & seamless loop check', async () => {
+  const skills = await import('./skills-engine.mjs');
+  const snapped = skills.snapSceneCutsToWordBoundaries(
+    [1.65, 4.2],
+    [
+      { word: 'Asta', start: 1.4, end: 1.72 },
+      { word: 'never', start: 4.0, end: 4.5 },
+    ]
+  );
+  assert.equal(snapped[0], 1.72);
+  assert.equal(snapped[1], 4.0);
+
+  const rubric = skills.scoreShortFiveDimensions({
+    hookLine: 'Why Lucifero feared Asta before a single swing',
+    narrationScript: Array(55).fill('word').join(' ') + ' real reason nobody noticed',
+    loopConnectorLine: 'Every devil misread his silence, and that is why',
+    debateAnchor: 'Who wins at full power: Demon Asta or Prime Yami?',
+    resetSchedule: skills.buildVisualResetSchedule({ durationSec: 26, fps: 30, formatId: 'character_spotlight' }),
+    hasVoiceover: true,
+    safeZonePassed: true,
+  });
+  assert.equal(rubric.passed, true);
+  assert.ok(rubric.totalScore >= 85);
+  assert.equal(rubric.loopCheck.seamlessBridgeDetected, true);
+});
+
+test('34. @ZenkuroAnime channel study guard: blocks off-niche gaming drift and cleans hashtag-stuffed titles', async () => {
+  const skills = await import('./skills-engine.mjs');
+  const gamingDrift = skills.auditChannelTitleAndFranchise('GAMING #gaming #games #shorts #gta5 #godofwar');
+  assert.equal(gamingDrift.allowed, false);
+  assert.equal(gamingDrift.offNicheDriftBlocked, true);
+
+  const messyClover = skills.auditChannelTitleAndFranchise(
+    'THE MOST INSANE BLACK CLOVER MOMENT🔥🥶 #BlackClover #AnimeEdit #Shorts#newepisode #blackcloverseason2'
+  );
+  assert.equal(messyClover.allowed, true);
+  assert.equal(messyClover.hadHashtagStuffing, true);
+  assert.ok(messyClover.cleanTitle.length <= 54);
+  assert.ok(messyClover.cleanTitle.endsWith('#Shorts'));
+  assert.equal(messyClover.matchedFranchise, 'Black Clover');
+});
+

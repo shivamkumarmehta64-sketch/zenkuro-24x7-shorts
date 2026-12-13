@@ -1,13 +1,18 @@
 {
-  "name": "cutline-v14-shorts-pipeline",
-  "version": "14.2.0",
+  "name": "zenkuro-24x7-shorts",
+  "version": "16.0.0",
   "private": true,
   "type": "module",
-  "description": "Cutline v14 Daily YouTube Shorts Auto-Upload Pipeline for @ZenkuroAnime",
+  "description": "Unattended 30+ Day Free-Stack YouTube Shorts Pipeline for @ZenkuroAnime",
   "scripts": {
     "run": "node bot/generate-and-upload.mjs",
-    "dry-run": "node bot/generate-and-upload.mjs --dry-run",
+    "dry-run": "DRY_RUN=true node bot/generate-and-upload.mjs --dry-run",
     "publish": "node bot/publish-approved.mjs",
+    "run-summary": "node bot/run-summary.mjs",
+    "bench:add": "node bot/bench-add.mjs",
+    "health-check": "node bot/health-check.mjs",
+    "channel:study": "node bot/channel-study.mjs",
+    "weekly-analytics": "node bot/weekly-analytics.mjs",
     "check-oauth": "node bot/check-oauth.mjs",
     "migrate-state": "node bot/migrate-analytics-state.mjs",
     "test": "node --test bot/v14.test.mjs"

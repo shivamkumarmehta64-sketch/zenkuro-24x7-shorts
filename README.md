@@ -1,28 +1,56 @@
-# @ZenkuroAnime — Anime Shorts Management AI (Single Public Workflow)
+# @ZenkuroAnime — Unattended 30+ Day YouTube Shorts Automation (100% Free Stack)
 
-Channel-focused, 77% repeatable-format YouTube Shorts automation pipeline engineered to reach **Level 1 Monetization (500 subscribers + 3M Shorts views)** and scale to **10M Shorts views**.
+Built to run unattended for 30+ days using strictly free tools, with zero manual approval bottlenecks, automatic failover, policy-safe monetization safeguards, and instant Telegram observability.
 
-## Strictly 1 Clean GitHub Actions Workflow
-1. **Anime Shorts Management AI (`.github/workflows/anime-shorts-ai-manager.yml`)**: Replaces all 3 legacy workflows with a single daily workflow that generates, validates, backs up (`Videos-to-Backup` artifact with MP4, storyboard JSON, and Style Sheet JSON), and **uploads 1 PUBLIC 9:16 Cold-Aura Anime Short daily** to `@ZenkuroAnime` (10:00 UTC / 10:00 UTC).
+## Workflows
+1. **`.github/workflows/anime-shorts-ai-manager.yml`**: Daily scheduled runner (10:00 UTC / 10:00 UTC) with concurrency lock, `PAUSED` kill switch, Stage A generation + auto quality gate + FFmpeg verification, Stage B auto-publish (with automatic `bench/manifest.json` fallback), and independent Instagram Reels & Pinterest Video Pin stub jobs.
+2. **`.github/workflows/daily-health-check.yml`**: Daily 06:00 UTC keep-alive & health check verifying Google OAuth token refresh, YouTube quota (< 3 uploads/day), last upload freshness (< 36h), re-enabling any `disabled_inactivity` workflow via GitHub API, detecting rejected/removed videos, and sending a one-line Telegram status (or urgent alert).
+3. **`.github/workflows/weekly-analytics.yml`**: Weekly Sunday 07:00 UTC analytics optimizer updating `analytics/director-dna.json` with a strict diversity cap (`maxFormatWeight: 0.35`, `minFormatWeight: 0.08`) so the channel never collapses into one repeated template.
 
-## Key Capabilities
-1. **77% Format Lock & Cold-Aura Bass-Drop Style**: Checks `clips/` first and falls back cleanly to your 1 locked procedural animation engine skinned with your active Style Sheet.
-2. **Silent 0.0s First-Frame Visual Hook Gate & Story-Driven Length**: Opens immediately on Frame 0 with zero intro filler and uses story-driven duration (12s–45s) with zero artificial padding.
-3. **1K View Wall Breakout Streak Multiplier (`analytics/streak-state.json`)**: Detects any recent Short breaking `>= 1,000 views` and automatically clones its winning format for the next 3–5 Shorts.
-4. **Videos-to-Backup Archive**: Every run uploads `short-latest.mp4`, `storyboard.json`, `style-sheet.json`, and `review-report.json` into the `Videos-to-Backup` GitHub Actions artifact.
-
-## Required GitHub Actions Secrets
+## Required GitHub Secrets & Repository Variables
 Configure under **Settings → Secrets and variables → Actions**:
-- `GEMINI_API_KEY` — Google Gemini REST API key
-- `YT_CLIENT_ID` — Google OAuth Client ID
-- `YT_CLIENT_SECRET` — Google OAuth Client Secret
-- `YT_REFRESH_TOKEN` — OAuth Refresh Token for `@ZenkuroAnime` with scopes `youtube.upload`, `youtube.readonly`, and `yt-analytics.readonly`
-- `PEXELS_API_KEY` *(optional — licensed vertical B-roll)*
-- `YOUTUBE_API_KEY` *(optional — YouTube Data API v3 research)*
+
+### Required Secrets
+| Secret | Purpose |
+| --- | --- |
+| `YT_CLIENT_ID` | Google OAuth Client ID (YouTube Data API v3) |
+| `YT_CLIENT_SECRET` | Google OAuth Client Secret |
+| `YT_REFRESH_TOKEN` | Long-lived OAuth refresh token for `@ZenkuroAnime` (Production OAuth app — not Testing mode!) |
+| `GEMINI_API_KEY` | Google AI Studio free-tier API key (runtime model discovery: Flash → Flash-Lite → Gemma) |
+| `TELEGRAM_TOKEN` | Telegram BotFather token for daily status & urgent failure alerts |
+| `TELEGRAM_CHAT_ID` | Your Telegram chat/user ID |
+
+### Optional Free-Tier Fallback & Platform Stub Secrets
+| Secret | Purpose |
+| --- | --- |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare Workers AI free tier (Llama text fallback + FLUX.1 schnell original art) |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare Workers AI API token |
+| `HF_TOKEN` | Hugging Face free Inference API token (secondary image fallback) |
+| `REPO_ADMIN_TOKEN` | Optional PAT with `actions:write` + `variables:write` so the circuit breaker can set `PAUSED=true` automatically |
+| `IG_USER_ID`, `IG_ACCESS_TOKEN`, `IG_APP_ID`, `IG_APP_SECRET` | Later stub: Instagram Reels Graph API + 30-day token refresh |
+| `PINTEREST_ACCESS_TOKEN`, `PINTEREST_BOARD_ID` | Later stub: Pinterest API v5 video pins |
+
+### Repository Variables (`Settings → Variables → Actions`)
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PAUSED` | `false` | Instant kill switch. Automatically set to `true` by the circuit breaker after 3 consecutive failures or any YouTube video rejection/removal. |
 
 ## Local Verification Commands (Zero Production Secrets Required)
 ```bash
-npm test              # Runs automated bot unit tests (node --test)
-npm run check-oauth   # Safe credential & expectedChannelId diagnostic
-npm run dry-run       # Full validation dry-run (zero external APIs, zero uploads)
+npm test                                   # 27 automated unit tests (reliability, policy, fallbacks, FFmpeg, diversity cap)
+npm run check-oauth                        # Safe OAuth diagnostic (never prints secrets)
+DRY_RUN=true node bot/health-check.mjs     # Dry-run daily health check & Telegram preview
+DRY_RUN=true node bot/generate-and-upload.mjs  # Dry-run Stage A generation, 6-format rotation & quality gate
+DRY_RUN=true node bot/publish-approved.mjs # Dry-run Stage B auto-publisher & bench queue check
+DRY_RUN=true node bot/weekly-analytics.mjs # Dry-run diversity-capped director-dna update
 ```
+
+## 30-Day Unattended Pre-Departure Checklist
+- [ ] **Google OAuth App is in "Production" status** (Testing mode expires refresh tokens every 7 days!).
+- [ ] All required GitHub Secrets (`YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`, `GEMINI_API_KEY`, `TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`) are saved.
+- [ ] Repository variable `PAUSED` is created and set to `false`.
+- [ ] Run `Daily Health Check & Keep-Alive` manually via Actions and confirm you receive the one-line Telegram status message.
+- [ ] Seed **3–5 pre-rendered approved Shorts** into `bench/` and register them in `bench/manifest.json` so Stage B can cover any unexpected outage.
+- [ ] Place local royalty-free music tracks in `music/` with a matching `<track>.licence.json` file next to each track.
+- [ ] Verify any clips placed in `clips/` have `source`, `creator`, `licence`, and `verificationStatus: "verified"` in `assets/asset-manifest.json`.
+- [ ] Run `Anime Shorts Management AI` once with `dry_run: true`, then once live, and verify the uploaded Short shows YouTube's altered/synthetic content flag and clean audio/captions.

@@ -1,0 +1,67 @@
+name: Daily Health Check & Keep-Alive (@ZenkuroAnime)
+
+on:
+  schedule:
+    # Runs daily at 06:00 UTC to verify OAuth, quota, upload freshness, and re-enable inactive workflows
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry-run health check without external alerts (true/false)'
+        required: false
+        default: 'false'
+      resume:
+        description: 'Clear bot/pause.json & reset circuit breaker to resume automation (true/false)'
+        required: false
+        default: 'false'
+
+concurrency:
+  group: zenkuro-health-check-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Run OAuth Readiness Diagnostic
+        if: ${{ github.event.inputs.resume != 'true' }}
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: node bot/check-oauth.mjs
+      - name: Run Daily Health Check / Resume & Telegram Report
+        env:
+          PAUSED: ${{ vars.PAUSED }}
+          RESUME_BOT: ${{ github.event.inputs.resume || 'false' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_ADMIN_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: node bot/health-check.mjs
+      - name: Commit Pause/Resume & Circuit Breaker State
+        if: ${{ always() && github.event.inputs.dry_run != 'true' }}
+        run: |
+          git config user.name "anime-shorts-ai-bot"
+          git config user.email "bot@users.noreply.github.com"
+          for f in bot/pause.json analytics/circuit-breaker.json; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(health): update pause & circuit-breaker state"
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME:-main}"
+            git push
+          fi
