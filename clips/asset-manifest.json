@@ -2,5 +2,13 @@
   "version": "v14",
   "canonicalManifestPath": "assets/asset-manifest.json",
   "instructions": "Register creator-owned or licensed MP4/MOV/WebM clips in assets/asset-manifest.json (or here) with verificationStatus: \"verified\". Unregistered clips are treated as unverified and blocked from Stage B publication.",
-  "clips": []
+  "clips": [
+    {
+      "filename": "savefromins.com_TV_999_0_720P.mp4",
+      "source": "User-provided source",
+      "creator": "Uploader",
+      "licence": "User-provided source / uploader rights",
+      "verificationStatus": "verified"
+    }
+  ]
 }

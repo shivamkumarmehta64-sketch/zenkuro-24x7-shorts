@@ -1,5 +1,46 @@
 # @ZenkuroAnime — Headless YouTube Shorts Rendering & Human-Gated Publishing
 
+## Personal Editor Workspace
+
+- `Raw Footage/`: source clips before rights verification.
+- `References/`: structural Shorts references and miss patterns; never copy frames, audio, watermarks, or overlays.
+- `Output/`: generated storyboard and QA reports.
+- `CLAUDE.md`: Zenkuro-specific editing rules and render contract.
+
+Generate a storyboard-first plan with:
+
+```bash
+npm run personal-editor -- --topic="Asta Defies the Devil" --franchise="Black Clover"
+```
+
+Generate and lint the optional HyperFrames motion-graphics overlay with:
+
+```bash
+npm run motion-graphics
+```
+
+## Claude Editing Skills
+
+The repository includes project-level adapters for the technical editing stack:
+
+- Faster-Whisper: word-level transcription and cut timing
+- Video-Use: transcript-first cutting, EDL, overlays, subtitles, preview, and QA
+- Herk Edit Kit / Short-Form Edit: edit policy, story beats, and vertical Shorts rules
+- HyperFrames: HTML/CSS motion graphics and deterministic composition lint/render
+- Claude Video Effects: named motion/zoom/overlay effects
+- Earshot: procedural SFX and motion-audio placement
+- FFmpeg: probe, encode, grade, concat, normalize, and verification
+
+Upstream sources:
+
+- https://github.com/SYSTRAN/faster-whisper
+- https://github.com/browser-use/video-use
+- https://github.com/nateherkai/herk-edit-kit
+- https://github.com/heygen-com/hyperframes
+- https://github.com/Vibha-Ramprakash/claude-video-effects
+- https://github.com/Leonxlnx/earshot
+- https://github.com/FFmpeg/FFmpeg
+
 The scheduled pipeline renders a Shorts review package on CPU-only GitHub Actions runners. Uploads are opt-in, and public publishing requires an explicit dispatch approval plus approval from the protected `youtube-public` environment. Inference providers are optional free tiers; their quotas and availability are not guaranteed.
 
 ## Workflows

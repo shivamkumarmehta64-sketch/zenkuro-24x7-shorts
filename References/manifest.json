@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Structural reference metadata only. No copied frames, footage, audio, watermarks, or overlays.",
+  "winnerReferences": [
+    {
+      "videoId": "Ol7L2RpVIyU",
+      "title": "They Called Him a Loser Until Toji Appeared",
+      "franchise": "Jujutsu Kaisen",
+      "pattern": "Underdog-turning-point hook",
+      "sourceRole": "Structure and payoff reference"
+    },
+    {
+      "videoId": "A6se9a5vPM0",
+      "title": "The Arrival of the King of Devils",
+      "franchise": "Black Clover",
+      "pattern": "Instant high-stakes introduction",
+      "sourceRole": "Visual hierarchy reference"
+    },
+    {
+      "videoId": "ky7ctrI729A",
+      "title": "Mahoraga Endure and Evolve",
+      "franchise": "Jujutsu Kaisen",
+      "pattern": "Theme-rhythm loop",
+      "sourceRole": "Beat-sync and loop reference"
+    },
+    {
+      "videoId": "arlrPM2Tkdo",
+      "title": "Maomao Uncovers a Secret Threat",
+      "franchise": "The Apothecary Diaries",
+      "pattern": "Secret-reveal curiosity gap",
+      "sourceRole": "Seasonal breakout reference"
+    },
+    {
+      "videoId": "V7XFvUVdbS8",
+      "title": "The King of Devils vs the Boy Who Defies Fate",
+      "franchise": "Black Clover",
+      "pattern": "Versus tension and debate anchor",
+      "sourceRole": "Comment-trigger reference"
+    }
+  ],
+  "missReferences": [
+    {
+      "videoId": "OtHrEwYQVJs",
+      "title": "Gaming hashtag compilation",
+      "franchise": "Off-Niche Drift",
+      "blockedPattern": "Gaming drift",
+      "lesson": "Do not fracture the anime audience."
+    },
+    {
+      "videoId": "SRLDOyEBMbs",
+      "title": "All Anime Girls",
+      "franchise": "Off-Niche Drift",
+      "blockedPattern": "Generic compilation",
+      "lesson": "Use an authored lore or power-scaling premise."
+    }
+  ]
+}
+

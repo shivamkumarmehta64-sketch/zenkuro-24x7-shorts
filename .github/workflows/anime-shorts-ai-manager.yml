@@ -106,9 +106,22 @@ jobs:
           ffmpeg -version | head -n 1
           ffprobe -version | head -n 1
 
+      - name: Generate and lint HyperFrames motion graphics
+        if: ${{ steps.pause_check.outputs.paused != 'true' }}
+        env:
+          HYPERFRAMES_SKIP_SKILLS: '1'
+        run: |
+          npx --yes hyperframes@0.10.40 check Output/hyperframes
+
       - name: Install ZeroManaHQ renderer dependencies
         if: ${{ steps.pause_check.outputs.paused != 'true' && inputs.dry_run != true }}
         run: python3 -m pip install --disable-pip-version-check -r studio-source/requirements.txt
+
+      - name: Generate storyboard and reference QA plan
+        if: ${{ steps.pause_check.outputs.paused != 'true' }}
+        env:
+          TOPIC_OVERRIDE: ${{ inputs.topic_override || 'auto' }}
+        run: node bot/personal-editor.mjs --topic="$TOPIC_OVERRIDE"
 
       - name: Stage A — Render with ZeroManaHQ and produce review artifacts
         id: gen
@@ -122,7 +135,10 @@ jobs:
           STYLE_OVERRIDE: ${{ inputs.style_override || 'dark-anime-motivation' }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
         run: |
-          if [ "$DRY_RUN" = "true" ]; then
+          if [ -n "$(find 'Raw Footage' -maxdepth 1 -type f \\( -iname '*.mp4' -o -iname '*.mov' -o -iname '*.webm' \\) -print -quit)" ] && [ "$DRY_RUN" != "true" ]; then
+            node bot/edit-source-short.mjs
+            echo "stage_a_ready=true" >> "$GITHUB_OUTPUT"
+          elif [ "$DRY_RUN" = "true" ]; then
             (cd studio-source && python3 -m unittest discover -s tests -p 'test_headless_render.py')
             echo "stage_a_ready=false" >> "$GITHUB_OUTPUT"
           else
@@ -148,6 +164,9 @@ jobs:
             output/review-report.json
             output/asset-rights-manifest.json
             output/renderer-manifest.json
+            Output/storyboard.json
+            Output/qa-report.json
+            Output/hyperframes/index.html
           if-no-files-found: ignore
           retention-days: 14
 

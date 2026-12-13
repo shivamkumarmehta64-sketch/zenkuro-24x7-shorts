@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { selectReferenceSet, buildStoryboard, buildQaReport, buildHyperframesComposition } from './personal-editor.mjs';
 import {
   PIPELINE_OUTCOMES,
   validateBotConfig,
@@ -1078,5 +1079,65 @@ test('38. YouTube upload requires explicit approval and a supported visibility',
   assert.equal(validatePublicationRequest({ approvalConfirmation: 'true', targetVisibility: 'public' }).authorized, true);
   assert.equal(validatePublicationRequest({ approvalConfirmation: 'false', targetVisibility: 'public' }).authorized, false);
   assert.equal(validatePublicationRequest({ approvalConfirmation: 'true', targetVisibility: 'default' }).authorized, false);
+});
+
+test('39. Personal editor uses structural references and produces storyboard-first QA artifacts', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.resolve('References', 'manifest.json'), 'utf8'));
+  const channelStudy = JSON.parse(fs.readFileSync(path.resolve('analytics', 'channel-study.json'), 'utf8'));
+  const references = selectReferenceSet(channelStudy, manifest);
+  assert.equal(references.winners.length, 5);
+  assert.equal(references.misses.length, 2);
+  assert.equal(references.allocation.blackClover, 45);
+  assert.equal(references.allocation.highVelocityShonen, 35);
+  assert.equal(references.allocation.breakoutSeasonal, 20);
+
+  const storyboard = buildStoryboard({
+    topic: 'Asta Defies the Devil',
+    franchise: 'Black Clover',
+    referenceSet: references,
+  });
+  assert.equal(storyboard.canvas.width, 1080);
+  assert.equal(storyboard.canvas.height, 1920);
+  assert.equal(storyboard.canvas.fps, 30);
+  assert.equal(storyboard.acts[0].endSec, 1.7);
+  assert.ok(storyboard.resetSchedule.averageBeatIntervalSec >= 2.0);
+
+  const qa = buildQaReport(storyboard, channelStudy);
+  assert.equal(qa.humanReviewRequired, true);
+  assert.ok(qa.scoreOutOf100 >= 80);
+  assert.equal(qa.safeZone.passed, true);
+  assert.match(storyboard.title, /#Shorts$/);
+});
+
+test('40. HyperFrames composition is 1080x1920 and uses storyboard reset beats', () => {
+  const storyboard = buildStoryboard({
+    topic: 'Asta Defies the Devil',
+    franchise: 'Black Clover',
+  });
+  const html = buildHyperframesComposition(storyboard);
+  assert.match(html, /width: 1080px/);
+  assert.match(html, /height: 1920px/);
+  assert.match(html, /data-composition-id="zenkuro-short"/);
+  assert.match(html, /hookPunch/);
+  assert.ok((html.match(/class="reset/g) || []).length >= 7);
+});
+
+test('41. Claude editing skill adapters are present and linked to their upstream sources', () => {
+  const skillNames = [
+    'faster-whisper',
+    'video-use',
+    'herk-edit-kit',
+    'short-form-edit',
+    'claude-video-effects',
+    'earshot',
+    'ffmpeg',
+  ];
+  for (const name of skillNames) {
+    const skillFile = path.resolve('.claude', 'skills', name, 'SKILL.md');
+    assert.equal(fs.existsSync(skillFile), true, `Missing Claude skill adapter: ${name}`);
+    const content = fs.readFileSync(skillFile, 'utf8');
+    assert.match(content, /^---\nname: /);
+  }
+  assert.match(fs.readFileSync(path.resolve('CLAUDE.md'), 'utf8'), /faster-whisper/);
 });
 
