@@ -15,9 +15,30 @@ on:
         required: false
         default: 'auto'
       dry_run:
-        description: 'Run full pipeline checks without uploading or calling paid APIs (true/false)'
+        description: 'Run local pipeline contract checks without rendering or uploading'
         required: false
-        default: 'false'
+        default: false
+        type: boolean
+      style_override:
+        description: 'Optional ZeroManaHQ visual style'
+        required: false
+        default: 'dark-anime-motivation'
+        type: string
+      publish_visibility:
+        description: 'Artifact-only by default; upload is opt-in'
+        required: false
+        default: 'artifact-only'
+        type: choice
+        options:
+          - artifact-only
+          - private
+          - unlisted
+          - public
+      approve_publication:
+        description: 'Explicitly approve the requested YouTube upload after reviewing the run artifact'
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: anime-shorts-ai-${{ github.ref }}
@@ -39,6 +60,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
+      - name: Checkout ZeroManaHQ headless renderer
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: shivamkumarmehta64-sketch/zeromanaHQ-studio
+          ref: e62e137f53e7ea41ff6d12069610c2b69200a8ea
+          path: studio-source
+
       - name: Setup Node.js 22
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -51,26 +79,11 @@ jobs:
         run: |
           node -e "import('./bot/v14-core.mjs').then(m => { const p = m.isKillSwitchPaused(process.env); console.log('paused=' + p); })" >> "$GITHUB_OUTPUT"
 
-      - name: Setup Python 3.11 (Lightweight kokoro-onnx Voice)
-        if: ${{ steps.pause_check.outputs.paused != 'true' && github.event.inputs.dry_run != 'true' }}
+      - name: Setup Python 3.11
+        if: ${{ steps.pause_check.outputs.paused != 'true' && inputs.dry_run != true }}
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.11'
-
-      - name: Cache kokoro-onnx INT8 Models
-        id: kokoro-cache
-        if: ${{ steps.pause_check.outputs.paused != 'true' && github.event.inputs.dry_run != 'true' }}
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/kokoro
-          key: kokoro-v1.0-int8
-
-      - name: Download kokoro-onnx INT8 Models on Cache Miss
-        if: ${{ steps.pause_check.outputs.paused != 'true' && github.event.inputs.dry_run != 'true' && steps.kokoro-cache.outputs.cache-hit != 'true' }}
-        run: |
-          mkdir -p ~/.cache/kokoro
-          curl -fsSL --retry 3 -o ~/.cache/kokoro/kokoro-v1.0.int8.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx
-          curl -fsSL --retry 3 -o ~/.cache/kokoro/voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
 
       - name: Run Syntax & Unit Test Gate
         if: ${{ steps.pause_check.outputs.paused != 'true' }}
@@ -86,66 +99,65 @@ jobs:
           node --test bot/v14.test.mjs
 
       - name: Verify FFmpeg & ffprobe
-        if: ${{ steps.pause_check.outputs.paused != 'true' && github.event.inputs.dry_run != 'true' }}
+        if: ${{ steps.pause_check.outputs.paused != 'true' && inputs.dry_run != true }}
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
           ffmpeg -version | head -n 1
           ffprobe -version | head -n 1
 
-      - name: Install & Verify Lightweight kokoro-onnx (Zero PyTorch, Zero Edge-TTS)
-        if: ${{ steps.pause_check.outputs.paused != 'true' && github.event.inputs.dry_run != 'true' }}
-        run: |
-          python3 -m pip install --quiet "kokoro-onnx==0.6.1" "soundfile==0.14.0"
-          python3 -c "import kokoro_onnx, soundfile; print('kokoro-onnx ready')"
-          ls -lh ~/.cache/kokoro/kokoro-v1.0.int8.onnx ~/.cache/kokoro/voices-v1.0.bin
+      - name: Install ZeroManaHQ renderer dependencies
+        if: ${{ steps.pause_check.outputs.paused != 'true' && inputs.dry_run != true }}
+        run: python3 -m pip install --disable-pip-version-check -r studio-source/requirements.txt
 
-      - name: Stage A — Generate, Voiceover (Gemini TTS -> kokoro-onnx), Auto-Score (>= 80) & FFmpeg Validate
+      - name: Stage A — Render with ZeroManaHQ and produce review artifacts
         id: gen
         if: ${{ steps.pause_check.outputs.paused != 'true' }}
-        continue-on-error: true
         env:
           PAUSED: ${{ vars.PAUSED }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          KOKORO_MODEL_PATH: ~/.cache/kokoro/kokoro-v1.0.int8.onnx
-          KOKORO_VOICES_PATH: ~/.cache/kokoro/voices-v1.0.bin
-          VIDEO_FORMAT: short_9x16
-          PUBLISH_MODE: artifact_only
-          TOPIC_OVERRIDE: ${{ github.event.inputs.topic_override || 'auto' }}
-          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TOPIC_OVERRIDE: ${{ inputs.topic_override || 'auto' }}
+          STYLE_OVERRIDE: ${{ inputs.style_override || 'dark-anime-motivation' }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
         run: |
-          if node bot/generate-and-upload.mjs; then
-            node -e "const fs=require('fs');const r=fs.existsSync('output/review-report.json')?JSON.parse(fs.readFileSync('output/review-report.json','utf8')):{};const ok=r.hasVoiceover===true&&Number(r.voiceDurationSec||0)>0&&Boolean(r.technicalQualityPassed)&&Number(r.compositeQualityScore||0)>=80;console.log('stage_a_ready='+(ok?'true':'false'));" >> "$GITHUB_OUTPUT"
-          else
+          if [ "$DRY_RUN" = "true" ]; then
+            (cd studio-source && python3 -m unittest discover -s tests -p 'test_headless_render.py')
             echo "stage_a_ready=false" >> "$GITHUB_OUTPUT"
+          else
+            (cd studio-source && python3 headless_render.py \
+              --topic "$TOPIC_OVERRIDE" \
+              --style "$STYLE_OVERRIDE" \
+              --output-dir "$GITHUB_WORKSPACE/output")
+            node -e "const fs=require('fs');const r=JSON.parse(fs.readFileSync('output/review-report.json','utf8'));const m=JSON.parse(fs.readFileSync('output/asset-rights-manifest.json','utf8'));const rights=m.assets?.length>0&&m.assets.every(a=>a.verificationStatus==='verified'&&a.licenceName&&a.licenceUrl);const ok=r.hasVoiceover===true&&Number(r.voiceDurationSec||0)>0&&Boolean(r.technicalQualityPassed)&&Number(r.compositeQualityScore||0)>=80&&rights;console.log('stage_a_ready='+(ok?'true':'false'));" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Upload Videos-to-Backup & Stage B Artifact
+      - name: Upload rendered video and review artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: Videos-to-Backup
+          name: zenkuro-short-review
           path: |
             output/short-latest.mp4
             output/thumbnail-latest.jpg
-            output/storyboard.json
-            output/style-sheet.json
-            output/remotion-reanimate-spec.json
+            output/captions.ass
+            output/script.txt
+            output/video-metadata.json
+            output/assets/
             output/review-report.json
             output/asset-rights-manifest.json
+            output/renderer-manifest.json
           if-no-files-found: ignore
           retention-days: 14
 
   publish-youtube:
-    if: ${{ vars.PAUSED != 'true' && needs.generate-short.outputs.is_paused != 'true' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run != true && inputs.approve_publication && inputs.publish_visibility != 'artifact-only' && vars.PAUSED != 'true' && needs.generate-short.outputs.is_paused != 'true' }}
     needs: [generate-short]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: ${{ inputs.publish_visibility == 'public' && 'youtube-public' || 'youtube-staging' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -155,15 +167,13 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Download Stage A Artifact (Bench Queue Used If Missing)
+      - name: Download reviewed Stage A artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        continue-on-error: true
         with:
-          name: Videos-to-Backup
+          name: zenkuro-short-review
           path: output
 
-      - name: Stage B — Auto-Publish YouTube Short (1/Day Cap + Bench Fallback)
-        continue-on-error: true
+      - name: Stage B — Upload only after explicit approval and environment review
         env:
           PAUSED: ${{ vars.PAUSED }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -171,13 +181,12 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-          YT_REFRESH_TOKEN_AMV: ${{ secrets.YT_REFRESH_TOKEN_AMV }}
-          YT_REFRESH_TOKEN_LORE: ${{ secrets.YT_REFRESH_TOKEN_LORE }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          TARGET_VISIBILITY: public
+          TARGET_VISIBILITY: ${{ inputs.publish_visibility }}
+          APPROVE_PUBLISH: ${{ inputs.approve_publication && 'true' || 'false' }}
           STAGE_A_READY: ${{ needs.generate-short.outputs.stage_a_ready }}
-          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+          DRY_RUN: 'false'
         run: node bot/publish-approved.mjs
 
       - name: Send Silent-Failure / Publish Telegram Run Summary
