@@ -209,7 +209,13 @@ jobs:
           DRY_RUN: 'false'
         run: |
           ls -la output
-          find output -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
+          for f in short-latest.mp4 thumbnail-latest.jpg review-report.json asset-rights-manifest.json video-metadata.json captions.ass; do
+            found="$(find output -type f -name "$f" -print -quit)"
+            if [ -n "$found" ] && [ "$found" != "output/$f" ]; then
+              cp "$found" "output/$f"
+            fi
+          done
+          find output -type f -printf '%P %s bytes\n' | sort
           node bot/publish-approved.mjs
 
       - name: Send Silent-Failure / Publish Telegram Run Summary
