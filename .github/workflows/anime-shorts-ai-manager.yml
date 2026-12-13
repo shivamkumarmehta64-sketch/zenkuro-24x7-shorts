@@ -106,13 +106,6 @@ jobs:
           ffmpeg -version | head -n 1
           ffprobe -version | head -n 1
 
-      - name: Generate and lint HyperFrames motion graphics
-        if: ${{ steps.pause_check.outputs.paused != 'true' }}
-        env:
-          HYPERFRAMES_SKIP_SKILLS: '1'
-        run: |
-          npx --yes hyperframes@0.10.40 check Output/hyperframes
-
       - name: Install ZeroManaHQ renderer dependencies
         if: ${{ steps.pause_check.outputs.paused != 'true' && inputs.dry_run != true }}
         run: python3 -m pip install --disable-pip-version-check -r studio-source/requirements.txt
@@ -122,6 +115,13 @@ jobs:
         env:
           TOPIC_OVERRIDE: ${{ inputs.topic_override || 'auto' }}
         run: node bot/personal-editor.mjs --topic="$TOPIC_OVERRIDE"
+
+      - name: Generate and lint HyperFrames motion graphics
+        if: ${{ steps.pause_check.outputs.paused != 'true' }}
+        env:
+          HYPERFRAMES_SKIP_SKILLS: '1'
+        run: |
+          npx --yes hyperframes@0.10.40 check Output/hyperframes
 
       - name: Stage A — Render with ZeroManaHQ and produce review artifacts
         id: gen
