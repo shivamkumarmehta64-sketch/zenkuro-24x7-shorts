@@ -1287,6 +1287,18 @@ export function evaluateStageBApproval({
   };
 }
 
+export function validatePublicationRequest({ approvalConfirmation, targetVisibility }) {
+  const blockers = [];
+  const visibility = String(targetVisibility || '').trim();
+  if (!['private', 'unlisted', 'public'].includes(visibility)) {
+    blockers.push(`Invalid targetVisibility "${visibility}" (allowed: private, unlisted, public).`);
+  }
+  if (String(approvalConfirmation || '').trim() !== 'true') {
+    blockers.push('Explicit publication approval is required (APPROVE_PUBLISH=true).');
+  }
+  return { authorized: blockers.length === 0, blockers };
+}
+
 export function classifyStageAOutcome({
   technicalQualityPassed,
   rightsPassed,
