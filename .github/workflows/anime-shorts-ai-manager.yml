@@ -64,7 +64,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: shivamkumarmehta64-sketch/zeromanaHQ-studio
-          ref: 84a61fab8b39fba04d04106ff43d6ca5c9132518
+          ref: bb51a0b2f02b18522ab3f16fde7225133ac5144f
           path: studio-source
 
       - name: Setup Node.js 22
