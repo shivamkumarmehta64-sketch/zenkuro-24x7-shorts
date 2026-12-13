@@ -1,5 +1,15 @@
 [
   {
+    "id": "skip-1797149304893",
+    "platform": "youtube",
+    "outcomeCode": "QUALITY_BLOCKED",
+    "qualityScore": 0,
+    "hasVoiceover": false,
+    "voiceDurationSec": 0,
+    "technicalIssues": [],
+    "uploadedAt": "2026-12-13T08:08:24.893Z"
+  },
+  {
     "id": "skip-1797149094158",
     "platform": "youtube",
     "outcomeCode": "QUALITY_BLOCKED",
