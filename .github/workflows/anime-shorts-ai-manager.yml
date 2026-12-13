@@ -194,6 +194,7 @@ jobs:
 
       - name: Stage B — Upload only after explicit approval and environment review
         env:
+          ARTIFACT_DIR: output
           PAUSED: ${{ vars.PAUSED }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO_ADMIN_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
@@ -206,7 +207,10 @@ jobs:
           APPROVE_PUBLISH: ${{ inputs.approve_publication && 'true' || 'false' }}
           STAGE_A_READY: ${{ needs.generate-short.outputs.stage_a_ready }}
           DRY_RUN: 'false'
-        run: node bot/publish-approved.mjs
+        run: |
+          ls -la output
+          find output -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
+          node bot/publish-approved.mjs
 
       - name: Send Silent-Failure / Publish Telegram Run Summary
         if: always()
