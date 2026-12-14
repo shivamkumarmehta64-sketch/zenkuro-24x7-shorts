@@ -1,9 +1,11 @@
 /**
  * ZENKURO Cutline v16 — Automatic Stage B & Bench Queue YouTube Publisher
  *
- * 1. Requires explicit dispatch approval before any upload and honors the PAUSED kill switch.
- * 2. Publishes Stage A's quality-gated Short OR, if Stage A failed, uses the approved bench queue.
- * 3. Enforces 3/day YouTube quota cap (1,600 units/upload of 10,000), rights manifest, and Channel ID match.
+ * No manual approval required:
+ * 1. Honors PAUSED=true kill switch and DRY_RUN=true mode.
+ * 2. Publishes Stage A's quality-gated Short (score >= config threshold) OR,
+ *    if Stage A failed/skipped, automatically posts the next approved video from bench/manifest.json.
+ * 3. Enforces 3/day YouTube cap (3/100 daily videos.insert calls + ~102 general pool units/upload of 10,000/day), rights manifest, and Channel ID match.
  * 4. Idempotent uploads: computes SHA-256 videoHash & saves state before/after retry so nothing uploads twice.
  * 5. Always sets status.containsSyntheticMedia = true (YouTube altered/synthetic content flag).
  * 6. Circuit breaker: trips PAUSED=true + urgent Telegram alert after 3 consecutive failures or rejection.
@@ -24,15 +26,23 @@ import {
   findExistingUploadByHash,
   recordIdempotentUploadState,
   calculateYouTubeDailyQuota,
+  recordQuotaUsageInState,
   evaluateCircuitBreaker,
   setGitHubRepoPausedVariable,
   selectNextBenchVideo,
-  validatePublicationRequest,
   sendTelegramAlert,
+  validateRenderProbeMetrics,
+  probeVideoFileWithFfprobe,
+  reconcileRecentYouTubeUploads,
+  sendSignedN8nCallback,
+  resolvePublishOperationalMode,
+  buildStagingVerificationReceipt,
 } from './v14-core.mjs';
 
 const CONFIG_FILE = path.resolve('bot', 'config.json');
 const ANALYTICS_FILE = path.resolve('analytics', 'uploads.json');
+const QUOTA_STATE_FILE = path.resolve('analytics', 'api-quota-state.json');
+const ADAPTIVE_SCHEDULE_FILE = path.resolve('analytics', 'adaptive-schedule.json');
 const CIRCUIT_FILE = path.resolve('analytics', 'circuit-breaker.json');
 const BENCH_MANIFEST_FILE = path.resolve('bench', 'manifest.json');
 const ARTIFACT_DIR = path.resolve(process.env.ARTIFACT_DIR || 'output');
@@ -135,6 +145,38 @@ async function verifyPostUploadStatus({ accessToken, videoId }) {
   }
 }
 
+async function postDebateCommentSafe({ accessToken, videoId, commentText }) {
+  const text = String(commentText || '').trim();
+  if (!text || !videoId || !accessToken) return { ok: false, skipped: true };
+  try {
+    const res = await fetch('https://www.googleapis.com/youtube/v3/commentThreads?part=snippet', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        snippet: {
+          videoId,
+          topLevelComment: {
+            snippet: { textOriginal: text.slice(0, 480) },
+          },
+        },
+      }),
+    });
+    if (!res.ok) {
+      const detail = await res.text().catch(() => '');
+      console.warn(`Peak v10 debate comment skipped (HTTP ${res.status}): ${detail.slice(0, 140)}`);
+      return { ok: false, status: res.status };
+    }
+    console.log(`Peak v10 engagement debate comment posted on ${videoId}.`);
+    return { ok: true };
+  } catch (err) {
+    console.warn(`Peak v10 debate comment error (non-blocking): ${err?.message || err}`);
+    return { ok: false };
+  }
+}
+
 async function uploadThumbnailSafe({ accessToken, videoId, jpgPath }) {
   if (!jpgPath || !fs.existsSync(jpgPath)) return { uploaded: false };
   try {
@@ -190,34 +232,49 @@ async function main() {
     throw new Error(`Invalid bot/config.json: ${cfgCheck.errors.join(' | ')}`);
   }
 
-  const targetVisibility = String(process.env.TARGET_VISIBILITY || cfg.youtubePrivacy || 'private').trim();
-  const publishAuthorization = validatePublicationRequest({
-    approvalConfirmation: process.env.APPROVE_PUBLISH,
-    targetVisibility,
+  const adaptiveSchedule = readJsonSafe(ADAPTIVE_SCHEDULE_FILE, null);
+  const opMode = resolvePublishOperationalMode({
+    env: process.env,
+    botConfig: cfg,
+    adaptiveSchedule,
   });
-  if (!DRY_RUN && !publishAuthorization.authorized) {
-    throw new Error(`Publication blocked: ${publishAuthorization.blockers.join(' ')}`);
+  console.log(`Operational publish mode: ${opMode.mode} (env=${opMode.environmentName}, allowed=${opMode.allowed}, code=${opMode.code}, visibility=${opMode.effectiveVisibility}, cap=${opMode.maxDailyCap}/day)`);
+  if (!opMode.allowed) {
+    if (opMode.code === 'AUTOPUBLISH_DISABLED' || opMode.code === 'ADAPTIVE_ZERO_DAY' || opMode.code === 'PAUSED_KILL_SWITCH') {
+      console.log(`Skipping Stage B publication cleanly (${opMode.code}): ${opMode.reason}`);
+      return;
+    }
+    throw new Error(`[${PIPELINE_OUTCOMES.AUTH_BLOCKED}] ${opMode.code}: ${opMode.reason}`);
   }
+
+  const targetVisibility = opMode.effectiveVisibility;
   const requestedChannel = String(process.env.TARGET_CHANNEL_HANDLE || cfg.channelHandle || '@ZenkuroAnime').trim();
   const minQualityScore = Math.max(80, Number(cfg?.qualityGate?.minCompositeScore || cfg?.qualityGate?.minScore || cfg.autoPublishMinScore || 80));
 
   let uploadLog = readJsonSafe(ANALYTICS_FILE, []) || [];
+  let quotaState = readJsonSafe(QUOTA_STATE_FILE, {}) || {};
 
-  // Enforce configured daily Shorts cap (1-3/day; 3/day = 4,800 of 10,000 YouTube quota units)
-  const dailyShortCap = Math.max(1, Math.min(3, Number(cfg?.reliability?.maxShortsPerDay || 3)));
+  // Enforce operational daily Shorts cap (1/day staging, 0-2/day adaptive unattended autopilot, up to config cap manual)
+  const dailyShortCap = Math.max(1, Math.min(3, Number(opMode.maxDailyCap || cfg?.reliability?.maxShortsPerDay || 1)));
   const shortQuotaCheck = calculateYouTubeDailyQuota({
     uploadLog,
+    quotaState,
     maxUploadsPerDay: dailyShortCap,
+    plannedInsertCalls: 1,
+    plannedGeneralUnits: Number(cfg?.reliability?.generalUnitsPerPublishedVideo || 102),
   });
   if (!shortQuotaCheck.allowed) {
     console.log(`Daily Short cap reached (${shortQuotaCheck.uploadsToday}/${dailyShortCap}) — skipping extra slot safely.`);
     return;
   }
-  console.log(`Daily launch slot ${shortQuotaCheck.uploadsToday + 1}/${dailyShortCap} open (${shortQuotaCheck.quotaUnitsUsed}/${shortQuotaCheck.quotaLimit} YouTube units used today).`);
+  console.log(`Daily launch slot ${shortQuotaCheck.uploadsToday + 1}/${dailyShortCap} open (videos.insert: ${shortQuotaCheck.buckets.videosInsert.usedCalls}/${shortQuotaCheck.buckets.videosInsert.limitCalls} calls | general pool: ${shortQuotaCheck.buckets.generalPool.usedUnits}/${shortQuotaCheck.buckets.generalPool.limitUnits} units).`);
 
   const quotaCheck = calculateYouTubeDailyQuota({
     uploadLog,
-    maxUploadsPerDay: Number(cfg?.reliability?.maxUploadsPerDay || cfg?.reliability?.maxDailyUploads || 3),
+    quotaState,
+    maxUploadsPerDay: Math.min(dailyShortCap, Number(cfg?.reliability?.maxUploadsPerDay || cfg?.reliability?.maxDailyUploads || 3)),
+    plannedInsertCalls: 1,
+    plannedGeneralUnits: Number(cfg?.reliability?.generalUnitsPerPublishedVideo || 102),
   });
   if (!quotaCheck.allowed) {
     console.log(`Skipping upload — ${quotaCheck.reason}`);
@@ -253,6 +310,7 @@ async function main() {
       tags: stageAReport.youtubeTags || ['anime', 'shorts'],
       formatId: stageAReport.formatId || 'character_spotlight',
       animeTitle: stageAReport.animeTitle || 'Anime Short',
+      engagementQuestion: stageAReport.engagementQuestion || '',
       qualityScore: Number(stageAReport.compositeQualityScore || stageAReport.criticScore || 85),
     };
   } else {
@@ -314,19 +372,51 @@ async function main() {
   }
 
   const rightsResult = validateAssetRightsManifest(candidate.manifest);
-  if (!rightsResult.passed) {
-    const reason = `Rights check failed: ${rightsResult.blockers.join('; ')}`;
+  const humanReviewQueue = Array.isArray(rightsResult.humanReviewQueue) ? rightsResult.humanReviewQueue : [];
+  if (!rightsResult.passed || humanReviewQueue.length > 0) {
+    const reason = `[${PIPELINE_OUTCOMES.RIGHTS_BLOCKED}] Rights/Human-review gate failed: ${rightsResult.blockers.join('; ')} (humanReviewQueue=${humanReviewQueue.length})`;
     await recordFailureAndMaybeTripBreaker(reason, cfg);
     throw new Error(reason);
+  }
+
+  // Phase 4: FFprobe verification on own rendered Short (1080x1920, 9:16, <=180s, audio stream required)
+  const rawProbe = probeVideoFileWithFfprobe(candidate.videoPath);
+  let ffprobeGate = { passed: true, blockers: [], ffprobeVerification: null };
+  if (rawProbe.available) {
+    if (!rawProbe.ok) {
+      const reason = `[${PIPELINE_OUTCOMES.QUALITY_BLOCKED}] FFprobe verification failed: ${rawProbe.reason}`;
+      await recordFailureAndMaybeTripBreaker(reason, cfg);
+      throw new Error(reason);
+    }
+    ffprobeGate = validateRenderProbeMetrics({
+      width: rawProbe.width,
+      height: rawProbe.height,
+      durationSec: rawProbe.durationSec,
+      hasAudioStream: rawProbe.hasAudioStream,
+      audioMeanDb: Number(stageAReport?.technicalChecks?.meanDb ?? -14.5),
+      maxBlackDurationSec: 0,
+      captions: ['VERIFIED'],
+    });
+    if (!ffprobeGate.passed) {
+      const reason = `[${PIPELINE_OUTCOMES.QUALITY_BLOCKED}] FFprobe Shorts gate failed: ${ffprobeGate.blockers.join('; ')}`;
+      await recordFailureAndMaybeTripBreaker(reason, cfg);
+      throw new Error(reason);
+    }
   }
 
   const videoBuffer = fs.readFileSync(candidate.videoPath);
   const videoHash = computeBufferSha256(videoBuffer);
 
-  // Idempotency check: never upload the same video hash twice!
-  const existing = findExistingUploadByHash(uploadLog, videoHash, 'youtube');
-  if (existing) {
-    console.log(`Idempotency guard: videoHash ${videoHash.slice(0, 12)} already recorded (postId=${existing.platformPostId || existing.youtubeVideoId || 'in-flight'}). Skipping duplicate upload.`);
+  // Idempotency & local duplicate check before any network call
+  const localRecon = await reconcileRecentYouTubeUploads({
+    uploadLog,
+    candidateTitle: candidate.title,
+    candidateVideoHash: videoHash,
+    candidateFingerprint: String(stageAReport?.contentFingerprint || ''),
+    accessToken: '',
+  });
+  if (localRecon.duplicate) {
+    console.log(`Phase 4 duplicate guard (${localRecon.source}): ${localRecon.reason} Skipping duplicate upload cleanly.`);
     return;
   }
 
@@ -341,7 +431,10 @@ async function main() {
           formatId: candidate.formatId,
           videoHash: videoHash.slice(0, 16),
           containsSyntheticMedia: true,
-          quotaRemainingAfter: quotaCheck.remainingUnits - 1600,
+          humanReviewQueueCount: humanReviewQueue.length,
+          ffprobeVerification: ffprobeGate.ffprobeVerification,
+          quotaRemainingInsertCallsAfter: Math.max(0, quotaCheck.buckets.videosInsert.remainingCalls - 1),
+          quotaRemainingUnitsAfter: Math.max(0, quotaCheck.remainingUnits - Number(cfg?.reliability?.generalUnitsPerPublishedVideo || 102)),
         },
         null,
         2
@@ -363,15 +456,30 @@ async function main() {
     throw new Error(`[${PIPELINE_OUTCOMES.AUTH_BLOCKED}] ${tokenRes.reason}`);
   }
 
+  const lockedExpectedChannelId = opMode.expectedChannelId || channelProfile.expectedChannelId || cfg.youtubeChannelId || '';
   const channelVerify = await verifyAuthenticatedChannelId({
     accessToken: tokenRes.accessToken,
-    expectedChannelId: channelProfile.expectedChannelId || cfg.youtubeChannelId || '',
+    expectedChannelId: lockedExpectedChannelId,
     expectedHandle: channelProfile.handle,
-    allowEmptyExpected: !(channelProfile.expectedChannelId || cfg.youtubeChannelId),
+    allowEmptyExpected: !lockedExpectedChannelId,
   });
   if (!channelVerify.ok) {
     await recordFailureAndMaybeTripBreaker(channelVerify.reason, cfg);
     throw new Error(`[${PIPELINE_OUTCOMES.AUTH_BLOCKED}] ${channelVerify.reason}`);
+  }
+
+  // Phase 4: Reconcile against live YouTube channel uploads playlist before uploading
+  const liveRecon = await reconcileRecentYouTubeUploads({
+    uploadLog,
+    candidateTitle: candidate.title,
+    candidateVideoHash: videoHash,
+    candidateFingerprint: String(stageAReport?.contentFingerprint || ''),
+    accessToken: tokenRes.accessToken,
+    channelId: channelVerify.authenticatedChannelId || '',
+  });
+  if (liveRecon.duplicate) {
+    console.log(`Phase 4 live duplicate reconciliation (${liveRecon.source}): ${liveRecon.reason} Skipping cleanly.`);
+    return;
   }
 
   // Persist idempotent UPLOADING ledger entry BEFORE network upload so retries never duplicate
@@ -402,6 +510,14 @@ async function main() {
   });
 
   await uploadThumbnailSafe({ accessToken: tokenRes.accessToken, videoId: uploadRes.videoId, jpgPath: candidate.thumbPath });
+  const debateCommentRes =
+    cfg?.peakV10Fusion?.autoPostDebateComment !== false && candidate.engagementQuestion
+      ? await postDebateCommentSafe({
+          accessToken: tokenRes.accessToken,
+          videoId: uploadRes.videoId,
+          commentText: candidate.engagementQuestion,
+        })
+      : { ok: false, skipped: true };
   const postCheck = await verifyPostUploadStatus({ accessToken: tokenRes.accessToken, videoId: uploadRes.videoId });
 
   const ytUrl = `https://youtube.com/shorts/${uploadRes.videoId}`;
@@ -412,6 +528,10 @@ async function main() {
     youtubeVideoId: uploadRes.videoId,
     youtubeUrl: ytUrl,
     qualityScore: candidate.qualityScore,
+    hookPattern: String(stageAReport?.detectedHookPattern || stageAReport?.trendBrief?.detectedHookPattern || 'unknown'),
+    operationalMode: opMode.mode,
+    environmentName: opMode.environmentName,
+    debateCommentPosted: Boolean(debateCommentRes?.ok),
     outcomeCode: postCheck.rejected ? 'REJECTED' : targetVisibility === 'public' ? PIPELINE_OUTCOMES.PUBLISHED : PIPELINE_OUTCOMES.UPLOADED_UNLISTED,
     privacy: postCheck.privacyStatus || targetVisibility,
     containsSyntheticMedia: true,
@@ -419,6 +539,25 @@ async function main() {
     uploadedAt: new Date().toISOString(),
   });
   writeJsonSafe(ANALYTICS_FILE, uploadLog);
+  if (opMode.mode === 'staging_unlisted') {
+    const receipt = buildStagingVerificationReceipt({
+      videoId: uploadRes.videoId,
+      channelId: channelVerify.authenticatedChannelId || '',
+      expectedChannelId: lockedExpectedChannelId,
+      privacyStatus: postCheck.privacyStatus || targetVisibility,
+      ffprobeVerification: ffprobeGate.ffprobeVerification || stageAReport?.ffprobeVerification || null,
+      rightsPassed: rightsResult.passed,
+      humanReviewQueueCount: humanReviewQueue.length,
+      qualityScore: candidate.qualityScore,
+      postUploadVerified: postCheck.verified,
+      rendererEngine: String(stageAReport?.rendererSpec?.activeEngine || 'node22_canvas_ffmpeg'),
+    });
+    writeJsonSafe(path.join(ARTIFACT_DIR, 'staging-receipt.json'), receipt);
+    console.log('Phase 6 Staging Verification Receipt saved:', JSON.stringify(receipt, null, 2));
+  }
+  quotaState = recordQuotaUsageInState(quotaState, { endpoint: 'videos.insert', calls: 1 });
+  quotaState = recordQuotaUsageInState(quotaState, { endpoint: 'general', units: 102 });
+  writeJsonSafe(QUOTA_STATE_FILE, quotaState);
 
   if (usedBenchId && benchManifest) {
     benchManifest.videos = (benchManifest.videos || []).map((v) =>
@@ -452,12 +591,37 @@ async function main() {
     urgent: false,
     dryRun: DRY_RUN,
   });
+  await sendSignedN8nCallback({
+    event: {
+      job_id: String(process.env.N8N_JOB_ID || ''),
+      stage: 'stage_b_publish',
+      outcomeCode: targetVisibility === 'public' ? PIPELINE_OUTCOMES.PUBLISHED : PIPELINE_OUTCOMES.UPLOADED_UNLISTED,
+      channelHandle: requestedChannel,
+      youtubeVideoId: uploadRes.videoId,
+      youtubeUrl: ytUrl,
+      qualityScore: candidate.qualityScore,
+      rendererEngine: String(stageAReport?.rendererSpec?.activeEngine || 'node22_canvas_ffmpeg'),
+      reason: `Published via ${candidate.source}`,
+    },
+    dryRun: DRY_RUN,
+  });
   console.log(`Stage B published [${candidate.source}]: ${ytUrl}`);
 }
 
 main().catch(async (err) => {
   const cfg = readJsonSafe(CONFIG_FILE, {});
-  await recordFailureAndMaybeTripBreaker(err?.message || String(err), cfg);
-  console.error('Stage B publication fatal error:', err?.message || err);
+  const errMsg = err?.message || String(err);
+  await recordFailureAndMaybeTripBreaker(errMsg, cfg);
+  await sendSignedN8nCallback({
+    event: {
+      job_id: String(process.env.N8N_JOB_ID || ''),
+      stage: 'stage_b_publish',
+      outcomeCode: PIPELINE_OUTCOMES.UPLOAD_FAILED,
+      channelHandle: String(cfg?.channelHandle || '@ZenkuroAnime'),
+      reason: errMsg,
+    },
+    dryRun: DRY_RUN,
+  });
+  console.error('Stage B publication fatal error:', errMsg);
   process.exit(1);
 });

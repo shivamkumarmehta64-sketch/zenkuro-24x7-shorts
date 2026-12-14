@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "zenkuro-adaptive-schedule-v2",
+  "recommendedDailyCap": 1,
+  "tier": "baseline_1_per_day",
+  "reason": "Initial Phase 7/8 baseline (1 Short/day until >=5 videos pass 24h analytics checkpoint).",
+  "updatedSoftFranchiseMix": {
+    "flagshipTrending": 0.45,
+    "evergreenCore": 0.35,
+    "emergingBreakout": 0.2
+  },
+  "recommendedUtcHours": [
+    14
+  ]
+}

@@ -1,0 +1,101 @@
+name: ZENKURO Phase 6 — Unlisted Staging Upload (@ZenkuroAnime)
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic_override:
+        description: 'Optional anime topic override for staging test (default: auto)'
+        required: false
+        default: 'auto'
+      dry_run:
+        description: 'Dry-run without uploading to YouTube (true/false)'
+        required: false
+        default: 'false'
+
+concurrency:
+  group: zenkuro-staging-unlisted-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  stage-a-staging:
+    if: ${{ vars.PAUSED != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Run Unit Test & Syntax Gate
+        run: |
+          node --check bot/v14-core.mjs
+          node --check bot/generate-and-upload.mjs
+          node --check bot/publish-approved.mjs
+          node --test bot/v14.test.mjs
+      - name: Verify FFmpeg & ffprobe
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - name: Stage A — Generate Staging Short Artifact
+        env:
+          PAUSED: ${{ vars.PAUSED }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          VIDEO_FORMAT: short_9x16
+          PUBLISH_MODE: artifact_only
+          TOPIC_OVERRIDE: ${{ github.event.inputs.topic_override || 'auto' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: node bot/generate-and-upload.mjs
+      - name: Upload Staging Artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Staging-Short-Artifact
+          path: |
+            output/short-latest.mp4
+            output/thumbnail-latest.jpg
+            output/review-report.json
+            output/asset-rights-manifest.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  stage-b-staging-unlisted:
+    if: ${{ vars.PAUSED != 'true' }}
+    needs: [stage-a-staging]
+    environment: youtube-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Download Staging Artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Staging-Short-Artifact
+          path: output
+      - name: Stage B — Upload Strictly Unlisted to @ZenkuroAnime
+        env:
+          PAUSED: ${{ vars.PAUSED }}
+          STAGING_UNLISTED_ONLY: 'true'
+          AUTOPUBLISH_ENABLED: 'false'
+          TARGET_VISIBILITY: unlisted
+          EXPECTED_CHANNEL_ID: ${{ vars.EXPECTED_CHANNEL_ID || 'UCHZtyjEhdx6MFqo7HDt4Sfw' }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: node bot/publish-approved.mjs
+      - name: Upload Staging Verification Receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: Staging-Verification-Receipt
+          path: output/staging-receipt.json
+          if-no-files-found: ignore
+          retention-days: 14

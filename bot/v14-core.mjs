@@ -4,6 +4,7 @@
  * OAuth diagnostics (check-oauth.mjs), State Migrator (migrate-analytics-state.mjs),
  * and the 30-scenario automated test suite (v14.test.mjs).
  */
+import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,6 +21,7 @@ export const PIPELINE_OUTCOMES = Object.freeze({
   UPLOADED_UNLISTED: 'UPLOADED_UNLISTED',
   PUBLISHED: 'PUBLISHED',
   UPLOAD_FAILED: 'UPLOAD_FAILED',
+  NO_ELIGIBLE_TREND: 'NO_ELIGIBLE_TREND',
 });
 
 export const VALID_RIGHTS_CATEGORIES = new Set([
@@ -42,6 +44,19 @@ export const VALID_VERIFICATION_STATUSES = new Set([
   'verified',
   'unverified',
   'blocked',
+]);
+
+export const VALID_HUMAN_REVIEW_STATUSES = new Set([
+  'approved',
+  'pending_human_review',
+  'rejected',
+]);
+
+export const UNVERIFIED_SOURCE_PATTERNS = Object.freeze([
+  /savefromins|savefrom\.net|ssyoutube|y2mate|snaptube|yt-?dlp|9xbuddy|keepvid/i,
+  /^user[-_\s]?provided$/i,
+  /^uploader$/i,
+  /uploader\s+rights/i,
 ]);
 
 export const SUPPORTED_CLIP_EXTENSIONS = new Set(['.mp4', '.mov', '.webm']);
@@ -172,6 +187,68 @@ export function resolveChannelCredentialsStrict(channelProfile, env = process.en
 }
 
 /**
+ * Sanitizes OAuth diagnostic strings so client secrets, refresh tokens, or bearer tokens are NEVER logged.
+ */
+export function sanitizeOAuthDiagnosticText(rawText, secretValues = []) {
+  let clean = String(rawText || '').replace(/[\r\n\t]+/g, ' ').trim();
+  if (!clean) return '';
+  for (const val of Array.isArray(secretValues) ? secretValues : []) {
+    const s = String(val || '').trim();
+    if (s.length >= 4) {
+      clean = clean.split(s).join('[REDACTED]');
+    }
+  }
+  clean = clean
+    .replace(/(ya29\.[a-zA-Z0-9._-]+|1\/\/[a-zA-Z0-9._-]+)/g, '[REDACTED_TOKEN]')
+    .replace(/(Bearer\s+)[a-zA-Z0-9._-]+/gi, '$1[REDACTED]');
+  return clean.slice(0, 260);
+}
+
+export function classifyOAuthTokenError({ httpStatus = 0, googleError = '', googleErrorDescription = '' }) {
+  const errCode = String(googleError || '').trim().toLowerCase();
+  const desc = String(googleErrorDescription || '').trim().toLowerCase();
+  if (errCode === 'invalid_grant' || desc.includes('expired or revoked')) {
+    return {
+      probableCause: 'REFRESH_TOKEN_EXPIRED_OR_REVOKED',
+      remediation:
+        'Refresh token is expired, revoked, or expired after 7 days in OAuth Testing mode. Verify Consent Screen is In Production and mint a new YT_REFRESH_TOKEN privately in GitHub Secrets.',
+    };
+  }
+  if (errCode === 'invalid_client' || desc.includes('client was not found') || desc.includes('unauthorized')) {
+    return {
+      probableCause: 'OAUTH_CLIENT_ID_OR_SECRET_MISMATCH',
+      remediation:
+        'YT_CLIENT_ID and YT_CLIENT_SECRET do not match an active Google Cloud OAuth Web/Desktop client or belong to a different project than YT_REFRESH_TOKEN.',
+    };
+  }
+  if (errCode === 'unauthorized_client') {
+    return {
+      probableCause: 'OAUTH_CLIENT_NOT_AUTHORIZED',
+      remediation:
+        'OAuth client is not authorized for refresh_token exchange or YT_REFRESH_TOKEN was generated under a different OAuth client.',
+    };
+  }
+  if (errCode === 'invalid_scope' || errCode === 'access_denied') {
+    return {
+      probableCause: 'OAUTH_SCOPE_OR_CONSENT_DENIED',
+      remediation:
+        'Re-authorize YT_REFRESH_TOKEN with youtube.upload, youtube.readonly, and yt-analytics.readonly scopes.',
+    };
+  }
+  if (Number(httpStatus) === 400) {
+    return {
+      probableCause: 'OAUTH_BAD_REQUEST_UNCLASSIFIED',
+      remediation:
+        'Verify YT_CLIENT_ID, YT_CLIENT_SECRET, and YT_REFRESH_TOKEN contain no stray whitespace/quotes and match the same Google Cloud OAuth client.',
+    };
+  }
+  return {
+    probableCause: `OAUTH_HTTP_${Number(httpStatus) || 'ERROR'}`,
+    remediation: 'Inspect sanitized Google OAuth error details and retry health check.',
+  };
+}
+
+/**
  * Safe credential readiness diagnostic — NEVER returns or prints any secret values!
  */
 export function diagnoseOAuthReadiness(cfg, env = process.env) {
@@ -180,6 +257,11 @@ export function diagnoseOAuthReadiness(cfg, env = process.env) {
     const val = String(env?.[name] || '').trim();
     secretsStatus[name] = val.length > 0 ? 'PRESENT' : 'MISSING';
   }
+  const clientIdVal = String(env?.YT_CLIENT_ID || '').trim();
+  const clientSecretVal = String(env?.YT_CLIENT_SECRET || '').trim();
+  const clientIdFormatLooksValid = clientIdVal
+    ? /\.apps\.googleusercontent\.com$/i.test(clientIdVal)
+    : false;
   const fleet = Array.isArray(cfg?.geminiBrain?.channelFleet) ? cfg.geminiBrain.channelFleet : [];
   const channels = fleet.map((ch) => {
     const secretName = sanitizeSecretName(ch?.refreshTokenSecretName);
@@ -193,6 +275,7 @@ export function diagnoseOAuthReadiness(cfg, env = process.env) {
       active: Boolean(ch?.active),
       secretName,
       tokenPresent: hasToken,
+      expectedChannelId: expectedChannelIdValid ? expectedId : '',
       expectedChannelIdConfigured: expectedChannelIdValid,
       oauthReady: creds.ok,
       publishReady,
@@ -211,6 +294,11 @@ export function diagnoseOAuthReadiness(cfg, env = process.env) {
   return {
     checkedAt: new Date().toISOString(),
     secretsStatus,
+    clientCredentialsShape: {
+      clientIdPresent: clientIdVal.length > 0,
+      clientSecretPresent: clientSecretVal.length > 0,
+      clientIdFormatLooksValid,
+    },
     missingCoreSecrets,
     channels,
     anyChannelPublishReady: channels.some((c) => c.publishReady),
@@ -224,9 +312,14 @@ export async function exchangeRefreshTokenForAccessToken(creds, fetchImpl = fetc
       outcomeCode: PIPELINE_OUTCOMES.AUTH_BLOCKED,
       accessToken: null,
       grantedScopes: [],
+      httpStatus: 0,
+      googleError: '',
+      googleErrorDescription: '',
+      probableCause: 'MISSING_CREDENTIALS',
       reason: creds?.reason || 'INVALID_CREDENTIALS',
     };
   }
+  const secretPool = [creds.clientId, creds.clientSecret, creds.refreshToken];
   try {
     const res = await fetchImpl('https://oauth2.googleapis.com/token', {
       method: 'POST',
@@ -240,12 +333,33 @@ export async function exchangeRefreshTokenForAccessToken(creds, fetchImpl = fetc
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok || !json?.access_token) {
+      const googleError = sanitizeOAuthDiagnosticText(json?.error || '', secretPool);
+      const googleErrorDescription = sanitizeOAuthDiagnosticText(
+        json?.error_description || json?.error?.message || '',
+        secretPool
+      );
+      const triage = classifyOAuthTokenError({
+        httpStatus: res.status,
+        googleError,
+        googleErrorDescription,
+      });
+      const detailParts = [
+        `HTTP ${res.status}`,
+        googleError ? `error=${googleError}` : '',
+        googleErrorDescription ? `desc="${googleErrorDescription}"` : '',
+        `cause=${triage.probableCause}`,
+      ].filter(Boolean);
       return {
         ok: false,
         outcomeCode: PIPELINE_OUTCOMES.AUTH_BLOCKED,
         accessToken: null,
         grantedScopes: [],
-        reason: `OAUTH_TOKEN_EXCHANGE_FAILED: HTTP ${res.status}`,
+        httpStatus: Number(res.status) || 0,
+        googleError,
+        googleErrorDescription,
+        probableCause: triage.probableCause,
+        remediation: triage.remediation,
+        reason: `OAUTH_TOKEN_EXCHANGE_FAILED: ${detailParts.join(' | ')}`,
       };
     }
     const grantedScopes = typeof json.scope === 'string' ? json.scope.split(/\s+/).filter(Boolean) : [];
@@ -254,6 +368,10 @@ export async function exchangeRefreshTokenForAccessToken(creds, fetchImpl = fetc
       outcomeCode: 'OK',
       accessToken: String(json.access_token),
       grantedScopes,
+      httpStatus: Number(res.status) || 200,
+      googleError: '',
+      googleErrorDescription: '',
+      probableCause: 'OK',
       reason: 'OK',
     };
   } catch (err) {
@@ -262,7 +380,11 @@ export async function exchangeRefreshTokenForAccessToken(creds, fetchImpl = fetc
       outcomeCode: PIPELINE_OUTCOMES.AUTH_BLOCKED,
       accessToken: null,
       grantedScopes: [],
-      reason: `OAUTH_NETWORK_ERROR: ${err?.message || 'unknown'}`,
+      httpStatus: 0,
+      googleError: '',
+      googleErrorDescription: '',
+      probableCause: 'OAUTH_NETWORK_ERROR',
+      reason: `OAUTH_NETWORK_ERROR: ${sanitizeOAuthDiagnosticText(err?.message || 'unknown', secretPool)}`,
     };
   }
 }
@@ -818,18 +940,20 @@ export function buildSeparatedMemoryRecords({
  */
 export function normalizeAssetEntry(entry, index = 0) {
   const filename = String(entry?.filename || '').trim();
-  const originalUrl = String(entry?.originalUrl || entry?.sourceUrl || '').trim();
+  const originalUrl = String(entry?.originalUrl || entry?.sourceUrl || entry?.source || '').trim();
   const ownershipCategory = String(entry?.ownershipCategory || entry?.rightsCategory || '').trim();
+  const sourceProvider = String(
+    entry?.sourceProvider || entry?.creator || (originalUrl.startsWith('local://') ? 'local_creator' : 'external')
+  ).trim();
+  const licenceName = String(entry?.licenceName || entry?.licence || '').trim();
+  const humanReviewStatus = String(entry?.humanReviewStatus || '').trim().toLowerCase();
   return {
     assetId: String(entry?.assetId || `asset-${index + 1}-${crypto.createHash('sha256').update(filename || String(index)).digest('hex').slice(0, 8)}`),
     filename,
     originalUrl,
     sourceUrl: originalUrl,
-    sourceProvider: String(entry?.sourceProvider || (originalUrl.startsWith('local://') ? 'local_creator' : 'external')).trim(),
+    sourceProvider,
     assetType: String(entry?.assetType || '').trim(),
-    model: String(entry?.model || '').trim(),
-    rightsEvidence: String(entry?.rightsEvidence || '').trim(),
-    sourceCode: String(entry?.sourceCode || '').trim(),
     ownershipCategory:
       ownershipCategory === 'ai_generated_documented'
         ? 'generated_with_documented_rights'
@@ -838,127 +962,150 @@ export function normalizeAssetEntry(entry, index = 0) {
       ownershipCategory === 'ai_generated_documented'
         ? 'generated_with_documented_rights'
         : ownershipCategory,
-    licenceName: String(entry?.licenceName || '').trim(),
+    licenceName,
     licenceUrl: String(entry?.licenceUrl || '').trim(),
     attributionRequired: entry?.attributionRequired,
     attributionText: String(entry?.attributionText || '').trim(),
     verificationDate: String(entry?.verificationDate || new Date().toISOString().slice(0, 10)).trim(),
     verificationStatus: String(entry?.verificationStatus || '').trim(),
+    humanReviewStatus,
+    originalDesignConfirmed: entry?.originalDesignConfirmed === true,
+    uncertainIpStatus: entry?.uncertainIpStatus === true,
+    reviewNotes: String(entry?.reviewNotes || '').trim(),
   };
+}
+
+export function detectUnverifiedOriginSignals(entry = {}) {
+  const fieldsToInspect = [
+    entry.filename,
+    entry.originalUrl,
+    entry.sourceProvider,
+    entry.licenceName,
+    entry.licenceUrl,
+  ]
+    .map((v) => String(v || '').trim())
+    .filter(Boolean);
+  const hits = [];
+  for (const field of fieldsToInspect) {
+    for (const rx of UNVERIFIED_SOURCE_PATTERNS) {
+      if (rx.test(field)) {
+        hits.push(field.slice(0, 80));
+        break;
+      }
+    }
+  }
+  return [...new Set(hits)];
 }
 
 export function validateAssetRightsManifest(manifest) {
   const blockers = [];
+  const humanReviewQueue = [];
   if (!manifest || typeof manifest !== 'object' || !Array.isArray(manifest.assets) || manifest.assets.length === 0) {
     return {
       passed: false,
       outcomeCode: PIPELINE_OUTCOMES.RIGHTS_BLOCKED,
       blockers: ['Asset Rights Manifest is empty or missing.'],
+      humanReviewQueue: [],
       requiredAttributions: [],
     };
   }
 
   const requiredAttributions = [];
-  if (Number(manifest.version) >= 3) {
-    const script = manifest.scriptGeneration;
-    if (!script || typeof script !== 'object') {
-      blockers.push('Missing script-generation rights evidence.');
-    } else if (
-      script.provider === 'hermes_viral_template'
-      && !(
-        script.originalUrl === 'local://hermes_agent.py#build_fallback_package'
-        && script.rightsEvidence === 'local://hermes_agent.py#build_fallback_package'
-        && script.ownershipCategory === 'generated_with_documented_rights'
-        && script.licenceName === 'Original project-authored script template; no external text source'
-        && script.licenceUrl === 'local://hermes_agent.py'
-        && script.verificationStatus === 'verified'
-      )
-    ) {
-      blockers.push('Script template provenance does not match the documented local-generator policy.');
-    } else if (
-      !script.provider
-      || !script.originalUrl
-      || !script.licenceName
-      || !script.licenceUrl
-      || !script.rightsEvidence
-      || script.verificationStatus !== 'verified'
-    ) {
-      blockers.push(`Script generation source "${script.provider || 'unrecorded'}" is not rights-verified.`);
-    }
-  }
 
   for (let i = 0; i < manifest.assets.length; i++) {
     const raw = manifest.assets[i];
     const a = normalizeAssetEntry(raw, i);
     const label = a.filename || `asset[${i}]`;
+    const entryBlockers = [];
 
-    if (!a.filename) blockers.push(`${label}: missing required field "filename".`);
-    if (!a.originalUrl) blockers.push(`${label}: missing required field "originalUrl" / "sourceUrl".`);
-    if (!a.sourceProvider) blockers.push(`${label}: missing required field "sourceProvider".`);
-    if (!a.licenceName) blockers.push(`${label}: missing required field "licenceName".`);
-    if (!a.licenceUrl) blockers.push(`${label}: missing required field "licenceUrl".`);
+    if (!a.filename) entryBlockers.push(`${label}: missing required field "filename".`);
+    if (!a.originalUrl) entryBlockers.push(`${label}: missing required field "originalUrl" / "sourceUrl".`);
+    if (!a.sourceProvider) entryBlockers.push(`${label}: missing required field "sourceProvider".`);
+    if (!a.licenceName) entryBlockers.push(`${label}: missing required field "licenceName".`);
+    if (!a.licenceUrl) entryBlockers.push(`${label}: missing required field "licenceUrl".`);
     if (!a.verificationDate || !/^\d{4}-\d{2}-\d{2}/.test(a.verificationDate)) {
-      blockers.push(`${label}: missing or invalid ISO "verificationDate".`);
+      entryBlockers.push(`${label}: missing or invalid ISO "verificationDate".`);
     }
 
     if (!VALID_ASSET_TYPES.has(a.assetType)) {
-      blockers.push(`${label}: invalid assetType "${a.assetType}".`);
+      entryBlockers.push(`${label}: invalid assetType "${a.assetType}".`);
     }
     if (!VALID_RIGHTS_CATEGORIES.has(a.ownershipCategory)) {
-      blockers.push(`${label}: invalid ownershipCategory "${a.ownershipCategory}".`);
+      entryBlockers.push(`${label}: invalid ownershipCategory "${a.ownershipCategory}".`);
     }
     if (!VALID_VERIFICATION_STATUSES.has(a.verificationStatus)) {
-      blockers.push(`${label}: invalid verificationStatus "${a.verificationStatus}".`);
+      entryBlockers.push(`${label}: invalid verificationStatus "${a.verificationStatus}".`);
     }
     if (a.ownershipCategory === 'unverified') {
-      blockers.push(`${label}: asset is marked "unverified" and cannot proceed to publishing.`);
+      entryBlockers.push(`${label}: asset is marked "unverified" and cannot proceed to publishing.`);
     }
     if (a.verificationStatus !== 'verified') {
-      blockers.push(`${label}: verificationStatus is "${a.verificationStatus}" (must be "verified").`);
+      entryBlockers.push(`${label}: verificationStatus is "${a.verificationStatus}" (must be "verified").`);
     }
-    if (a.sourceProvider === 'ZeroManaHQ procedural art' && !(
-      a.assetType === 'image'
-      && a.model === 'procedural-manga-frame-v1'
-      && a.originalUrl === 'local://procedural_art.py#create_procedural_manga_frame'
-      && a.ownershipCategory === 'generated_with_documented_rights'
-      && a.licenceName === 'Original procedural artwork generated by project code; no external image inputs'
-      && a.licenceUrl === 'local://procedural_art.py'
-      && a.rightsEvidence === 'local://procedural_art.py#create_procedural_manga_frame'
-      && a.verificationStatus === 'verified'
-    )) {
-      blockers.push(`${label}: procedural-art provenance does not match the documented local-generator policy.`);
+    if (a.humanReviewStatus && !VALID_HUMAN_REVIEW_STATUSES.has(a.humanReviewStatus)) {
+      entryBlockers.push(`${label}: invalid humanReviewStatus "${a.humanReviewStatus}".`);
     }
-    if (a.sourceProvider === 'FFmpeg lavfi' && !(
-      a.assetType === 'audio'
-      && a.model === 'procedural sine-wave soundtrack'
-      && a.originalUrl === `local://soundtrack/${a.filename}`
-      && a.sourceCode === a.rightsEvidence
-      && ['local://media_pipeline.py#ensure_default_bgm', 'local://media_pipeline.py#ensure_emotion_bgm'].includes(a.rightsEvidence)
-      && a.ownershipCategory === 'generated_with_documented_rights'
-      && a.licenceName === 'Original procedural sine-wave soundtrack generated with FFmpeg lavfi; no external samples'
-      && a.licenceUrl === 'local://media_pipeline.py'
-      && a.verificationStatus === 'verified'
-    )) {
-      blockers.push(`${label}: FFmpeg soundtrack provenance does not match the documented local-generator policy.`);
+    if (a.humanReviewStatus === 'pending_human_review' || a.humanReviewStatus === 'rejected') {
+      entryBlockers.push(`${label}: flagged as "${a.humanReviewStatus}" and blocked until human IP approval.`);
     }
+    if (a.uncertainIpStatus) {
+      entryBlockers.push(`${label}: uncertain IP/likeness status requires human review (RIGHTS_BLOCKED).`);
+    }
+
+    // Reject unverified third-party downloader signatures & vague uploader claims
+    const unverifiedOriginHits = detectUnverifiedOriginSignals(a);
+    if (unverifiedOriginHits.length > 0) {
+      entryBlockers.push(
+        `${label}: unverified third-party downloader or generic provenance claim (${unverifiedOriginHits.join(', ')}) — quarantined pending human review.`
+      );
+    }
+
+    // AI-generated visual artwork is NOT automatically licensed or non-infringing
+    const isAiImageAsset =
+      a.assetType === 'image' &&
+      (a.ownershipCategory === 'generated_with_documented_rights' ||
+        /(ai|flux|pollinations|huggingface|hf|imagen|sdxl|midjourney)/i.test(a.sourceProvider));
+    if (isAiImageAsset && !a.originalDesignConfirmed && a.humanReviewStatus !== 'approved') {
+      entryBlockers.push(
+        `${label}: AI-generated image is not automatically licensed; requires originalDesignConfirmed=true or humanReviewStatus="approved" to clear character-likeness risk.`
+      );
+    }
+
     if (typeof a.attributionRequired !== 'boolean') {
-      blockers.push(`${label}: attributionRequired must be boolean.`);
+      entryBlockers.push(`${label}: attributionRequired must be boolean.`);
     } else if (a.attributionRequired) {
       if (!a.attributionText) {
-        blockers.push(`${label}: attributionRequired is true but attributionText is empty.`);
+        entryBlockers.push(`${label}: attributionRequired is true but attributionText is empty.`);
       } else {
         requiredAttributions.push(a.attributionText);
       }
     }
     if (/anilist\.co/i.test(a.originalUrl) && a.assetType !== 'motion_graphics') {
-      blockers.push(`${label}: AniList promotional artwork is discovery metadata only and does not establish redistribution rights.`);
+      entryBlockers.push(`${label}: AniList promotional artwork is discovery metadata only and does not establish redistribution rights.`);
     }
     if (a.ownershipCategory === 'licensed' && !/^https?:\/\//i.test(a.licenceUrl)) {
-      blockers.push(`${label}: licensed assets require a concrete http(s) licenceUrl.`);
+      entryBlockers.push(`${label}: licensed assets require a concrete http(s) licenceUrl.`);
     }
-    // Reject generic/placeholder music licence strings
     if (a.assetType === 'audio' && /unknown|tbd|none|unverified|placeholder/i.test(a.licenceName)) {
-      blockers.push(`${label}: audio track lacks specific licence evidence ("${a.licenceName}").`);
+      entryBlockers.push(`${label}: audio track lacks specific licence evidence ("${a.licenceName}").`);
+    }
+
+    if (entryBlockers.length > 0) {
+      blockers.push(...entryBlockers);
+      if (
+        a.humanReviewStatus === 'pending_human_review' ||
+        a.uncertainIpStatus ||
+        isAiImageAsset ||
+        unverifiedOriginHits.length > 0
+      ) {
+        humanReviewQueue.push({
+          assetId: a.assetId,
+          filename: a.filename,
+          assetType: a.assetType,
+          humanReviewStatus: a.humanReviewStatus || 'pending_human_review',
+          reasons: entryBlockers,
+        });
+      }
     }
   }
 
@@ -966,6 +1113,7 @@ export function validateAssetRightsManifest(manifest) {
     passed: blockers.length === 0,
     outcomeCode: blockers.length === 0 ? PIPELINE_OUTCOMES.RENDERED : PIPELINE_OUTCOMES.RIGHTS_BLOCKED,
     blockers,
+    humanReviewQueue,
     requiredAttributions: [...new Set(requiredAttributions)],
   };
 }
@@ -983,7 +1131,7 @@ export function appendAttributionsToDescription(description, manifest) {
 /**
  * PHASE D — CREATOR CLIP VAULT VALIDATOR
  * Validates MP4/MOV/WebM format, resolution floor, portrait/crop compatibility,
- * SHA-256 duplicate prevention, and manifest verification status.
+ * SHA-256 duplicate prevention, third-party downloader rejection, and manifest verification status.
  */
 export function validateCreatorClipCandidate({
   filename,
@@ -1006,7 +1154,6 @@ export function validateCreatorClipCandidate({
   if (w < 540 || h < 720) {
     blockers.push(`Resolution too low (${w}x${h}); minimum 540x720 required for 1080x1920 Shorts.`);
   }
-  // Portrait or cleanly center-croppable HD (16:9 >= 1080p can crop to 9:16; warn/block extreme ultrawide)
   const aspect = h > 0 ? w / h : 0;
   const portraitNative = h >= w;
   const cropSafeLandscape = w >= 1280 && h >= 720 && aspect <= 2.0;
@@ -1023,6 +1170,13 @@ export function validateCreatorClipCandidate({
     blockers.push(`Clip "${filename}" is not registered in assets/asset-manifest.json or clips/asset-manifest.json.`);
   } else {
     const norm = normalizeAssetEntry(manifestEntry);
+    const originHits = detectUnverifiedOriginSignals({ ...norm, filename });
+    if (originHits.length > 0) {
+      blockers.push(`Clip "${filename}" failed provenance audit (${originHits.join(', ')}) — requires human IP review.`);
+    }
+    if (norm.humanReviewStatus === 'pending_human_review' || norm.humanReviewStatus === 'rejected' || norm.uncertainIpStatus) {
+      blockers.push(`Clip "${filename}" is awaiting or rejected in human IP review (${norm.humanReviewStatus || 'uncertain_ip'}).`);
+    }
     if (norm.verificationStatus !== 'verified' || norm.ownershipCategory === 'unverified') {
       blockers.push(`Clip "${filename}" rights are not verified (${norm.ownershipCategory} / ${norm.verificationStatus}).`);
     }
@@ -1342,18 +1496,6 @@ export function evaluateStageBApproval({
   };
 }
 
-export function validatePublicationRequest({ approvalConfirmation, targetVisibility }) {
-  const blockers = [];
-  const visibility = String(targetVisibility || '').trim();
-  if (!['private', 'unlisted', 'public'].includes(visibility)) {
-    blockers.push(`Invalid targetVisibility "${visibility}" (allowed: private, unlisted, public).`);
-  }
-  if (String(approvalConfirmation || '').trim() !== 'true') {
-    blockers.push('Explicit publication approval is required (APPROVE_PUBLISH=true).');
-  }
-  return { authorized: blockers.length === 0, blockers };
-}
-
 export function classifyStageAOutcome({
   technicalQualityPassed,
   rightsPassed,
@@ -1371,7 +1513,12 @@ export function classifyStageAOutcome({
 // ===========================================================================
 
 export const YOUTUBE_DAILY_QUOTA_LIMIT = 10000;
-export const YOUTUBE_UPLOAD_QUOTA_COST = 1600;
+export const YOUTUBE_GENERAL_QUOTA_LIMIT = 10000;
+export const YOUTUBE_SEARCH_DAILY_CALL_LIMIT = 100;
+export const YOUTUBE_SEARCH_QUOTA_COST = 1;
+export const YOUTUBE_INSERT_DAILY_CALL_LIMIT = 100;
+export const YOUTUBE_INSERT_QUOTA_COST = 1;
+export const YOUTUBE_UPLOAD_QUOTA_COST = 1;
 export const MAX_DAILY_YOUTUBE_UPLOADS = 3;
 
 export const ROTATING_VIDEO_FORMATS = Object.freeze([
@@ -1620,14 +1767,45 @@ export function recordIdempotentUploadState(uploadLog = [], record = {}) {
   return list.slice(0, 300);
 }
 
+export function recordQuotaUsageInState(quotaState = {}, { endpoint = 'general', calls = 1, units = 1, nowMs = Date.now() } = {}) {
+  const dayKey = new Date(nowMs).toISOString().slice(0, 10);
+  const base = quotaState && quotaState.date === dayKey
+    ? {
+        date: dayKey,
+        searchListCalls: Number(quotaState.searchListCalls) || 0,
+        videosInsertCalls: Number(quotaState.videosInsertCalls) || 0,
+        generalPoolUnits: Number(quotaState.generalPoolUnits) || 0,
+      }
+    : {
+        date: dayKey,
+        searchListCalls: 0,
+        videosInsertCalls: 0,
+        generalPoolUnits: 0,
+      };
+  const safeCalls = Math.max(0, Number(calls) || 0);
+  const safeUnits = Math.max(0, Number(units) || 0);
+  if (endpoint === 'search.list') {
+    base.searchListCalls += safeCalls;
+  } else if (endpoint === 'videos.insert') {
+    base.videosInsertCalls += safeCalls;
+  } else {
+    base.generalPoolUnits += safeUnits;
+  }
+  return base;
+}
+
 export function calculateYouTubeDailyQuota({
   uploadLog = [],
+  quotaState = null,
+  plannedSearchCalls = 0,
+  plannedGeneralUnits = 0,
   nowMs = Date.now(),
-  dailyLimit = YOUTUBE_DAILY_QUOTA_LIMIT,
-  costPerUpload = YOUTUBE_UPLOAD_QUOTA_COST,
+  dailyLimit = YOUTUBE_GENERAL_QUOTA_LIMIT,
+  costPerUpload = YOUTUBE_INSERT_QUOTA_COST,
   maxUploadsPerDay = MAX_DAILY_YOUTUBE_UPLOADS,
 }) {
   const dayAgo = nowMs - 24 * 60 * 60 * 1000;
+  const dayKey = new Date(nowMs).toISOString().slice(0, 10);
   const successfulToday = (Array.isArray(uploadLog) ? uploadLog : []).filter((item) => {
     const ts = Date.parse(item?.uploadedAt || item?.createdAt || 0);
     if (!Number.isFinite(ts) || ts < dayAgo) return false;
@@ -1635,23 +1813,65 @@ export function calculateYouTubeDailyQuota({
     const outcome = String(item?.outcomeCode || '').toUpperCase();
     return Boolean(postId) || outcome === 'PUBLISHED' || outcome === 'UPLOADED_UNLISTED';
   });
+
+  const activeState = quotaState && quotaState.date === dayKey ? quotaState : {};
   const uploadsToday = successfulToday.length;
-  const estimatedUsedUnits = uploadsToday * costPerUpload;
-  const remainingUnits = Math.max(0, dailyLimit - estimatedUsedUnits);
+  const insertCallsUsed = Math.max(uploadsToday, Number(activeState.videosInsertCalls) || 0);
+  const searchCallsUsed = Math.max(0, Number(activeState.searchListCalls) || 0);
+  // Each uploaded video typically uses ~102 general pool units (videos.list=1, thumbnails.set=50, commentThreads.insert=50, channels.list=1)
+  const inferredGeneralUnits = uploadsToday * 102;
+  const generalUnitsUsed = Math.max(inferredGeneralUnits, Number(activeState.generalPoolUnits) || 0);
+
+  const searchRemainingCalls = Math.max(0, YOUTUBE_SEARCH_DAILY_CALL_LIMIT - searchCallsUsed);
+  const insertRemainingCalls = Math.max(0, YOUTUBE_INSERT_DAILY_CALL_LIMIT - insertCallsUsed);
+  const remainingUnits = Math.max(0, dailyLimit - generalUnitsUsed);
+
   const safeMax = Math.max(1, Math.min(MAX_DAILY_YOUTUBE_UPLOADS, Number(maxUploadsPerDay) || MAX_DAILY_YOUTUBE_UPLOADS));
-  const allowed = uploadsToday < safeMax && remainingUnits >= costPerUpload;
+  const searchAllowed = searchRemainingCalls >= Math.max(0, Number(plannedSearchCalls) || 0);
+  const generalAllowed = remainingUnits >= Math.max(0, Number(plannedGeneralUnits) || 0);
+  const insertAllowed = uploadsToday < safeMax && insertRemainingCalls >= Math.max(1, Number(costPerUpload) || 1);
+  const allowed = insertAllowed && generalAllowed && searchAllowed;
+
+  let reason = 'OK';
+  if (uploadsToday >= safeMax) {
+    reason = `DAILY_UPLOAD_CAP_REACHED (${uploadsToday}/${safeMax})`;
+  } else if (insertRemainingCalls < 1) {
+    reason = `YOUTUBE_VIDEOS_INSERT_LIMIT_REACHED (${insertCallsUsed}/${YOUTUBE_INSERT_DAILY_CALL_LIMIT})`;
+  } else if (!searchAllowed) {
+    reason = `YOUTUBE_SEARCH_LIMIT_LOW (${searchRemainingCalls} < ${plannedSearchCalls})`;
+  } else if (!generalAllowed) {
+    reason = `YOUTUBE_GENERAL_POOL_LOW (${remainingUnits} < ${plannedGeneralUnits})`;
+  }
+
   return {
     allowed,
     uploadsToday,
     maxUploadsPerDay: safeMax,
-    estimatedUsedUnits,
+    estimatedUsedUnits: generalUnitsUsed,
+    quotaUnitsUsed: generalUnitsUsed,
+    quotaLimit: dailyLimit,
     remainingUnits,
     dailyLimit,
-    reason: allowed
-      ? 'OK'
-      : uploadsToday >= safeMax
-      ? `DAILY_UPLOAD_CAP_REACHED (${uploadsToday}/${safeMax})`
-      : `YOUTUBE_QUOTA_LOW (${remainingUnits} < ${costPerUpload})`,
+    buckets: {
+      searchList: {
+        limitCalls: YOUTUBE_SEARCH_DAILY_CALL_LIMIT,
+        usedCalls: searchCallsUsed,
+        remainingCalls: searchRemainingCalls,
+        unitCostPerCall: YOUTUBE_SEARCH_QUOTA_COST,
+      },
+      videosInsert: {
+        limitCalls: YOUTUBE_INSERT_DAILY_CALL_LIMIT,
+        usedCalls: insertCallsUsed,
+        remainingCalls: insertRemainingCalls,
+        unitCostPerCall: YOUTUBE_INSERT_QUOTA_COST,
+      },
+      generalPool: {
+        limitUnits: dailyLimit,
+        usedUnits: generalUnitsUsed,
+        remainingUnits,
+      },
+    },
+    reason,
   };
 }
 
@@ -2073,14 +2293,26 @@ export function validateClipManifestEntryStrict(entry) {
   const creator = String(entry.creator || entry.sourceProvider || '').trim();
   const licence = String(entry.licence || entry.licenceName || '').trim();
   const verified = String(entry.verificationStatus || '').toLowerCase() === 'verified';
+  const reviewStatus = String(entry.humanReviewStatus || '').toLowerCase();
+  const originHits = detectUnverifiedOriginSignals({
+    filename: entry.filename,
+    originalUrl: source,
+    sourceProvider: creator,
+    licenceName: licence,
+    licenceUrl: entry.licenceUrl,
+  });
   const missing = [];
   if (!source) missing.push('source');
   if (!creator) missing.push('creator');
   if (!licence) missing.push('licence');
   if (!verified) missing.push('verificationStatus=verified');
+  if (originHits.length > 0) missing.push(`unverified_origin(${originHits.join(',')})`);
+  if (reviewStatus === 'pending_human_review' || reviewStatus === 'rejected') {
+    missing.push(`humanReviewStatus=${reviewStatus}`);
+  }
   return {
     valid: missing.length === 0,
-    reason: missing.length === 0 ? 'OK' : `Missing required clip manifest fields: ${missing.join(', ')}`,
+    reason: missing.length === 0 ? 'OK' : `Clip manifest blocked: ${missing.join(', ')}`,
   };
 }
 
@@ -2147,13 +2379,31 @@ export function validateRenderProbeMetrics({
   maxBlackDurationSec = 0,
   captions = [],
   captionPositionYRatio = 0.74,
+  maxShortsDurationSec = 180,
+  preferredMinDurationSec = 15,
+  preferredMaxDurationSec = 45,
 }) {
   const blockers = [];
-  if (Number(width) !== 1080 || Number(height) !== 1920) {
-    blockers.push(`Expected 1080x1920 vertical Short, got ${width}x${height}.`);
+  const warnings = [];
+  const w = Number(width);
+  const h = Number(height);
+  const dur = Number(durationSec);
+  const aspectRatio = Number.isFinite(w) && Number.isFinite(h) && h > 0 ? Number((w / h).toFixed(4)) : null;
+
+  let aspectRatioStatus = 'unverified';
+  if (aspectRatio !== null) {
+    if (aspectRatio <= 0.85) aspectRatioStatus = 'verified_vertical';
+    else if (aspectRatio <= 1.05) aspectRatioStatus = 'verified_square';
+    else aspectRatioStatus = 'non_short';
   }
-  if (!Number.isFinite(Number(durationSec)) || Number(durationSec) < 10 || Number(durationSec) > 59) {
-    blockers.push(`Duration ${durationSec}s outside valid Shorts range (10s-59s).`);
+
+  if (w !== 1080 || h !== 1920) {
+    blockers.push(`Expected 1080x1920 vertical Short (9:16), got ${width}x${height}.`);
+  }
+  if (!Number.isFinite(dur) || dur < 10 || dur > maxShortsDurationSec) {
+    blockers.push(`Duration ${durationSec}s outside valid Shorts range (10s-${maxShortsDurationSec}s).`);
+  } else if (dur < preferredMinDurationSec || dur > preferredMaxDurationSec) {
+    warnings.push(`Duration ${dur.toFixed(1)}s is eligible for Shorts (<=${maxShortsDurationSec}s) but outside ZENKURO target (${preferredMinDurationSec}s-${preferredMaxDurationSec}s).`);
   }
   if (!hasAudioStream) {
     blockers.push('Rendered MP4 is missing an audio stream.');
@@ -2168,7 +2418,29 @@ export function validateRenderProbeMetrics({
   if (!capCheck.valid) {
     blockers.push(...capCheck.issues);
   }
-  return { passed: blockers.length === 0, blockers };
+
+  const shortClassification =
+    Number.isFinite(dur) && dur <= maxShortsDurationSec && (aspectRatioStatus === 'verified_vertical' || aspectRatioStatus === 'verified_square')
+      ? 'confirmed_short'
+      : 'long_form_or_ineligible';
+
+  return {
+    passed: blockers.length === 0,
+    blockers,
+    warnings,
+    ffprobeVerification: {
+      verifiedBy: 'ffprobe',
+      width: Number.isFinite(w) ? w : null,
+      height: Number.isFinite(h) ? h : null,
+      durationSec: Number.isFinite(dur) ? Number(dur.toFixed(2)) : null,
+      aspectRatio,
+      aspectRatioStatus,
+      shortClassification,
+      hasAudioStream: Boolean(hasAudioStream),
+      audioMeanDb: Number.isFinite(Number(audioMeanDb)) ? Number(audioMeanDb) : null,
+      maxBlackDurationSec: Number(maxBlackDurationSec) || 0,
+    },
+  };
 }
 
 export function updateDirectorDnaWithDiversityCap({
@@ -2241,6 +2513,1604 @@ export function updateDirectorDnaWithDiversityCap({
       minFormatWeight,
       enforcedAt: new Date().toISOString(),
     },
+  };
+}
+
+// ===========================================================================
+// ZENKURO AUTOPILOT V2 (PHASE 2) — LIVE TREND RESEARCH & VELOCITY ENGINE
+// ===========================================================================
+
+export const CORE_ANIME_FRANCHISES = Object.freeze([
+  'Black Clover',
+  'Solo Leveling',
+  'Jujutsu Kaisen',
+  'One Piece',
+  'Bleach',
+]);
+
+export const DEFAULT_SOFT_FRANCHISE_MIX = Object.freeze({
+  coreBlackClover: 0.45,
+  highVelocityShonen: 0.35,
+  seasonalBreakout: 0.20,
+});
+
+export function parseIsoDurationSeconds(isoDuration = '') {
+  const raw = String(isoDuration || '').trim().toUpperCase();
+  if (!raw) return null;
+  const m = raw.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+  if (!m) return null;
+  const hrs = Number(m[1] || 0);
+  const mins = Number(m[2] || 0);
+  const secs = Number(m[3] || 0);
+  if (!m[1] && !m[2] && !m[3]) return null;
+  return hrs * 3600 + mins * 60 + secs;
+}
+
+/**
+ * Classifies public YouTube video candidates using the 180s vertical/square rule
+ * while strictly respecting that public videos.list does NOT return owner-only fileDetails!
+ */
+export function classifyPublicYouTubeShortCandidate({
+  videoId = '',
+  durationSeconds = null,
+  dimensions = null,
+  verifiedShortsRoute = null,
+} = {}) {
+  const dur = Number.isFinite(Number(durationSeconds)) ? Number(durationSeconds) : null;
+  const width = Number.isFinite(Number(dimensions?.width)) ? Number(dimensions.width) : null;
+  const height = Number.isFinite(Number(dimensions?.height)) ? Number(dimensions.height) : null;
+
+  let aspectRatioStatus = 'unverified';
+  let classificationConfidence = 'low';
+
+  if (width && height && width > 0 && height > 0) {
+    const ratio = width / height;
+    if (ratio <= 0.85) {
+      aspectRatioStatus = 'verified_vertical';
+    } else if (ratio <= 1.05) {
+      aspectRatioStatus = 'verified_square';
+    } else {
+      aspectRatioStatus = 'non_short';
+    }
+    classificationConfidence = 'high';
+  } else if (verifiedShortsRoute === true) {
+    aspectRatioStatus = 'unverified_dimensions_youtube_shorts_route';
+    classificationConfidence = 'medium';
+  } else if (verifiedShortsRoute === false) {
+    aspectRatioStatus = 'non_short';
+    classificationConfidence = 'medium';
+  }
+
+  let shortClassification = 'unknown';
+  if (dur === null) {
+    shortClassification = 'unknown';
+  } else if (dur > 180 || aspectRatioStatus === 'non_short') {
+    shortClassification = 'long_form_or_ineligible';
+  } else if (
+    aspectRatioStatus === 'verified_vertical' ||
+    aspectRatioStatus === 'verified_square' ||
+    aspectRatioStatus === 'unverified_dimensions_youtube_shorts_route'
+  ) {
+    shortClassification = 'confirmed_short';
+  } else {
+    shortClassification = 'unverified_short_candidate';
+  }
+
+  return {
+    videoId: String(videoId || ''),
+    durationSeconds: dur,
+    dimensions: { width, height },
+    aspectRatioStatus,
+    classificationConfidence,
+    shortClassification,
+  };
+}
+
+export async function verifyYouTubeShortEndpoint({ videoId, fetchImpl = fetch } = {}) {
+  const cleanId = String(videoId || '').trim();
+  if (!/^[a-zA-Z0-9_-]{11}$/.test(cleanId)) return null;
+  try {
+    const res = await fetchImpl(`https://www.youtube.com/shorts/${cleanId}`, {
+      method: 'HEAD',
+      redirect: 'manual',
+      signal: AbortSignal.timeout(6000),
+    });
+    if (res.status === 200) return true;
+    const loc = String(res.headers?.get?.('location') || '');
+    if (res.status >= 300 && res.status < 400 && /\/watch\?v=/i.test(loc)) return false;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function buildTrendDiscoveryQueries({
+  watchlist = CORE_ANIME_FRANCHISES,
+  softMix = DEFAULT_SOFT_FRANCHISE_MIX,
+  channelPerformance = {},
+  maxQueries = 8,
+} = {}) {
+  const cleanWatchlist = Array.isArray(watchlist) && watchlist.length > 0
+    ? watchlist.map((s) => String(s || '').trim()).filter(Boolean)
+    : [...CORE_ANIME_FRANCHISES];
+
+  const blackCloverShare = Number(softMix?.coreBlackClover ?? 0.45);
+  const shonenShare = Number(softMix?.highVelocityShonen ?? 0.35);
+  const breakoutShare = Number(softMix?.seasonalBreakout ?? 0.20);
+  const totalShare = Math.max(0.01, blackCloverShare + shonenShare + breakoutShare);
+  const safeMax = Math.max(3, Math.min(12, Number(maxQueries) || 8));
+
+  const shonenThemes = [
+    'anime transformation awakening shorts',
+    'anime power awakening fight analysis',
+    'shonen rivalry coldest moment',
+  ];
+  const breakoutQueries = [
+    'new anime episode breakdown shorts',
+    'trending seasonal anime character discussion',
+    'anime upcoming episode hype moments',
+  ];
+
+  const queryPool = [];
+  // Bucket A: Core focus (Black Clover weighted + other core franchises)
+  const coreBoost = Number(channelPerformance?.franchiseWeights?.['black clover']) || 1;
+  const bcWeight = (blackCloverShare / totalShare) * coreBoost;
+  if (bcWeight >= 0.2) {
+    queryPool.push({ query: 'Black Clover anime awakening shorts', category: 'core_black_clover', windowHours: 72 });
+    queryPool.push({ query: 'Black Clover Yami Asta battle shorts', category: 'core_black_clover', windowHours: 168 });
+  }
+  for (const franchise of cleanWatchlist.filter((w) => !/black clover/i.test(w)).slice(0, 4)) {
+    queryPool.push({ query: `${franchise} anime shorts`, category: 'core_franchise', windowHours: 72 });
+  }
+
+  // Bucket B: High-velocity shonen themes (open beyond fixed list)
+  const shonenLimit = Math.max(1, Math.round((shonenShare / totalShare) * safeMax));
+  for (const t of shonenThemes.slice(0, shonenLimit)) {
+    queryPool.push({ query: t, category: 'high_velocity_shonen', windowHours: 72 });
+  }
+
+  // Bucket C: Breakout & seasonal discovery (discovers new franchises automatically)
+  const breakoutLimit = Math.max(1, Math.round((breakoutShare / totalShare) * safeMax));
+  for (const b of breakoutQueries.slice(0, breakoutLimit)) {
+    queryPool.push({ query: b, category: 'seasonal_breakout', windowHours: 24 });
+  }
+
+  const seen = new Set();
+  const finalQueries = [];
+  for (const item of queryPool) {
+    const key = item.query.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      finalQueries.push(item);
+    }
+    if (finalQueries.length >= safeMax) break;
+  }
+  return finalQueries;
+}
+
+export function deduplicateTrendCandidates(candidates = [], seenVideoIds = []) {
+  const seenSet = new Set(
+    (Array.isArray(seenVideoIds) ? seenVideoIds : [...(seenVideoIds || [])]).map((id) => String(id || '').trim())
+  );
+  const out = [];
+  for (const c of Array.isArray(candidates) ? candidates : []) {
+    const vid = String(c?.videoId || '').trim();
+    if (!vid || seenSet.has(vid)) continue;
+    seenSet.add(vid);
+    out.push(c);
+  }
+  return out;
+}
+
+export async function collectYouTubeTrendCandidates({
+  apiKey = String(process.env.YOUTUBE_API_KEY || '').trim(),
+  accessToken = '',
+  quotaState = null,
+  watchlist = CORE_ANIME_FRANCHISES,
+  softMix = DEFAULT_SOFT_FRANCHISE_MIX,
+  channelPerformance = {},
+  windowsHours = [24, 72, 168],
+  maxQueries = 8,
+  resultsPerQuery = 8,
+  verifyShortRoute = false,
+  seenVideoIds = [],
+  fetchImpl = fetch,
+  nowMs = Date.now(),
+} = {}) {
+  let currentQuota = quotaState ? { ...quotaState } : recordQuotaUsageInState({}, { calls: 0, units: 0, nowMs });
+  const quotaStatus = calculateYouTubeDailyQuota({ quotaState: currentQuota, plannedSearchCalls: 1, plannedGeneralUnits: 1, nowMs });
+
+  if (!apiKey && !accessToken) {
+    return {
+      ok: false,
+      reason: 'MISSING_YOUTUBE_RESEARCH_CREDENTIALS',
+      candidates: [],
+      quotaState: currentQuota,
+      searchCallsMade: 0,
+      videoBatchCallsMade: 0,
+    };
+  }
+  if (quotaStatus.buckets.searchList.remainingCalls < 1) {
+    return {
+      ok: false,
+      reason: 'YOUTUBE_SEARCH_DAILY_LIMIT_REACHED',
+      candidates: [],
+      quotaState: currentQuota,
+      searchCallsMade: 0,
+      videoBatchCallsMade: 0,
+    };
+  }
+
+  const allowedSearchBudget = Math.min(maxQueries, quotaStatus.buckets.searchList.remainingCalls, 12);
+  const queries = buildTrendDiscoveryQueries({
+    watchlist,
+    softMix,
+    channelPerformance,
+    maxQueries: allowedSearchBudget,
+  });
+
+  const headers = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
+  const seenIds = new Set(Array.isArray(seenVideoIds) ? seenVideoIds.map((x) => String(x || '').trim()) : []);
+  const collectedIds = [];
+  const idCategoryMap = new Map();
+  let searchCallsMade = 0;
+
+  for (let i = 0; i < queries.length; i++) {
+    const q = queries[i];
+    const windowHrs = Number(windowsHours[i % windowsHours.length]) || q.windowHours || 72;
+    const publishedAfter = new Date(nowMs - windowHrs * 3600 * 1000).toISOString();
+
+    const sUrl = new URL('https://www.googleapis.com/youtube/v3/search');
+    sUrl.searchParams.set('part', 'snippet');
+    sUrl.searchParams.set('type', 'video');
+    sUrl.searchParams.set('videoDuration', 'short');
+    sUrl.searchParams.set('order', i % 2 === 0 ? 'relevance' : 'viewCount');
+    sUrl.searchParams.set('publishedAfter', publishedAfter);
+    sUrl.searchParams.set('maxResults', String(Math.max(5, Math.min(15, Number(resultsPerQuery) || 8))));
+    sUrl.searchParams.set('q', q.query);
+    if (apiKey) sUrl.searchParams.set('key', apiKey);
+
+    try {
+      const sRes = await fetchImpl(sUrl.toString(), { headers, signal: AbortSignal.timeout(12000) });
+      searchCallsMade += 1;
+      currentQuota = recordQuotaUsageInState(currentQuota, { endpoint: 'search.list', calls: 1, nowMs });
+      if (!sRes.ok) continue;
+      const sJson = await sRes.json().catch(() => ({}));
+      for (const item of Array.isArray(sJson?.items) ? sJson.items : []) {
+        const vid = String(item?.id?.videoId || '').trim();
+        if (!/^[a-zA-Z0-9_-]{11}$/.test(vid) || seenIds.has(vid)) continue;
+        seenIds.add(vid);
+        collectedIds.push(vid);
+        idCategoryMap.set(vid, { category: q.category, query: q.query, windowHours: windowHrs });
+        if (collectedIds.length >= 50) break;
+      }
+      if (collectedIds.length >= 50) break;
+    } catch {
+      // Skip failing search call safely
+    }
+  }
+
+  const candidates = [];
+  let videoBatchCallsMade = 0;
+  const collectedAt = new Date(nowMs).toISOString();
+
+  for (let offset = 0; offset < collectedIds.length; offset += 50) {
+    const batch = collectedIds.slice(offset, offset + 50);
+    const vUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
+    vUrl.searchParams.set('part', 'snippet,contentDetails,statistics');
+    vUrl.searchParams.set('id', batch.join(','));
+    if (apiKey) vUrl.searchParams.set('key', apiKey);
+
+    try {
+      const vRes = await fetchImpl(vUrl.toString(), { headers, signal: AbortSignal.timeout(12000) });
+      videoBatchCallsMade += 1;
+      currentQuota = recordQuotaUsageInState(currentQuota, { endpoint: 'general', units: 1, nowMs });
+      if (!vRes.ok) continue;
+      const vJson = await vRes.json().catch(() => ({}));
+      for (const item of Array.isArray(vJson?.items) ? vJson.items : []) {
+        const vid = String(item?.id || '').trim();
+        if (!vid) continue;
+        const snippet = item?.snippet || {};
+        const stats = item?.statistics || {};
+        const contentDetails = item?.contentDetails || {};
+        const durationSeconds = parseIsoDurationSeconds(contentDetails.duration);
+        const publishedAt = String(snippet.publishedAt || '');
+        const pubMs = Date.parse(publishedAt);
+        const ageHours = Number.isFinite(pubMs) ? Math.max(0.25, (nowMs - pubMs) / 3600000) : null;
+
+        // Public API never invents missing metrics: disabled likes/comments stay null
+        const views = Number.isFinite(Number(stats.viewCount)) ? Number(stats.viewCount) : null;
+        const likes = Number.isFinite(Number(stats.likeCount)) ? Number(stats.likeCount) : null;
+        const comments = Number.isFinite(Number(stats.commentCount)) ? Number(stats.commentCount) : null;
+
+        let verifiedShortsRoute = null;
+        if (verifyShortRoute && durationSeconds !== null && durationSeconds <= 180) {
+          verifiedShortsRoute = await verifyYouTubeShortEndpoint({ videoId: vid, fetchImpl });
+        }
+        const classification = classifyPublicYouTubeShortCandidate({
+          videoId: vid,
+          durationSeconds,
+          dimensions: null,
+          verifiedShortsRoute,
+        });
+        const meta = idCategoryMap.get(vid) || {};
+
+        candidates.push({
+          videoId: vid,
+          sourceUrl: `https://www.youtube.com/watch?v=${vid}`,
+          title: String(snippet.title || '').slice(0, 160),
+          descriptionSnippet: String(snippet.description || '').slice(0, 240),
+          channelId: String(snippet.channelId || ''),
+          channelTitle: String(snippet.channelTitle || ''),
+          publishedAt,
+          ageHours: ageHours !== null ? Number(ageHours.toFixed(2)) : null,
+          views,
+          likes,
+          comments,
+          baselineViewsPerHour: views !== null && ageHours !== null ? Number((views / ageHours).toFixed(2)) : null,
+          baselineViewsPerDay: views !== null && ageHours !== null ? Number(((views / ageHours) * 24).toFixed(2)) : null,
+          durationSeconds: classification.durationSeconds,
+          dimensions: classification.dimensions,
+          aspectRatioStatus: classification.aspectRatioStatus,
+          classificationConfidence: classification.classificationConfidence,
+          shortClassification: classification.shortClassification,
+          discoveryCategory: meta.category || 'general',
+          discoveryQuery: meta.query || '',
+          collectedAt,
+          dataProvenance: 'youtube_data_api_v3_public',
+        });
+      }
+    } catch {
+      // Skip failing batch safely
+    }
+  }
+
+  return {
+    ok: true,
+    reason: 'OK',
+    candidates,
+    quotaState: currentQuota,
+    searchCallsMade,
+    videoBatchCallsMade,
+  };
+}
+
+/**
+ * Two-snapshot view velocity tracker (never fabricates velocity from a single snapshot).
+ */
+export function updateTrendVelocitySnapshots({
+  snapshotStore = {},
+  candidates = [],
+  minDeltaHours = 0.25,
+  nowMs = Date.now(),
+} = {}) {
+  const nextStore = snapshotStore && typeof snapshotStore === 'object' ? JSON.parse(JSON.stringify(snapshotStore)) : {};
+  const capturedAt = new Date(nowMs).toISOString();
+  const velocityByVideoId = {};
+
+  for (const c of Array.isArray(candidates) ? candidates : []) {
+    const vid = String(c?.videoId || '').trim();
+    if (!vid || c?.views === null || !Number.isFinite(Number(c?.views))) continue;
+    const history = Array.isArray(nextStore[vid]) ? [...nextStore[vid]] : [];
+    const currentSnap = {
+      capturedAt,
+      views: Number(c.views),
+      likes: c.likes !== null && Number.isFinite(Number(c.likes)) ? Number(c.likes) : null,
+      comments: c.comments !== null && Number.isFinite(Number(c.comments)) ? Number(c.comments) : null,
+    };
+
+    let twoSnapRecord = null;
+    for (let i = history.length - 1; i >= 0; i--) {
+      const prev = history[i];
+      const prevMs = Date.parse(prev?.capturedAt || 0);
+      if (!Number.isFinite(prevMs)) continue;
+      const deltaHours = (nowMs - prevMs) / 3600000;
+      const deltaViews = currentSnap.views - Number(prev.views);
+      if (deltaHours >= minDeltaHours && deltaViews >= 0) {
+        const vph = deltaViews / deltaHours;
+        twoSnapRecord = {
+          velocityMethod: 'two_snapshot',
+          deltaHours: Number(deltaHours.toFixed(2)),
+          deltaViews,
+          deltaViewsPerHour: Number(vph.toFixed(2)),
+          deltaViewsPerDay: Number((vph * 24).toFixed(2)),
+          baselineViewsPerHour: c.baselineViewsPerHour ?? null,
+        };
+        break;
+      }
+    }
+
+    // Only append a new snapshot if history is empty or >= 15 minutes elapsed since last sample
+    const lastMs = history.length ? Date.parse(history[history.length - 1]?.capturedAt || 0) : 0;
+    if (history.length === 0 || !Number.isFinite(lastMs) || (nowMs - lastMs) / 3600000 >= minDeltaHours) {
+      history.push(currentSnap);
+    }
+    nextStore[vid] = history.slice(-6);
+
+    velocityByVideoId[vid] = twoSnapRecord || {
+      velocityMethod: 'single_snapshot',
+      deltaHours: null,
+      deltaViews: null,
+      deltaViewsPerHour: null,
+      deltaViewsPerDay: null,
+      baselineViewsPerHour: c.baselineViewsPerHour ?? null,
+    };
+  }
+
+  return { snapshotStore: nextStore, velocityByVideoId };
+}
+
+export function detectCrossCreatorClustersAndHooks(candidates = []) {
+  const stopWords = new Set(['anime', 'shorts', 'short', 'the', 'and', 'why', 'this', 'that', 'when', 'how', 'you', 'for', 'with', 'into', 'edit', 'viral']);
+  const topicCreators = new Map();
+  const hooksByVideo = new Map();
+
+  for (const c of Array.isArray(candidates) ? candidates : []) {
+    const title = String(c?.title || '');
+    const lower = title.toLowerCase();
+    const hookPattern = /nobody|never|secret|hidden|truth|why/i.test(lower)
+      ? 'curiosity_gap'
+      : /unpopular|wrong|misread|actually/i.test(lower)
+      ? 'contrarian_take'
+      : /awakening|awaken|power|domain|bankai|gear|devil/i.test(lower)
+      ? 'power_awakening'
+      : /vs|rival|fight|strongest/i.test(lower)
+      ? 'rivalry_analysis'
+      : 'story_moment';
+
+    const tokens = lower
+      .replace(/#[a-z0-9_]+/g, ' ')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length >= 4 && !stopWords.has(w));
+    const franchiseHit = CORE_ANIME_FRANCHISES.find((f) => lower.includes(f.toLowerCase()));
+    const topicKey = franchiseHit ? franchiseHit.toLowerCase() : tokens.slice(0, 2).join(' ') || 'anime_general';
+
+    hooksByVideo.set(c.videoId, { hookPattern, topicKey });
+    if (!topicCreators.has(topicKey)) topicCreators.set(topicKey, new Set());
+    if (c.channelId || c.channelTitle) {
+      topicCreators.get(topicKey).add(String(c.channelId || c.channelTitle).toLowerCase());
+    }
+  }
+
+  return { topicCreators, hooksByVideo };
+}
+
+/**
+ * 0-100 Trend Scorer with age-bucket normalization, soft 45/35/20 franchise weighting,
+ * rejection ledger, and clean 0-Short skip (NO_ELIGIBLE_TREND) when evidence is insufficient.
+ */
+export function scoreAndSelectTrendOpportunity({
+  candidates = [],
+  velocityByVideoId = {},
+  watchlist = CORE_ANIME_FRANCHISES,
+  channelPerformance = {},
+  softPreference = DEFAULT_SOFT_FRANCHISE_MIX,
+  minConfidenceScore = 55,
+  recentUploadTitles = [],
+  nowMs = Date.now(),
+} = {}) {
+  const { topicCreators, hooksByVideo } = detectCrossCreatorClustersAndHooks(candidates);
+  const recentSet = (Array.isArray(recentUploadTitles) ? recentUploadTitles : []).map((t) => String(t || '').toLowerCase());
+  const rejections = [];
+  const eligiblePool = [];
+
+  const ageBucketOf = (ageHours) => {
+    if (!Number.isFinite(Number(ageHours))) return 'unknown';
+    if (ageHours <= 24) return '0_24h';
+    if (ageHours <= 72) return '24_72h';
+    return '72h_7d';
+  };
+
+  for (const c of Array.isArray(candidates) ? candidates : []) {
+    const title = String(c?.title || '');
+    const policy = isBlockedPolicyTopic(`${title} ${c?.descriptionSnippet || ''}`);
+    if (policy.blocked) {
+      rejections.push({ videoId: c.videoId, title, reasonCode: 'POLICY_BLOCKED', detail: policy.matchedRule, recordedAt: new Date(nowMs).toISOString() });
+      continue;
+    }
+    if (c.shortClassification === 'long_form_or_ineligible' || (c.durationSeconds !== null && c.durationSeconds > 180)) {
+      rejections.push({
+        videoId: c.videoId,
+        title,
+        reasonCode: 'NOT_ELIGIBLE_SHORT',
+        detail: `duration=${c.durationSeconds}s aspectRatioStatus=${c.aspectRatioStatus}`,
+        recordedAt: new Date(nowMs).toISOString(),
+      });
+      continue;
+    }
+    const alreadyCovered = recentSet.some((r) => r && title.toLowerCase().includes(r.slice(0, 24)));
+    if (alreadyCovered) {
+      rejections.push({ videoId: c.videoId, title, reasonCode: 'RECENTLY_COVERED', detail: 'Topic overlaps recent ZENKURO upload', recordedAt: new Date(nowMs).toISOString() });
+      continue;
+    }
+    if (c.views === null || !Number.isFinite(Number(c.views))) {
+      rejections.push({ videoId: c.videoId, title, reasonCode: 'MISSING_VIEW_METRICS', detail: 'Public views metric unavailable', recordedAt: new Date(nowMs).toISOString() });
+      continue;
+    }
+    eligiblePool.push({ ...c, ageBucket: ageBucketOf(c.ageHours) });
+  }
+
+  // Compute peer velocity medians per age bucket so fresh rising Shorts beat stale mega-hits
+  const peerMaxVphByBucket = {};
+  for (const item of eligiblePool) {
+    const vel = velocityByVideoId[item.videoId];
+    const effectiveVph = vel?.velocityMethod === 'two_snapshot' && Number.isFinite(vel.deltaViewsPerHour)
+      ? vel.deltaViewsPerHour
+      : (item.baselineViewsPerHour || 0) * 0.65;
+    peerMaxVphByBucket[item.ageBucket] = Math.max(peerMaxVphByBucket[item.ageBucket] || 1, effectiveVph);
+  }
+
+  const scored = [];
+  for (const item of eligiblePool) {
+    const vel = velocityByVideoId[item.videoId] || { velocityMethod: 'single_snapshot', deltaViewsPerHour: null, baselineViewsPerHour: item.baselineViewsPerHour };
+    const isTwoSnap = vel.velocityMethod === 'two_snapshot' && Number.isFinite(vel.deltaViewsPerHour);
+    const rawVph = isTwoSnap ? vel.deltaViewsPerHour : (item.baselineViewsPerHour || 0) * 0.65;
+    const peerMax = peerMaxVphByBucket[item.ageBucket] || 1;
+    const velocityNorm = Math.min(1, Math.log10(Math.max(1, rawVph) + 1) / Math.log10(Math.max(10, peerMax) + 1));
+    const velocityPts = Math.round(velocityNorm * (isTwoSnap ? 25 : 19)); // Two-snapshot earns full 25 pts; single-snapshot capped at 19
+
+    let engagementRate = 0.03; // neutral baseline when creator hides likes/comments
+    if (item.likes !== null || item.comments !== null) {
+      const l = item.likes !== null ? item.likes : 0;
+      const cm = item.comments !== null ? item.comments : 0;
+      engagementRate = (l + cm * 3) / Math.max(1, item.views);
+    }
+    const engagementPts = Math.round(Math.min(1, engagementRate / 0.08) * 20);
+
+    const hookMeta = hooksByVideo.get(item.videoId) || { hookPattern: 'curiosity_gap', topicKey: 'anime_general' };
+    const creatorCount = topicCreators.get(hookMeta.topicKey)?.size || 1;
+    const momentumPts = Math.round(Math.min(1, creatorCount / 4) * 20);
+
+    const ageH = Number(item.ageHours) || 120;
+    const freshnessPts = ageH <= 24 ? 15 : ageH <= 72 ? 12 : ageH <= 168 ? 8 : 3;
+
+    const animeTokens = /(anime|shonen|manga|episode|awakening|bankai|domain|grim|grimoire|hunters|pirate|shinigami|magic|curse|sword)/i;
+    const animeRelevancePts = animeTokens.test(`${item.title} ${item.descriptionSnippet}`) ? 10 : 5;
+
+    // Soft 45/35/20 franchise preference blended with historical channel performance (NEVER a hard quota!)
+    const lowerTitle = item.title.toLowerCase();
+    const prefRatio = lowerTitle.includes('black clover')
+      ? Number(softPreference?.coreBlackClover ?? 0.45)
+      : watchlist.some((w) => lowerTitle.includes(String(w).toLowerCase()))
+      ? Number(softPreference?.highVelocityShonen ?? 0.35)
+      : Number(softPreference?.seasonalBreakout ?? 0.20);
+    const channelPerfBoost = Number(channelPerformance?.retentionScoreByTopic?.[hookMeta.topicKey]) || 1;
+    const fitRaw = Math.min(1, 0.55 + prefRatio * 0.7 * channelPerfBoost);
+    const zenkuroFitPts = Math.round(fitRaw * 10);
+
+    const totalScore = Math.max(
+      0,
+      Math.min(100, velocityPts + engagementPts + momentumPts + freshnessPts + animeRelevancePts + zenkuroFitPts)
+    );
+
+    if (totalScore < minConfidenceScore) {
+      rejections.push({
+        videoId: item.videoId,
+        title: item.title,
+        reasonCode: 'BELOW_CONFIDENCE_THRESHOLD',
+        detail: `score=${totalScore} < min=${minConfidenceScore}`,
+        recordedAt: new Date(nowMs).toISOString(),
+      });
+      continue;
+    }
+
+    scored.push({
+      ...item,
+      trendScore: totalScore,
+      scoreBreakdown: { velocityPts, engagementPts, momentumPts, freshnessPts, animeRelevancePts, zenkuroFitPts },
+      velocityMethod: vel.velocityMethod,
+      deltaViewsPerHour: vel.deltaViewsPerHour,
+      detectedHookPattern: hookMeta.hookPattern,
+      topicCluster: hookMeta.topicKey,
+      independentCreatorCount: creatorCount,
+    });
+  }
+
+  scored.sort((a, b) => b.trendScore - a.trendScore);
+
+  if (scored.length === 0) {
+    return {
+      selected: null,
+      decision: 'SKIP_NO_ELIGIBLE_TREND',
+      outcomeCode: PIPELINE_OUTCOMES.NO_ELIGIBLE_TREND,
+      shouldGenerate: false,
+      rankedCandidates: [],
+      rejections,
+      reason: `No candidate cleared trend confidence floor (${minConfidenceScore}); skipping today cleanly (0 Shorts).`,
+    };
+  }
+
+  return {
+    selected: scored[0],
+    decision: 'SELECTED',
+    outcomeCode: 'OK',
+    shouldGenerate: true,
+    rankedCandidates: scored.slice(0, 10),
+    rejections,
+    reason: `Selected "${scored[0].title}" (score=${scored[0].trendScore}, method=${scored[0].velocityMethod}, classification=${scored[0].shortClassification})`,
+  };
+}
+
+// ===========================================================================
+// ZENKURO AUTOPILOT V2 (PHASE 3) — GEMINI CREATIVE DIRECTOR & NODE.JS 22 LTS
+// ===========================================================================
+
+export function buildTrendDirectorBrief({
+  selectedTrend = null,
+  animeTitle = 'Seasonal Anime',
+  epNum = 1,
+  directorDna = {},
+  channelHandle = '@ZenkuroAnime',
+} = {}) {
+  const hasTrend = Boolean(selectedTrend && selectedTrend.title);
+  const hookPattern = String(selectedTrend?.detectedHookPattern || 'curiosity_gap');
+  const topicCluster = String(selectedTrend?.topicCluster || animeTitle || 'anime').trim();
+  const trendScore = Number.isFinite(Number(selectedTrend?.trendScore)) ? Number(selectedTrend.trendScore) : null;
+  const velocityMethod = String(selectedTrend?.velocityMethod || (hasTrend ? 'single_snapshot' : 'none'));
+  const shortClassification = String(selectedTrend?.shortClassification || (hasTrend ? 'unverified_short_candidate' : 'none'));
+  const identityPillars = Array.isArray(directorDna?.editorialAngles) && directorDna.editorialAngles.length > 0
+    ? directorDna.editorialAngles.slice(0, 2)
+    : [
+        'Sharp analytical anime storytelling with zero filler greetings.',
+        'Instant curiosity-gap hook (0-1.7s) resolving into an unmistakable payoff and syntax loop.',
+      ];
+
+  const promptBlock = hasTrend
+    ? [
+        `PHASE 3 LIVE TREND RESEARCH BRIEF (ADAPT TO ${channelHandle} — NEVER COPY SOURCE TITLE OR SCRIPT VERBATIM):`,
+        `- Rising Topic Cluster: ${topicCluster} (Trend Score: ${trendScore}/100 | Velocity: ${velocityMethod} | Classification: ${shortClassification})`,
+        `- Winning Hook Archetype Detected: ${hookPattern}`,
+        `- Reference Competitor Pattern (structure inspiration ONLY — write 100% original wording): "${String(selectedTrend.title).slice(0, 110)}"`,
+        `- Mandatory ZENKURO Originality Rule: Reframe around ${animeTitle} (Ep ${epNum}) with a distinct thesis, original title, original hookLine, and zero reused sentences.`,
+      ].join('\n')
+    : `PHASE 3 CREATIVE DIRECTOR BRIEF (${channelHandle}): Focus on ${animeTitle} (Ep ${epNum}) with an original high-curiosity hook, sharp escalation, unmistakable payoff, and seamless syntax loop.`;
+
+  return {
+    usedLiveTrend: hasTrend,
+    channelHandle,
+    animeTitle,
+    episodeNumber: epNum,
+    topicCluster,
+    detectedHookPattern: hookPattern,
+    trendScore,
+    velocityMethod,
+    shortClassification,
+    sourceReferenceVideoId: hasTrend ? String(selectedTrend.videoId || '') : '',
+    sourceReferenceTitle: hasTrend ? String(selectedTrend.title || '').slice(0, 120) : '',
+    zenkuroIdentityPillars: identityPillars,
+    promptBlock,
+  };
+}
+
+export function checkDirectorScriptOriginality({
+  sourceTitle = '',
+  generatedTitle = '',
+  generatedHook = '',
+  maxOverlapRatio = 0.65,
+} = {}) {
+  const tokenize = (text) => {
+    const stop = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'from', 'into', 'why', 'how', 'anime', 'shorts', 'short', 'episode']);
+    return new Set(
+      String(text || '')
+        .toLowerCase()
+        .replace(/#[a-z0-9_]+/g, ' ')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length >= 3 && !stop.has(w))
+    );
+  };
+
+  const srcTokens = tokenize(sourceTitle);
+  if (srcTokens.size === 0) {
+    return {
+      passed: true,
+      overlapRatio: 0,
+      maxOverlapRatio,
+      sharedTokens: [],
+      reason: 'No external trend title to compare; original brief cleared.',
+    };
+  }
+
+  const genTokens = tokenize(`${generatedTitle} ${generatedHook}`);
+  const shared = [];
+  for (const tok of srcTokens) {
+    if (genTokens.has(tok)) shared.push(tok);
+  }
+  const overlapRatio = Number((shared.length / Math.max(1, Math.min(srcTokens.size, Math.max(1, genTokens.size)))).toFixed(3));
+  const passed = overlapRatio <= maxOverlapRatio;
+
+  return {
+    passed,
+    overlapRatio,
+    maxOverlapRatio,
+    sharedTokens: shared,
+    reason: passed
+      ? `Originality guard passed (token overlap ${overlapRatio} <= ${maxOverlapRatio}).`
+      : `Title/hook too close to trending source (overlap ${overlapRatio} > ${maxOverlapRatio}); rewrite with a fresh ZENKURO angle.`,
+  };
+}
+
+export function resolveRendererEngineSpec({
+  botConfig = {},
+  env = process.env,
+  nodeVersion = process.version,
+} = {}) {
+  const versionMatch = String(nodeVersion || '').match(/^v?(\d+)/);
+  const nodeMajor = versionMatch ? Number(versionMatch[1]) : 22;
+  const flagRaw = String(env?.ZENKURO_RENDERER_ENGINE || botConfig?.rendererEngine?.primary || 'node22_canvas_ffmpeg')
+    .trim()
+    .toLowerCase();
+
+  const legacyRetired = botConfig?.rendererEngine?.legacyRetired === true;
+  const allowLegacyRollback = String(env?.ALLOW_LEGACY_RENDERER_ROLLBACK || '').trim().toLowerCase() === 'true';
+  const requestedLegacy = flagRaw === 'legacy_compat';
+  const isLegacyCompat = requestedLegacy && (!legacyRetired || allowLegacyRollback);
+  const activeEngine = isLegacyCompat ? 'legacy_compat' : 'node22_canvas_ffmpeg';
+  const runtimeCompliant = nodeMajor >= 20;
+
+  return {
+    activeEngine,
+    featureFlagValue: flagRaw,
+    runtimeTarget: 'node-22-lts',
+    detectedNodeVersion: String(nodeVersion || ''),
+    detectedNodeMajor: nodeMajor,
+    runtimeCompliant,
+    legacyFallbackRetained: !legacyRetired && botConfig?.rendererEngine?.legacyFallbackRetained !== false,
+    legacyRetired,
+    legacyOverrideRejected: requestedLegacy && legacyRetired && !allowLegacyRollback,
+    allowLegacyPythonRenderer: isLegacyCompat,
+    canvasEngine: isLegacyCompat ? 'legacy_compat_bridge' : 'peak_v10_fusion_canvas_ffmpeg',
+    voiceFallbackChain: ['gemini_tts', 'kokoro_onnx_int8'],
+    warning: !runtimeCompliant
+      ? `Detected Node.js v${nodeMajor}; ZENKURO Autopilot V2 requires Node.js 20+ (Node.js 22 LTS recommended).`
+      : requestedLegacy && legacyRetired && !allowLegacyRollback
+        ? 'Legacy renderer is retired after Phase 7 cutover; staying on node22_canvas_ffmpeg (set ALLOW_LEGACY_RENDERER_ROLLBACK=true for emergency override).'
+        : '',
+  };
+}
+
+// ===========================================================================
+// ZENKURO AUTOPILOT V2 (PHASE 4) — FFPROBE OWN-VIDEO VALIDATION & DUPLICATE RECONCILIATION
+// ===========================================================================
+
+export function probeVideoFileWithFfprobe(videoPath, { spawnSyncImpl = spawnSync } = {}) {
+  const cleanPath = String(videoPath || '').trim();
+  if (!cleanPath || !fs.existsSync(cleanPath)) {
+    return { ok: false, available: true, reason: `Video file not found: ${cleanPath}` };
+  }
+  try {
+    const res = spawnSyncImpl(
+      'ffprobe',
+      ['-v', 'error', '-show_entries', 'stream=codec_type,width,height:format=duration', '-of', 'json', cleanPath],
+      { encoding: 'utf8', shell: false, timeout: 15000 }
+    );
+    if (res?.error?.code === 'ENOENT') {
+      return { ok: false, available: false, reason: 'ffprobe binary not installed in current environment.' };
+    }
+    if (res?.status !== 0) {
+      return { ok: false, available: true, reason: `ffprobe failed (exit ${res?.status}): ${String(res?.stderr || '').slice(0, 160)}` };
+    }
+    const parsed = JSON.parse(String(res.stdout || '{}'));
+    const streams = Array.isArray(parsed.streams) ? parsed.streams : [];
+    const videoStream = streams.find((s) => s.codec_type === 'video');
+    const audioStream = streams.find((s) => s.codec_type === 'audio');
+    const width = Number(videoStream?.width || 0);
+    const height = Number(videoStream?.height || 0);
+    const durationSec = Number(parsed?.format?.duration || 0);
+    return {
+      ok: Boolean(videoStream && width > 0 && height > 0),
+      available: true,
+      width,
+      height,
+      durationSec,
+      hasAudioStream: Boolean(audioStream),
+      reason: videoStream ? 'OK' : 'No video stream found in MP4.',
+    };
+  } catch (err) {
+    return { ok: false, available: true, reason: `ffprobe error: ${err?.message || err}` };
+  }
+}
+
+export async function reconcileRecentYouTubeUploads({
+  uploadLog = [],
+  candidateTitle = '',
+  candidateVideoHash = '',
+  candidateFingerprint = '',
+  accessToken = '',
+  channelId = '',
+  lookbackDays = 14,
+  fetchImpl = globalThis.fetch,
+  nowMs = Date.now(),
+} = {}) {
+  const normalize = (s) =>
+    String(s || '')
+      .toLowerCase()
+      .replace(/#[a-z0-9_]+/g, ' ')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const titleSimilarity = (a, b) => {
+    const ta = new Set(normalize(a).split(' ').filter((w) => w.length >= 3));
+    const tb = new Set(normalize(b).split(' ').filter((w) => w.length >= 3));
+    if (ta.size === 0 || tb.size === 0) return 0;
+    let shared = 0;
+    for (const w of ta) if (tb.has(w)) shared += 1;
+    return shared / Math.max(ta.size, tb.size);
+  };
+
+  // 1. Check local SHA-256 hash & fingerprint first
+  if (candidateVideoHash) {
+    const hashHit = findExistingUploadByHash(uploadLog, candidateVideoHash, 'youtube');
+    if (hashHit) {
+      return {
+        duplicate: true,
+        source: 'local_hash',
+        matchedVideoId: String(hashHit.platformPostId || hashHit.youtubeVideoId || ''),
+        matchedTitle: String(hashHit.youtubeTitle || ''),
+        liveChecked: false,
+        recentLiveCount: 0,
+        reason: `Local SHA-256 videoHash already recorded (${candidateVideoHash.slice(0, 12)}).`,
+      };
+    }
+  }
+
+  const cutoffMs = nowMs - Math.max(1, Number(lookbackDays) || 14) * 86400000;
+  for (const item of Array.isArray(uploadLog) ? uploadLog : []) {
+    const ts = Date.parse(item?.uploadedAt || item?.createdAt || 0);
+    if (Number.isFinite(ts) && ts < cutoffMs) continue;
+    const vid = String(item?.platformPostId || item?.youtubeVideoId || '').trim();
+    if (!vid && item?.outcomeCode !== 'UPLOADING') continue;
+    if (candidateFingerprint && item?.contentFingerprint && item.contentFingerprint === candidateFingerprint) {
+      return {
+        duplicate: true,
+        source: 'local_fingerprint',
+        matchedVideoId: vid,
+        matchedTitle: String(item?.youtubeTitle || ''),
+        liveChecked: false,
+        recentLiveCount: 0,
+        reason: `Content fingerprint already published within ${lookbackDays}d (${vid || 'in-flight'}).`,
+      };
+    }
+    if (candidateTitle && item?.youtubeTitle && titleSimilarity(candidateTitle, item.youtubeTitle) >= 0.85) {
+      return {
+        duplicate: true,
+        source: 'local_title',
+        matchedVideoId: vid,
+        matchedTitle: String(item.youtubeTitle),
+        liveChecked: false,
+        recentLiveCount: 0,
+        reason: `Title closely matches recent local upload "${item.youtubeTitle}" (${vid || 'in-flight'}).`,
+      };
+    }
+  }
+
+  // 2. Reconcile against live YouTube channel uploads playlist when OAuth token is available
+  if (!accessToken) {
+    return {
+      duplicate: false,
+      source: 'none',
+      matchedVideoId: '',
+      matchedTitle: '',
+      liveChecked: false,
+      recentLiveCount: 0,
+      reason: 'Local reconciliation clear (no OAuth token provided for live playlist check).',
+    };
+  }
+
+  try {
+    const headers = { Authorization: `Bearer ${accessToken}` };
+    const chUrl = channelId
+      ? `https://www.googleapis.com/youtube/v3/channels?part=contentDetails&id=${encodeURIComponent(channelId)}`
+      : 'https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true';
+    const chRes = await fetchImpl(chUrl, { headers, signal: AbortSignal.timeout(10000) });
+    if (!chRes.ok) {
+      return {
+        duplicate: false,
+        source: 'none',
+        matchedVideoId: '',
+        matchedTitle: '',
+        liveChecked: false,
+        recentLiveCount: 0,
+        reason: `Live channel lookup returned HTTP ${chRes.status}; continuing with local ledger.`,
+      };
+    }
+    const chJson = await chRes.json().catch(() => ({}));
+    const uploadsPlaylistId = String(chJson?.items?.[0]?.contentDetails?.relatedPlaylists?.uploads || '').trim();
+    if (!uploadsPlaylistId) {
+      return {
+        duplicate: false,
+        source: 'none',
+        matchedVideoId: '',
+        matchedTitle: '',
+        liveChecked: true,
+        recentLiveCount: 0,
+        reason: 'Live channel has no uploads playlist items yet.',
+      };
+    }
+
+    const plUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${encodeURIComponent(uploadsPlaylistId)}&maxResults=15`;
+    const plRes = await fetchImpl(plUrl, { headers, signal: AbortSignal.timeout(10000) });
+    if (!plRes.ok) {
+      return {
+        duplicate: false,
+        source: 'none',
+        matchedVideoId: '',
+        matchedTitle: '',
+        liveChecked: false,
+        recentLiveCount: 0,
+        reason: `Live playlistItems lookup returned HTTP ${plRes.status}.`,
+      };
+    }
+    const plJson = await plRes.json().catch(() => ({}));
+    const items = Array.isArray(plJson?.items) ? plJson.items : [];
+    for (const it of items) {
+      const liveTitle = String(it?.snippet?.title || '');
+      const liveVid = String(it?.snippet?.resourceId?.videoId || '');
+      const livePubMs = Date.parse(it?.snippet?.publishedAt || 0);
+      if (Number.isFinite(livePubMs) && livePubMs < cutoffMs) continue;
+      if (candidateTitle && liveTitle && titleSimilarity(candidateTitle, liveTitle) >= 0.85) {
+        return {
+          duplicate: true,
+          source: 'live_youtube_playlist',
+          matchedVideoId: liveVid,
+          matchedTitle: liveTitle,
+          liveChecked: true,
+          recentLiveCount: items.length,
+          reason: `Live YouTube channel already has matching upload "${liveTitle}" (${liveVid}).`,
+        };
+      }
+    }
+    return {
+      duplicate: false,
+      source: 'none',
+      matchedVideoId: '',
+      matchedTitle: '',
+      liveChecked: true,
+      recentLiveCount: items.length,
+      reason: `Reconciled cleanly against local ledger and ${items.length} recent live channel uploads.`,
+    };
+  } catch (err) {
+    return {
+      duplicate: false,
+      source: 'none',
+      matchedVideoId: '',
+      matchedTitle: '',
+      liveChecked: false,
+      recentLiveCount: 0,
+      reason: `Live playlist reconciliation skipped on network error: ${err?.message || err}`,
+    };
+  }
+}
+
+// ===========================================================================
+// ZENKURO AUTOPILOT V2 (PHASE 5) — HMAC-SHA256 N8N DISPATCH & SIGNED CALLBACKS
+// ===========================================================================
+
+export function signN8nPayload({ payload, secret }) {
+  const cleanSecret = String(secret || '').trim();
+  if (!cleanSecret) return '';
+  const body = typeof payload === 'string' ? payload : JSON.stringify(payload ?? {});
+  return `sha256=${crypto.createHmac('sha256', cleanSecret).update(body, 'utf8').digest('hex')}`;
+}
+
+export function verifyN8nDispatchPayload({
+  rawPayload = '',
+  signatureHeader = '',
+  secret = '',
+  maxSkewSec = 300,
+  nowMs = Date.now(),
+} = {}) {
+  const cleanSecret = String(secret || '').trim();
+  if (!cleanSecret) {
+    return { ok: false, code: 'MISSING_WEBHOOK_SECRET', reason: 'N8N_WEBHOOK_SECRET is not configured.' };
+  }
+  const body = typeof rawPayload === 'string' ? rawPayload : JSON.stringify(rawPayload ?? '');
+  if (!body || !body.trim()) {
+    return { ok: false, code: 'MISSING_PAYLOAD', reason: 'Empty n8n dispatch payload.' };
+  }
+  const providedSigRaw = String(signatureHeader || '').trim().replace(/^sha256=/i, '');
+  if (!/^[a-f0-9]{64}$/i.test(providedSigRaw)) {
+    return { ok: false, code: 'INVALID_HMAC_SIGNATURE', reason: 'Missing or malformed SHA-256 signature header.' };
+  }
+  const expectedHex = crypto.createHmac('sha256', cleanSecret).update(body, 'utf8').digest('hex');
+  const expectedBuf = Buffer.from(expectedHex, 'hex');
+  const providedBuf = Buffer.from(providedSigRaw.toLowerCase(), 'hex');
+  if (expectedBuf.length !== providedBuf.length || !crypto.timingSafeEqual(expectedBuf, providedBuf)) {
+    return { ok: false, code: 'INVALID_HMAC_SIGNATURE', reason: 'HMAC-SHA256 signature verification failed.' };
+  }
+
+  let parsed = null;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return { ok: false, code: 'INVALID_JSON_PAYLOAD', reason: 'Dispatch payload is not valid JSON.' };
+  }
+
+  const jobId = String(parsed?.job_id || parsed?.jobId || '').trim();
+  if (!/^[a-zA-Z0-9._:-]{6,80}$/.test(jobId)) {
+    return { ok: false, code: 'INVALID_JOB_ID', reason: 'Dispatch payload requires a valid job_id (6-80 safe chars).' };
+  }
+
+  const rawTs = parsed?.timestamp ?? parsed?.sent_at;
+  let tsMs = NaN;
+  if (typeof rawTs === 'number' && Number.isFinite(rawTs)) {
+    tsMs = rawTs > 1e12 ? rawTs : rawTs * 1000;
+  } else if (typeof rawTs === 'string' && rawTs.trim()) {
+    const num = Number(rawTs);
+    tsMs = Number.isFinite(num) ? (num > 1e12 ? num : num * 1000) : Date.parse(rawTs);
+  }
+  if (!Number.isFinite(tsMs)) {
+    return { ok: false, code: 'MISSING_TIMESTAMP', reason: 'Dispatch payload requires a valid timestamp for replay protection.' };
+  }
+  const skewSec = Math.abs(nowMs - tsMs) / 1000;
+  if (skewSec > Math.max(30, Number(maxSkewSec) || 300)) {
+    return {
+      ok: false,
+      code: 'REPLAY_TIMESTAMP_EXPIRED',
+      reason: `Dispatch timestamp skew ${Math.round(skewSec)}s exceeds replay window (${maxSkewSec}s).`,
+    };
+  }
+
+  return {
+    ok: true,
+    code: 'OK',
+    jobId,
+    topicOverride: String(parsed?.topic_override || parsed?.topicOverride || 'auto').trim(),
+    dryRun: parsed?.dry_run === true || String(parsed?.dry_run || '').toLowerCase() === 'true',
+    timestampMs: tsMs,
+    payload: parsed,
+    reason: 'HMAC-SHA256 signature and replay window verified.',
+  };
+}
+
+export function checkAndRecordDispatchJobId({
+  jobStore = {},
+  jobId = '',
+  metadata = {},
+  maxEntries = 200,
+  nowMs = Date.now(),
+} = {}) {
+  const cleanId = String(jobId || '').trim();
+  const nextStore = jobStore && typeof jobStore === 'object' ? { ...jobStore } : {};
+  if (!cleanId) {
+    return { duplicate: false, code: 'INVALID_JOB_ID', jobStore: nextStore, existing: null };
+  }
+  if (nextStore[cleanId]) {
+    return {
+      duplicate: true,
+      code: 'DUPLICATE_JOB_ID',
+      jobStore: nextStore,
+      existing: nextStore[cleanId],
+      reason: `job_id "${cleanId}" was already processed at ${nextStore[cleanId].recordedAt}.`,
+    };
+  }
+  nextStore[cleanId] = {
+    jobId: cleanId,
+    status: 'accepted',
+    recordedAt: new Date(nowMs).toISOString(),
+    ...metadata,
+  };
+  const keys = Object.keys(nextStore);
+  if (keys.length > maxEntries) {
+    keys
+      .sort((a, b) => Date.parse(nextStore[a]?.recordedAt || 0) - Date.parse(nextStore[b]?.recordedAt || 0))
+      .slice(0, keys.length - maxEntries)
+      .forEach((k) => delete nextStore[k]);
+  }
+  return { duplicate: false, code: 'OK', jobStore: nextStore, existing: null, reason: 'Job accepted.' };
+}
+
+export async function sendSignedN8nCallback({
+  callbackUrl = String(process.env.N8N_CALLBACK_URL || '').trim(),
+  webhookSecret = String(process.env.N8N_WEBHOOK_SECRET || '').trim(),
+  event = {},
+  dryRun = String(process.env.DRY_RUN || '').toLowerCase() === 'true',
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  const url = String(callbackUrl || '').trim();
+  if (!url) {
+    return { sent: false, skipped: true, code: 'CALLBACK_URL_NOT_CONFIGURED' };
+  }
+  if (!/^https:\/\//i.test(url)) {
+    return { sent: false, skipped: false, code: 'INSECURE_CALLBACK_URL', reason: 'N8N_CALLBACK_URL must use https://.' };
+  }
+  if (!webhookSecret) {
+    return { sent: false, skipped: false, code: 'MISSING_WEBHOOK_SECRET', reason: 'N8N_WEBHOOK_SECRET is required to sign callbacks.' };
+  }
+  const timestamp = Math.floor(Date.now() / 1000);
+  const bodyObj = {
+    schemaVersion: 'zenkuro-autopilot-v2',
+    timestamp,
+    job_id: String(event?.job_id || event?.jobId || '').trim(),
+    stage: String(event?.stage || 'stage_b').trim(),
+    outcomeCode: String(event?.outcomeCode || 'UNKNOWN').trim(),
+    channelHandle: String(event?.channelHandle || '@ZenkuroAnime').trim(),
+    youtubeVideoId: String(event?.youtubeVideoId || '').trim(),
+    youtubeUrl: String(event?.youtubeUrl || '').trim(),
+    qualityScore: Number.isFinite(Number(event?.qualityScore)) ? Number(event.qualityScore) : null,
+    rendererEngine: String(event?.rendererEngine || 'node22_canvas_ffmpeg'),
+    reason: String(event?.reason || '').slice(0, 240),
+  };
+  const bodyStr = JSON.stringify(bodyObj);
+  const signatureHeader = signN8nPayload({ payload: bodyStr, secret: webhookSecret });
+
+  if (dryRun) {
+    return {
+      sent: false,
+      skipped: true,
+      code: 'DRY_RUN',
+      signatureHeader,
+      payload: bodyObj,
+    };
+  }
+
+  try {
+    const res = await fetchImpl(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Zenkuro-Signature-256': signatureHeader,
+        'X-Zenkuro-Job-Id': bodyObj.job_id || 'cron',
+        'X-Zenkuro-Timestamp': String(timestamp),
+      },
+      body: bodyStr,
+      signal: AbortSignal.timeout(10000),
+    });
+    return {
+      sent: res.ok,
+      skipped: false,
+      status: res.status,
+      code: res.ok ? 'OK' : `HTTP_${res.status}`,
+      signatureHeader,
+    };
+  } catch (err) {
+    return { sent: false, skipped: false, code: 'NETWORK_ERROR', reason: err?.message || String(err) };
+  }
+}
+
+// ===========================================================================
+// ZENKURO AUTOPILOT V2 (PHASES 6 & 7) — STAGING UNLISTED & UNATTENDED PUBLIC MODES
+// ===========================================================================
+
+export function resolvePublishOperationalMode({
+  env = process.env,
+  botConfig = {},
+  adaptiveSchedule = null,
+} = {}) {
+  const paused = isKillSwitchPaused(env);
+  const stagingOnly = String(env?.STAGING_UNLISTED_ONLY || '').trim().toLowerCase() === 'true';
+  const unattendedMode = String(env?.UNATTENDED_AUTOPILOT_MODE || '').trim().toLowerCase() === 'true';
+  const autopublishEnabled = String(env?.AUTOPUBLISH_ENABLED || '').trim().toLowerCase() === 'true';
+  const requestedVisibility = String(env?.TARGET_VISIBILITY || botConfig?.youtubePrivacy || 'unlisted')
+    .trim()
+    .toLowerCase();
+  const expectedChannelId = String(
+    env?.EXPECTED_CHANNEL_ID ||
+      botConfig?.youtubeChannelId ||
+      botConfig?.geminiBrain?.channelFleet?.[0]?.expectedChannelId ||
+      ''
+  ).trim();
+  const hasLockedChannel = /^UC[a-zA-Z0-9_-]{18,30}$/.test(expectedChannelId);
+  const configCap = Math.max(1, Math.min(3, Number(botConfig?.reliability?.maxShortsPerDay || 1)));
+
+  if (paused) {
+    return {
+      mode: stagingOnly ? 'staging_unlisted' : unattendedMode ? 'unattended_public' : 'manual_protected',
+      allowed: false,
+      code: 'PAUSED_KILL_SWITCH',
+      effectiveVisibility: 'unlisted',
+      maxDailyCap: 0,
+      expectedChannelId,
+      environmentName: stagingOnly ? 'youtube-staging' : unattendedMode ? 'youtube-autopilot-public' : 'youtube-public',
+      reason: 'Global PAUSED kill switch is active.',
+    };
+  }
+
+  // Phase 6: Dedicated Unlisted Staging Mode (fail-closed against accidental public upload)
+  if (stagingOnly) {
+    if (requestedVisibility === 'public') {
+      return {
+        mode: 'staging_unlisted',
+        allowed: false,
+        code: 'STAGING_PUBLIC_FORBIDDEN',
+        effectiveVisibility: 'unlisted',
+        maxDailyCap: 1,
+        expectedChannelId,
+        environmentName: 'youtube-staging',
+        reason: 'STAGING_UNLISTED_ONLY=true forbids TARGET_VISIBILITY=public.',
+      };
+    }
+    if (!hasLockedChannel) {
+      return {
+        mode: 'staging_unlisted',
+        allowed: false,
+        code: 'CHANNEL_LOCK_MISSING',
+        effectiveVisibility: 'unlisted',
+        maxDailyCap: 1,
+        expectedChannelId,
+        environmentName: 'youtube-staging',
+        reason: 'Staging upload requires a verified EXPECTED_CHANNEL_ID lock.',
+      };
+    }
+    return {
+      mode: 'staging_unlisted',
+      allowed: true,
+      code: 'OK',
+      effectiveVisibility: 'unlisted',
+      maxDailyCap: 1,
+      expectedChannelId,
+      environmentName: 'youtube-staging',
+      reason: 'Phase 6 Unlisted Staging mode verified (strictly unlisted, channel-locked).',
+    };
+  }
+
+  // Phase 7: Dedicated Unattended Autopilot Public Mode (separate from manual youtube-public)
+  if (unattendedMode) {
+    if (!autopublishEnabled) {
+      return {
+        mode: 'unattended_public',
+        allowed: false,
+        code: 'AUTOPUBLISH_DISABLED',
+        effectiveVisibility: 'unlisted',
+        maxDailyCap: 0,
+        expectedChannelId,
+        environmentName: 'youtube-autopilot-public',
+        reason: 'Unattended public publishing requires explicit AUTOPUBLISH_ENABLED=true in youtube-autopilot-public.',
+      };
+    }
+    if (!hasLockedChannel) {
+      return {
+        mode: 'unattended_public',
+        allowed: false,
+        code: 'CHANNEL_LOCK_MISSING',
+        effectiveVisibility: 'unlisted',
+        maxDailyCap: 0,
+        expectedChannelId,
+        environmentName: 'youtube-autopilot-public',
+        reason: 'Unattended public publishing requires a verified EXPECTED_CHANNEL_ID lock.',
+      };
+    }
+    const envCapRaw = Number(env?.AUTOPILOT_DAILY_CAP);
+    const startingCap = Number.isFinite(envCapRaw) && envCapRaw >= 0 ? Math.min(2, Math.floor(envCapRaw)) : 1;
+    const adaptiveCap =
+      adaptiveSchedule && Number.isFinite(Number(adaptiveSchedule?.recommendedDailyCap))
+        ? Math.max(0, Math.min(2, Math.floor(Number(adaptiveSchedule.recommendedDailyCap))))
+        : startingCap;
+    const effectiveCap = Math.min(configCap, Math.min(2, adaptiveSchedule ? adaptiveCap : startingCap));
+    if (effectiveCap <= 0) {
+      return {
+        mode: 'unattended_public',
+        allowed: false,
+        code: 'ADAPTIVE_ZERO_DAY',
+        effectiveVisibility: 'public',
+        maxDailyCap: 0,
+        expectedChannelId,
+        environmentName: 'youtube-autopilot-public',
+        reason: String(adaptiveSchedule?.reason || 'Adaptive schedule set daily cap to 0 Shorts today.'),
+      };
+    }
+    return {
+      mode: 'unattended_public',
+      allowed: true,
+      code: 'OK',
+      effectiveVisibility: requestedVisibility === 'unlisted' ? 'unlisted' : 'public',
+      maxDailyCap: effectiveCap,
+      expectedChannelId,
+      environmentName: 'youtube-autopilot-public',
+      reason: `Phase 7 Unattended Public mode active (cap=${effectiveCap}/day, channel=${expectedChannelId}).`,
+    };
+  }
+
+  // Preserved Manual Protected Environment (youtube-public)
+  return {
+    mode: 'manual_protected',
+    allowed: true,
+    code: 'OK',
+    effectiveVisibility: requestedVisibility === 'public' ? 'public' : 'unlisted',
+    maxDailyCap: configCap,
+    expectedChannelId,
+    environmentName: 'youtube-public',
+    reason: 'Protected manual publishing mode (youtube-public environment preserved).',
+  };
+}
+
+export function buildStagingVerificationReceipt({
+  videoId = '',
+  channelId = '',
+  expectedChannelId = '',
+  privacyStatus = 'unlisted',
+  ffprobeVerification = null,
+  rightsPassed = false,
+  humanReviewQueueCount = 0,
+  qualityScore = 0,
+  postUploadVerified = false,
+  rendererEngine = 'node22_canvas_ffmpeg',
+  nowMs = Date.now(),
+} = {}) {
+  const channelMatches = Boolean(channelId && expectedChannelId && channelId === expectedChannelId);
+  const isUnlisted = String(privacyStatus || '').toLowerCase() === 'unlisted';
+  const ffprobeOk =
+    Boolean(ffprobeVerification) &&
+    ffprobeVerification.aspectRatioStatus === 'verified_vertical' &&
+    ffprobeVerification.shortClassification === 'confirmed_short';
+  const qualityOk = Number(qualityScore || 0) >= 80;
+  const rightsOk = Boolean(rightsPassed) && Number(humanReviewQueueCount || 0) === 0;
+  const readyForPhase7Cutover = Boolean(
+    videoId && channelMatches && isUnlisted && ffprobeOk && qualityOk && rightsOk && postUploadVerified
+  );
+
+  return {
+    schemaVersion: 'zenkuro-staging-receipt-v2',
+    verifiedAt: new Date(nowMs).toISOString(),
+    videoId: String(videoId || ''),
+    youtubeUrl: videoId ? `https://youtube.com/shorts/${videoId}` : '',
+    channelId: String(channelId || ''),
+    expectedChannelId: String(expectedChannelId || ''),
+    channelMatches,
+    privacyStatus: String(privacyStatus || ''),
+    isUnlisted,
+    ffprobeOk,
+    ffprobeVerification: ffprobeVerification || null,
+    rightsOk,
+    humanReviewQueueCount: Number(humanReviewQueueCount || 0),
+    qualityScore: Number(qualityScore || 0),
+    postUploadVerified: Boolean(postUploadVerified),
+    rendererEngine: String(rendererEngine || 'node22_canvas_ffmpeg'),
+    readyForPhase7Cutover,
+  };
+}
+
+// ===========================================================================
+// ZENKURO AUTOPILOT V2 (PHASE 8) — 2h/24h/48h/7d ANALYTICS HARVEST & ADAPTIVE CADENCE
+// ===========================================================================
+
+export const ANALYTICS_CHECKPOINT_HOURS = [
+  { label: '2h', hours: 2 },
+  { label: '24h', hours: 24 },
+  { label: '48h', hours: 48 },
+  { label: '7d', hours: 168 },
+];
+
+export function identifyDueAnalyticsCheckpoints({
+  uploadLog = [],
+  botMemoryStore = {},
+  nowMs = Date.now(),
+  maxLookbackDays = 14,
+} = {}) {
+  const entries = Array.isArray(uploadLog) ? uploadLog : [];
+  const videosMap =
+    botMemoryStore && typeof botMemoryStore === 'object' && botMemoryStore.videos && typeof botMemoryStore.videos === 'object'
+      ? botMemoryStore.videos
+      : {};
+  const maxAgeHours = Math.max(7 * 24, Number(maxLookbackDays || 14) * 24);
+  const due = [];
+
+  for (const row of entries) {
+    const videoId = String(row?.youtubeVideoId || row?.platformPostId || '').trim();
+    if (!videoId) continue;
+    const outcome = String(row?.outcomeCode || '').toUpperCase();
+    if (outcome === 'REJECTED' || outcome === 'UPLOADING' || outcome === 'UPLOAD_FAILED') continue;
+    const uploadedAtMs = Date.parse(row?.uploadedAt || row?.createdAt || 0);
+    if (!Number.isFinite(uploadedAtMs)) continue;
+    const ageHours = (nowMs - uploadedAtMs) / 3600000;
+    if (ageHours < 2 || ageHours > maxAgeHours) continue;
+
+    const existingCheckpoints = videosMap[videoId]?.checkpoints || {};
+    for (const cp of ANALYTICS_CHECKPOINT_HOURS) {
+      if (ageHours >= cp.hours && !existingCheckpoints[cp.label]) {
+        due.push({
+          videoId,
+          checkpointLabel: cp.label,
+          checkpointHours: cp.hours,
+          ageHours: Number(ageHours.toFixed(2)),
+          uploadedAt: new Date(uploadedAtMs).toISOString(),
+          title: String(row?.youtubeTitle || row?.title || ''),
+          animeTitle: String(row?.animeTitle || ''),
+          formatId: String(row?.formatId || row?.format || 'character_spotlight'),
+          hookPattern: String(row?.hookPattern || row?.detectedHookPattern || 'unknown'),
+        });
+      }
+    }
+  }
+  return due;
+}
+
+export function recordIsolatedAnalyticsSnapshot({
+  botMemoryStore = {},
+  creatorMemoryStore = {},
+  uploadRecord = {},
+  checkpointLabel = '24h',
+  metrics = {},
+  dataSource = 'bot_autopilot',
+  nowMs = Date.now(),
+} = {}) {
+  const videoId = String(uploadRecord?.videoId || uploadRecord?.youtubeVideoId || '').trim();
+  const nextBot = {
+    storeType: 'bot_performance_memory',
+    updatedAt: new Date(nowMs).toISOString(),
+    videos: { ...(botMemoryStore?.videos || {}) },
+  };
+  const nextCreator = {
+    storeType: 'creator_editing_memory',
+    updatedAt: creatorMemoryStore?.updatedAt || new Date(nowMs).toISOString(),
+    videos: { ...(creatorMemoryStore?.videos || {}) },
+  };
+  if (!videoId) {
+    return { recorded: false, targetStore: 'none', botMemoryStore: nextBot, creatorMemoryStore: nextCreator };
+  }
+
+  const snapshot = {
+    checkpointLabel: String(checkpointLabel || '24h'),
+    capturedAt: new Date(nowMs).toISOString(),
+    views: Math.max(0, Number(metrics?.views || 0)),
+    likes: Math.max(0, Number(metrics?.likes || 0)),
+    comments: Math.max(0, Number(metrics?.comments || 0)),
+    averageViewPercentage: Number.isFinite(Number(metrics?.averageViewPercentage))
+      ? Number(metrics.averageViewPercentage)
+      : null,
+    viewsPerHour: Number.isFinite(Number(metrics?.viewsPerHour))
+      ? Number(Number(metrics.viewsPerHour).toFixed(2))
+      : null,
+  };
+
+  // Strict data isolation: bot uploads NEVER write to creator-editing-memory.json
+  if (dataSource === 'human_creator') {
+    const prev = nextCreator.videos[videoId] || {
+      videoId,
+      title: String(uploadRecord?.title || ''),
+      animeTitle: String(uploadRecord?.animeTitle || ''),
+      checkpoints: {},
+    };
+    nextCreator.videos[videoId] = {
+      ...prev,
+      checkpoints: { ...(prev.checkpoints || {}), [snapshot.checkpointLabel]: snapshot },
+    };
+    nextCreator.updatedAt = new Date(nowMs).toISOString();
+    return { recorded: true, targetStore: 'creator_editing_memory', botMemoryStore: nextBot, creatorMemoryStore: nextCreator };
+  }
+
+  const prev = nextBot.videos[videoId] || {
+    videoId,
+    title: String(uploadRecord?.title || uploadRecord?.youtubeTitle || ''),
+    animeTitle: String(uploadRecord?.animeTitle || ''),
+    formatId: String(uploadRecord?.formatId || 'character_spotlight'),
+    hookPattern: String(uploadRecord?.hookPattern || 'unknown'),
+    uploadedAt: String(uploadRecord?.uploadedAt || ''),
+    checkpoints: {},
+  };
+  nextBot.videos[videoId] = {
+    ...prev,
+    checkpoints: { ...(prev.checkpoints || {}), [snapshot.checkpointLabel]: snapshot },
+  };
+  return { recorded: true, targetStore: 'bot_performance_memory', botMemoryStore: nextBot, creatorMemoryStore: nextCreator };
+}
+
+export function computeAdaptivePublishingCadence({
+  botMemoryStore = {},
+  uploadLog = [],
+  trendConfidenceHistory = [],
+  currentSoftMix = { flagshipTrending: 0.45, evergreenCore: 0.35, emergingBreakout: 0.2 },
+  paused = false,
+  circuitBreakerTripped = false,
+  minDailyCap = 0,
+  maxDailyCap = 2,
+  baseDailyCap = 1,
+  nowMs = Date.now(),
+} = {}) {
+  const videos = Object.values(botMemoryStore?.videos || {});
+  const cutoff14d = nowMs - 14 * 86400000;
+  const recentLogs = (Array.isArray(uploadLog) ? uploadLog : []).filter(
+    (u) => Date.parse(u?.uploadedAt || 0) >= cutoff14d
+  );
+  const recentRejections = recentLogs.filter(
+    (u) => String(u?.outcomeCode || '').toUpperCase() === 'REJECTED'
+  ).length;
+
+  const confNums = (Array.isArray(trendConfidenceHistory) ? trendConfidenceHistory : [])
+    .map((x) => Number(x))
+    .filter((n) => Number.isFinite(n));
+  const avgConfidence = confNums.length > 0 ? confNums.reduce((a, b) => a + b, 0) / confNums.length : 65;
+
+  const cp24Views = [];
+  const cp24Ret = [];
+  const hookStats = {};
+  const formatStats = {};
+
+  for (const v of videos) {
+    const cp24 = v?.checkpoints?.['24h'] || v?.checkpoints?.['48h'] || v?.checkpoints?.['7d'];
+    if (!cp24) continue;
+    const views = Number(cp24.views || 0);
+    cp24Views.push(views);
+    if (Number.isFinite(Number(cp24.averageViewPercentage))) {
+      cp24Ret.push(Number(cp24.averageViewPercentage));
+    }
+    const hk = String(v?.hookPattern || 'unknown');
+    hookStats[hk] = hookStats[hk] || { count: 0, totalViews: 0 };
+    hookStats[hk].count += 1;
+    hookStats[hk].totalViews += views;
+
+    const fmt = String(v?.formatId || 'character_spotlight');
+    formatStats[fmt] = formatStats[fmt] || { count: 0, totalViews: 0 };
+    formatStats[fmt].count += 1;
+    formatStats[fmt].totalViews += views;
+  }
+
+  const median = (arr) => {
+    if (!arr.length) return 0;
+    const sorted = [...arr].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+  };
+
+  const median24hViews = Math.round(median(cp24Views));
+  const medianAvgViewPct = Number(median(cp24Ret).toFixed(1));
+  const sampleCount = cp24Views.length;
+
+  let recommendedDailyCap = Math.max(minDailyCap, Math.min(maxDailyCap, Number(baseDailyCap) || 1));
+  let tier = 'baseline_1_per_day';
+  let reason = `Baseline 1 Short/day (24h analytics sample=${sampleCount}/5, median24hViews=${median24hViews}).`;
+
+  if (paused || circuitBreakerTripped || recentRejections > 0) {
+    recommendedDailyCap = 0;
+    tier = 'halted_safety';
+    reason = paused
+      ? 'Global PAUSED kill switch active -> 0 Shorts/day.'
+      : circuitBreakerTripped
+        ? 'Circuit breaker tripped -> 0 Shorts/day.'
+        : `Detected ${recentRejections} rejected upload(s) in last 14d -> 0 Shorts/day pending review.`;
+  } else if (confNums.length >= 2 && avgConfidence < 50) {
+    recommendedDailyCap = 0;
+    tier = 'zero_low_confidence';
+    reason = `Recent trend confidence avg (${avgConfidence.toFixed(1)}) < 50 -> 0 Shorts/day (skip weak days).`;
+  } else if (sampleCount >= 5 && (median24hViews >= 2500 || medianAvgViewPct >= 75) && avgConfidence >= 65) {
+    recommendedDailyCap = Math.min(maxDailyCap, 2);
+    tier = 'scale_up_2_per_day';
+    reason = `Evidence-backed scale-up to 2 Shorts/day (sample=${sampleCount}, median24hViews=${median24hViews}, medianRet=${medianAvgViewPct}%, avgConf=${avgConfidence.toFixed(1)}).`;
+  }
+
+  // Bounded soft franchise discovery preference adjustment (never a rigid quota)
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const baseFlag = Number(currentSoftMix?.flagshipTrending ?? 0.45);
+  const baseEver = Number(currentSoftMix?.evergreenCore ?? 0.35);
+  const baseEmer = Number(currentSoftMix?.emergingBreakout ?? 0.2);
+  let flag = baseFlag;
+  let ever = baseEver;
+  let emer = baseEmer;
+  if (sampleCount >= 5 && median24hViews >= 2500) {
+    emer = clamp(baseEmer + 0.05, 0.1, 0.35);
+    flag = clamp(baseFlag, 0.3, 0.55);
+    ever = clamp(1 - flag - emer, 0.15, 0.45);
+  }
+  const sum = flag + ever + emer || 1;
+  const updatedSoftFranchiseMix = {
+    flagshipTrending: Number((flag / sum).toFixed(2)),
+    evergreenCore: Number((ever / sum).toFixed(2)),
+    emergingBreakout: Number((1 - Number((flag / sum).toFixed(2)) - Number((ever / sum).toFixed(2))).toFixed(2)),
+  };
+
+  const topHookPatterns = Object.entries(hookStats)
+    .map(([pattern, st]) => ({ pattern, count: st.count, avgViews: Math.round(st.totalViews / Math.max(1, st.count)) }))
+    .sort((a, b) => b.avgViews - a.avgViews)
+    .slice(0, 4);
+
+  return {
+    schemaVersion: 'zenkuro-adaptive-schedule-v2',
+    updatedAt: new Date(nowMs).toISOString(),
+    recommendedDailyCap,
+    tier,
+    reason,
+    metricsSummary: {
+      sampleCount24hPlus: sampleCount,
+      median24hViews,
+      medianAvgViewPct,
+      recentRejections14d: recentRejections,
+      recentTrendConfidenceAvg: Number(avgConfidence.toFixed(1)),
+    },
+    updatedSoftFranchiseMix,
+    topHookPatterns,
+    recommendedUtcHours: recommendedDailyCap >= 2 ? [10, 17] : recommendedDailyCap === 1 ? [14] : [],
   };
 }
 

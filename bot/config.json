@@ -1,17 +1,57 @@
 {
   "version": "v16",
   "reliability": {
-    "maxShortsPerDay": 1,
-    "maxUploadsPerDay": 1,
-    "maxDailyUploads": 1,
+    "maxShortsPerDay": 3,
+    "maxUploadsPerDay": 3,
+    "maxDailyUploads": 3,
     "youtubeDailyQuotaLimit": 10000,
-    "quotaUnitsPerUpload": 1600,
+    "searchDailyCallLimit": 100,
+    "insertDailyCallLimit": 100,
+    "searchUnitCostPerCall": 1,
+    "insertUnitCostPerCall": 1,
+    "generalUnitsPerPublishedVideo": 102,
     "maxHoursSinceLastUpload": 36,
     "circuitBreakerMaxFailures": 3,
     "noUploadWarnThreshold": 3,
     "noUploadCriticalThreshold": 7,
     "backoffBaseDelayMs": 1200,
     "backoffMaxAttempts": 4
+  },
+  "trendResearch": {
+    "enabled": true,
+    "windowsHours": [
+      24,
+      72,
+      168
+    ],
+    "targetCandidatesMin": 30,
+    "targetCandidatesMax": 50,
+    "minConfidenceScore": 55,
+    "allowZeroShortDays": true,
+    "maxQueriesPerRun": 8,
+    "resultsPerQuery": 8,
+    "softFranchiseMix": {
+      "coreBlackClover": 0.45,
+      "highVelocityShonen": 0.35,
+      "seasonalBreakout": 0.2
+    }
+  },
+  "directorV2": {
+    "enabled": true,
+    "useTrendBrief": true,
+    "maxTitleOverlapRatio": 0.65,
+    "enforceFourPillars": true,
+    "zenkuroVoiceIdentity": "cinematic_analytical_shonen"
+  },
+  "rendererEngine": {
+    "primary": "node22_canvas_ffmpeg",
+    "runtimeTarget": "node-22-lts",
+    "featureFlag": "ZENKURO_RENDERER_ENGINE",
+    "voiceFallbackChain": [
+      "gemini_tts",
+      "kokoro_onnx_int8"
+    ],
+    "legacyFallbackRetained": true
   },
   "winnerBlueprint": {
     "referenceVideoId": "niplKiLJ7eY",
@@ -28,6 +68,72 @@
     "dailyLaunchCap": 3,
     "uniqueVariationRequired": true,
     "policyNote": "Clones winning pacing, 100% full-bleed peak_op_sakuga visual energy, 130 BPM phonk ducking, and awakening hook structure into fresh unique Shorts (never byte-identical re-uploads)."
+  },
+  "peakV10Fusion": {
+    "enabled": true,
+    "edition": "peak_v10_fusion",
+    "fusedFrom": {
+      "v10": [
+        "peak_op_sakuga_30fps_canvas",
+        "multi_scene_3_plates",
+        "16_22s_ultra_replay",
+        "silenceremove_dead_air",
+        "auto_debate_comment"
+      ],
+      "v11": [
+        "analyzeAudioBeatGrid",
+        "generateCinematicTensionDropWav",
+        "generateTransitionSfxWav"
+      ],
+      "v13": [
+        "zero_yt_dlp",
+        "zero_unvetted_shells",
+        "verified_asset_manifest",
+        "concurrency_lock"
+      ],
+      "v16": [
+        "gemini_tts_to_kokoro_onnx",
+        "cropdetect_limit_2",
+        "skills_engine_mjs",
+        "bench_fallback",
+        "circuit_breaker_pause_json",
+        "telegram_run_summary",
+        "3x_daily_quota_safe"
+      ]
+    },
+    "scenePlateCount": 3,
+    "preferredAtmosphere": "peak_op_sakuga",
+    "preferredBpm": 130,
+    "ultraReplayRangeSec": [
+      16,
+      22
+    ],
+    "autoPostDebateComment": true
+  },
+  "fourPillarsEngine": {
+    "enabled": true,
+    "pillar1HookMaxSec": 1.7,
+    "pillar2VisualResetRangeSec": [
+      1.8,
+      3.2
+    ],
+    "pillar3PayoffClimaxBeatLock": true,
+    "pillar4SeamlessSyntaxLoop": true,
+    "maxLoopTailMarginSec": 0.35
+  },
+  "nafay3dStyleLibrary": {
+    "enabled": true,
+    "referenceUrl": "https://nafay3d.com",
+    "defaultPreset": "nafay_punch_sakuga",
+    "activePresets": [
+      "nafay_punch_sakuga",
+      "nafay_comic_panels",
+      "nafay_versus_split",
+      "nafay_tier_countdown",
+      "nafay_visual_novel_lore"
+    ],
+    "captionStyle": "punch_captions_1_to_3_words_tilted_gold",
+    "syncEngine": "speech_island_syllable_sync_v17"
   },
   "qualityGate": {
     "enabled": true,
@@ -109,6 +215,43 @@
     "pinterestStub": {
       "enabled": true
     }
+  },
+  "n8nIntegration": {
+    "enabled": true,
+    "dispatchEventType": "zenkuro_autopilot_trigger",
+    "requireHmacSignature": true,
+    "maxReplaySkewSec": 300,
+    "requireHttpsCallback": true,
+    "jobLedgerPath": "analytics/n8n-jobs.json"
+  },
+  "stagingUpload": {
+    "enabled": true,
+    "githubEnvironment": "youtube-staging",
+    "enforcedVisibility": "unlisted",
+    "requireChannelLock": true,
+    "receiptPath": "output/staging-receipt.json"
+  },
+  "unattendedAutopilot": {
+    "githubEnvironment": "youtube-autopilot-public",
+    "manualProtectedEnvironmentPreserved": "youtube-public",
+    "requireAutopublishEnabledVar": true,
+    "startingDailyCap": 1,
+    "adaptiveMaxDailyCap": 2,
+    "expectedChannelId": "UCHZtyjEhdx6MFqo7HDt4Sfw"
+  },
+  "analyticsFeedbackLoop": {
+    "enabled": true,
+    "checkpointHours": [
+      2,
+      24,
+      48,
+      168
+    ],
+    "isolatedBotMemoryPath": "analytics/bot-performance-memory.json",
+    "isolatedCreatorMemoryPath": "analytics/creator-editing-memory.json",
+    "adaptiveSchedulePath": "analytics/adaptive-schedule.json",
+    "scaleUpMinSampleCount": 5,
+    "scaleUpMinMedian24hViews": 2500
   },
   "publishStageDefault": "autonomous_quality_gated",
   "autopilotMode": "autonomous_quality_gated",
@@ -265,23 +408,21 @@
     "titleHashtagGuardPrompt": "Keep Short titles <= 52 chars (plus clean intact hashtags under 95 chars total) and 16:9 Video titles <= 68 chars. Never allow trailing words or hashtags to be cut mid-token like #ReincarnatedAsA; drop whole hashtags cleanly before exceeding character limits.",
     "minPublishScore": 80
   },
-  "scheduleSummary": "One private-draft Shorts run per day at 10:00 UTC",
+  "scheduleSummary": "Daily short_9x16 Auto-Upload (10:00 UTC)",
   "channelHandle": "@ZenkuroAnime",
-  "youtubeChannelId": "",
+  "youtubeChannelId": "UCHZtyjEhdx6MFqo7HDt4Sfw",
   "slot1Mode": "narrator_recap",
   "slot2Mode": "narrator_recap",
   "slot1UtcHour": 10,
   "watchlist": [
-    "Reincarnated as a Sword",
-    "The Eminence in Shadow",
-    "Solo Leveling",
     "Black Clover",
-    "Jujutsu Kaisen",
+    "Solo Leveling",
     "One Piece",
+    "Jujutsu Kaisen",
     "Bleach"
   ],
   "autoPickTrending": true,
-  "visualSourceMode": "licensed_or_generated_only",
+  "visualSourceMode": "anilist_plus_stock",
   "visualRenderer": "html_anime_film",
   "codeAnimationStyle": "auto_agent",
   "agentEngine": "native_gemini",
@@ -299,7 +440,7 @@
   "minSafetyScore": 75,
   "defaultVoice": "Fenrir",
   "language": "English",
-  "youtubePrivacy": "private",
+  "youtubePrivacy": "public",
   "maxTargetDurationSec": 20,
   "autoFitVoiceDuration": true,
   "autoPostDebateComment": true,
@@ -342,7 +483,7 @@
         "language": "English",
         "dailyUploadCap": 2,
         "refreshTokenSecretName": "YT_REFRESH_TOKEN",
-        "expectedChannelId": "",
+        "expectedChannelId": "UCHZtyjEhdx6MFqo7HDt4Sfw",
         "active": true
       },
       {

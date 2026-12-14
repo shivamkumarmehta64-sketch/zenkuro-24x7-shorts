@@ -1,0 +1,54 @@
+name: ZENKURO Phase 8 — Analytics Feedback Loop & Adaptive Cadence (@ZenkuroAnime)
+
+on:
+  schedule:
+    # Runs every 6 hours to harvest 2h / 24h / 48h / 7d checkpoints into isolated bot memory
+    - cron: '15 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry-run without committing analytics updates (true/false)'
+        required: false
+        default: 'false'
+
+concurrency:
+  group: zenkuro-analytics-feedback-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  harvest-analytics:
+    if: ${{ vars.PAUSED != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Harvest 2h/24h/48h/7d Checkpoints & Compute Adaptive 0-2/Day Schedule
+        env:
+          PAUSED: ${{ vars.PAUSED }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          N8N_WEBHOOK_SECRET: ${{ secrets.N8N_WEBHOOK_SECRET }}
+          N8N_CALLBACK_URL: ${{ secrets.N8N_CALLBACK_URL }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: node bot/harvest-analytics.mjs
+      - name: Commit Isolated Bot Analytics & Adaptive Schedule
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: |
+          git config user.name "anime-shorts-ai-bot"
+          git config user.email "bot@users.noreply.github.com"
+          for f in analytics/bot-performance-memory.json analytics/adaptive-schedule.json analytics/api-quota-state.json; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(analytics): harvest 2h/24h/48h/7d checkpoints & adaptive schedule"
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME:-main}"
+            git push
+          fi

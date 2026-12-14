@@ -1,0 +1,50 @@
+name: ZENKURO Manual Protected Publish (@ZenkuroAnime)
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_run_id:
+        description: 'Optional GitHub Actions run ID containing Videos-to-Backup artifact'
+        required: false
+        default: ''
+      visibility:
+        description: 'Target YouTube visibility (unlisted or public)'
+        required: true
+        default: 'unlisted'
+      dry_run:
+        description: 'Dry-run validation only (true/false)'
+        required: false
+        default: 'true'
+
+concurrency:
+  group: zenkuro-manual-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  manual-publish-protected:
+    # Preserves protected youtube-public GitHub Environment with required human reviewers
+    environment: youtube-public
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Stage B — Manual Protected Publish (youtube-public)
+        env:
+          PAUSED: ${{ vars.PAUSED }}
+          UNATTENDED_AUTOPILOT_MODE: 'false'
+          STAGING_UNLISTED_ONLY: 'false'
+          EXPECTED_CHANNEL_ID: ${{ vars.EXPECTED_CHANNEL_ID || 'UCHZtyjEhdx6MFqo7HDt4Sfw' }}
+          TARGET_VISIBILITY: ${{ github.event.inputs.visibility || 'unlisted' }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'true' }}
+        run: node bot/publish-approved.mjs

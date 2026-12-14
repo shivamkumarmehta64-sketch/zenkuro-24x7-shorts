@@ -1,0 +1,112 @@
+{
+  "name": "ZENKURO Autopilot V2 — Signed GitHub Dispatch & Callback (@ZenkuroAnime)",
+  "active": false,
+  "nodes": [
+    {
+      "id": "schedule-trigger",
+      "name": "Daily Adaptive Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sign-payload",
+      "name": "Build & HMAC-Sign Dispatch Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst secret = $env.N8N_WEBHOOK_SECRET || '';\nconst payloadObj = { job_id: `zenkuro-${Date.now()}`, timestamp: Math.floor(Date.now() / 1000), topic_override: 'auto', dry_run: true };\nconst raw_payload = JSON.stringify(payloadObj);\nconst signature = 'sha256=' + crypto.createHmac('sha256', secret).update(raw_payload, 'utf8').digest('hex');\nreturn [{ json: { event_type: 'zenkuro_autopilot_trigger', client_payload: { raw_payload, signature, job_id: payloadObj.job_id, topic_override: payloadObj.topic_override, dry_run: String(payloadObj.dry_run) } } }];"
+      }
+    },
+    {
+      "id": "github-dispatch",
+      "name": "GitHub repository_dispatch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/shivamkumarmehta64-sketch/zenkuro-24x7-shorts/dispatches",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.GITHUB_DISPATCH_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}"
+      }
+    },
+    {
+      "id": "callback-webhook",
+      "name": "Signed Status Callback Receiver",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        220,
+        560
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "zenkuro-autopilot-callback",
+        "responseMode": "onReceived"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Adaptive Schedule": {
+      "main": [
+        [
+          {
+            "node": "Build & HMAC-Sign Dispatch Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build & HMAC-Sign Dispatch Payload": {
+      "main": [
+        [
+          {
+            "node": "GitHub repository_dispatch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "meta": {
+    "templateVersion": "v2-phase5",
+    "securityNote": "Set N8N_WEBHOOK_SECRET identically in n8n and GitHub Secrets. Verify X-Zenkuro-Signature-256 on incoming callbacks."
+  }
+}

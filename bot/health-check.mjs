@@ -223,7 +223,7 @@ async function main() {
   const summaryLine = [
     `PAUSED=${paused || trippedPause}`,
     `OAuth=${oauthOk ? 'OK' : 'FAIL'}`,
-    `Quota=${quota.estimatedUsedUnits}/${quota.dailyLimit} (${quota.uploadsToday}/${quota.maxUploadsPerDay} uploads)`,
+    `Uploads=${quota.uploadsToday}/${quota.maxUploadsPerDay} (insert=${quota.buckets.videosInsert.usedCalls}/${quota.buckets.videosInsert.limitCalls}, search=${quota.buckets.searchList.usedCalls}/${quota.buckets.searchList.limitCalls}, pool=${quota.estimatedUsedUnits}/${quota.dailyLimit})`,
     `LastUpload=${hoursSinceLastUpload === null ? 'none' : `${hoursSinceLastUpload}h ago`}`,
     `NoUploadStreak=${noUploadStreak.consecutiveNoUploadRuns} (${noUploadStreak.severity})`,
     `Reenabled=${wfCheck.reenabled?.length || 0}`,

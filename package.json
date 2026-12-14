@@ -7,15 +7,13 @@
   "scripts": {
     "run": "node bot/generate-and-upload.mjs",
     "dry-run": "DRY_RUN=true node bot/generate-and-upload.mjs --dry-run",
-    "personal-editor": "node bot/personal-editor.mjs",
-    "edit-source": "node bot/edit-source-short.mjs",
-    "motion-graphics": "node bot/personal-editor.mjs && npx --yes hyperframes@0.10.40 check Output/hyperframes",
     "publish": "node bot/publish-approved.mjs",
     "run-summary": "node bot/run-summary.mjs",
     "bench:add": "node bot/bench-add.mjs",
     "health-check": "node bot/health-check.mjs",
     "channel:study": "node bot/channel-study.mjs",
     "weekly-analytics": "node bot/weekly-analytics.mjs",
+    "harvest-analytics": "node bot/harvest-analytics.mjs",
     "check-oauth": "node bot/check-oauth.mjs",
     "migrate-state": "node bot/migrate-analytics-state.mjs",
     "test": "node --test bot/v14.test.mjs"

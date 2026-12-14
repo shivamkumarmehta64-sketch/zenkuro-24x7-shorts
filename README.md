@@ -1,73 +1,22 @@
-# @ZenkuroAnime — Headless YouTube Shorts Rendering & Human-Gated Publishing
+# @ZenkuroAnime — Unattended 30+ Day YouTube Shorts Automation (100% Free Stack)
 
-## Personal Editor Workspace
-
-- `Raw Footage/`: source clips before rights verification.
-- `References/`: structural Shorts references and miss patterns; never copy frames, audio, watermarks, or overlays.
-- `Output/`: generated storyboard and QA reports.
-- `CLAUDE.md`: Zenkuro-specific editing rules and render contract.
-
-Generate a storyboard-first plan with:
-
-```bash
-npm run personal-editor -- --topic="Asta Defies the Devil" --franchise="Black Clover"
-```
-
-Generate and lint the optional HyperFrames motion-graphics overlay with:
-
-```bash
-npm run motion-graphics
-```
-
-## Daily Private-Draft Automation
-
-The configured default produces one 16-20 second Shorts draft per day at 10:00 UTC.
-It requires human private-draft approval before any YouTube upload and uses the
-45/35/20 franchise allocation recorded in `automation/shorts-production-brief.json`.
-
-## Claude Editing Skills
-
-The repository includes project-level adapters for the technical editing stack:
-
-- Faster-Whisper: word-level transcription and cut timing
-- Video-Use: transcript-first cutting, EDL, overlays, subtitles, preview, and QA
-- Herk Edit Kit / Short-Form Edit: edit policy, story beats, and vertical Shorts rules
-- HyperFrames: HTML/CSS motion graphics and deterministic composition lint/render
-- Claude Video Effects: named motion/zoom/overlay effects
-- Earshot: procedural SFX and motion-audio placement
-- FFmpeg: probe, encode, grade, concat, normalize, and verification
-
-Upstream sources:
-
-- https://github.com/SYSTRAN/faster-whisper
-- https://github.com/browser-use/video-use
-- https://github.com/nateherkai/herk-edit-kit
-- https://github.com/heygen-com/hyperframes
-- https://github.com/Vibha-Ramprakash/claude-video-effects
-- https://github.com/Leonxlnx/earshot
-- https://github.com/FFmpeg/FFmpeg
-
-The scheduled pipeline renders a Shorts review package on CPU-only GitHub Actions runners. Uploads are opt-in, and public publishing requires an explicit dispatch approval plus approval from the protected `youtube-public` environment. Inference providers are optional free tiers; their quotas and availability are not guaranteed.
+Built to run unattended for 30+ days using strictly free tools, with zero manual approval bottlenecks, automatic failover, policy-safe monetization safeguards, and instant Telegram observability.
 
 ## Workflows
-1. **`.github/workflows/anime-shorts-ai-manager.yml`**: Daily scheduled CPU render with concurrency lock and `PAUSED` kill switch. It checks out the pinned ZeroManaHQ renderer, runs technical/QC checks, and uploads a 14-day review artifact. Scheduled runs do not upload to YouTube.
+1. **`.github/workflows/anime-shorts-ai-manager.yml`**: Daily scheduled runner (10:00 UTC / 10:00 UTC) with concurrency lock, `PAUSED` kill switch, Stage A generation + auto quality gate + FFmpeg verification, Stage B auto-publish (with automatic `bench/manifest.json` fallback), and independent Instagram Reels & Pinterest Video Pin stub jobs.
 2. **`.github/workflows/daily-health-check.yml`**: Daily 06:00 UTC keep-alive & health check verifying Google OAuth token refresh, YouTube quota (< 3 uploads/day), last upload freshness (< 36h), re-enabling any `disabled_inactivity` workflow via GitHub API, detecting rejected/removed videos, and sending a one-line Telegram status (or urgent alert).
 3. **`.github/workflows/weekly-analytics.yml`**: Weekly Sunday 07:00 UTC analytics optimizer updating `analytics/director-dna.json` with a strict diversity cap (`maxFormatWeight: 0.35`, `minFormatWeight: 0.08`) so the channel never collapses into one repeated template.
 
-## GitHub Secrets & Repository Variables
-
+## Required GitHub Secrets & Repository Variables
 Configure under **Settings → Secrets and variables → Actions**:
 
-### Secrets for uploads and health notifications
-
-These are not needed for scheduled artifact-only rendering. YouTube secrets are needed only when an upload is explicitly requested.
-
+### Required Secrets
 | Secret | Purpose |
 | --- | --- |
 | `YT_CLIENT_ID` | Google OAuth Client ID (YouTube Data API v3) |
 | `YT_CLIENT_SECRET` | Google OAuth Client Secret |
 | `YT_REFRESH_TOKEN` | Long-lived OAuth refresh token for `@ZenkuroAnime` (Production OAuth app — not Testing mode!) |
-| `GEMINI_API_KEY` | Optional Google AI Studio free-tier scripting/vision provider |
+| `GEMINI_API_KEY` | Google AI Studio free-tier API key (runtime model discovery: Flash → Flash-Lite → Gemma) |
 | `TELEGRAM_TOKEN` | Telegram BotFather token for daily status & urgent failure alerts |
 | `TELEGRAM_CHAT_ID` | Your Telegram chat/user ID |
 
@@ -80,12 +29,6 @@ These are not needed for scheduled artifact-only rendering. YouTube secrets are 
 | `REPO_ADMIN_TOKEN` | Optional PAT with `actions:write` + `variables:write` so the circuit breaker can set `PAUSED=true` automatically |
 | `IG_USER_ID`, `IG_ACCESS_TOKEN`, `IG_APP_ID`, `IG_APP_SECRET` | Later stub: Instagram Reels Graph API + 30-day token refresh |
 | `PINTEREST_ACCESS_TOKEN`, `PINTEREST_BOARD_ID` | Later stub: Pinterest API v5 video pins |
-
-### Rendering, Review, and Publishing
-
-Run **Anime Shorts Management AI** from Actions with `dry_run: true` for contract tests, or leave it false to render. The default `publish_visibility: artifact-only` never uploads. Review the `zenkuro-short-review` artifact, including its QC report and rights manifest. The publisher accepts automatic verification only for exact, documented local sources: ZeroManaHQ's `procedural-manga-frame-v1` artwork, FFmpeg `lavfi` sine-wave audio tied to a known `media_pipeline.py` generator, and the project-authored `hermes_viral_template`. All remote model output, custom/external media, and voice services—including Microsoft Edge TTS—remain unverified until their applicable rights are confirmed. A recorded service-terms URL or free-tier availability is not by itself proof of commercial-use rights. Unverified manifests remain blocked from publishing.
-
-To request an upload, set `approve_publication: true` and choose `private`, `unlisted`, or `public`. Configure the `youtube-public` GitHub environment with required reviewers; the public job waits for that environment approval. Private/unlisted uploads use `youtube-staging`. YouTube OAuth secrets are only needed for these upload jobs. Never treat a QC score or environment approval as a substitute for rights verification.
 
 ### Repository Variables (`Settings → Variables → Actions`)
 | Variable | Default | Purpose |

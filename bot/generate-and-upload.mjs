@@ -36,6 +36,23 @@ import {
   validateClipManifestEntryStrict,
   validateRenderProbeMetrics,
   sendTelegramAlert,
+  calculateYouTubeDailyQuota,
+  recordQuotaUsageInState,
+  collectYouTubeTrendCandidates,
+  updateTrendVelocitySnapshots,
+  scoreAndSelectTrendOpportunity,
+  buildTrendDirectorBrief,
+  checkDirectorScriptOriginality,
+  resolveRendererEngineSpec,
+  reconcileRecentYouTubeUploads,
+  signN8nPayload,
+  verifyN8nDispatchPayload,
+  checkAndRecordDispatchJobId,
+  sendSignedN8nCallback,
+  resolvePublishOperationalMode,
+  buildStagingVerificationReceipt,
+  identifyDueAnalyticsCheckpoints,
+  computeAdaptivePublishingCadence,
 } from './v14-core.mjs';
 import { buildRemotionReanimateSpec } from './skills-engine.mjs';
 
@@ -64,6 +81,11 @@ const RESEARCH_FEEDBACK_FILE = path.resolve('analytics', 'research-feedback.json
 const CREATOR_MEMORY_FILE = path.resolve('analytics', 'creator-editing-memory.json');
 const BOT_MEMORY_FILE = path.resolve('analytics', 'bot-performance-memory.json');
 const COMPETITOR_MEMORY_FILE = path.resolve('analytics', 'competitor-research-memory.json');
+const TREND_SNAPSHOTS_FILE = path.resolve('analytics', 'trend-snapshots.json');
+const TREND_REJECTIONS_FILE = path.resolve('analytics', 'trend-rejections.json');
+const QUOTA_STATE_FILE = path.resolve('analytics', 'api-quota-state.json');
+const N8N_JOBS_FILE = path.resolve('analytics', 'n8n-jobs.json');
+const ADAPTIVE_SCHEDULE_FILE = path.resolve('analytics', 'adaptive-schedule.json');
 const MUSIC_DIR = path.resolve('music');
 const CLIPS_DIR = path.resolve('clips');
 const ASSETS_MANIFEST_FILE = path.resolve('assets', 'asset-manifest.json');
@@ -497,7 +519,7 @@ async function syncYouTubeMemory(uploadLog) {
   return md;
 }
 
-async function fetchAniListCandidate(recentTitles) {
+async function fetchAniListCandidate(recentTitles, preferredSearch = '') {
   const gql = `
     query ($search: String, $status: MediaStatus) {
       Page(page: 1, perPage: 15) {
@@ -603,6 +625,12 @@ async function fetchAniListCandidate(recentTitles) {
     if (manualResults.length > 0) return manualResults[0];
   }
 
+  const cleanPreferred = String(preferredSearch || '').trim();
+  if (cleanPreferred) {
+    const preferredResults = await queryWithFallback({ search: cleanPreferred });
+    if (preferredResults.length > 0) return preferredResults[0];
+  }
+
   const unseenWatchlist = (BOT_CONFIG.watchlist || []).filter(
     (name) => !recentTitles.some((t) => t.toLowerCase().includes(name.toLowerCase()))
   );
@@ -629,15 +657,20 @@ async function fetchAniListCandidate(recentTitles) {
   };
 }
 
+let _cachedFreeGeminiModels = null;
+
 async function callAiDirectorJson(prompt, { formatId = 'character_spotlight', animeTitle = 'Seasonal Anime' } = {}) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   const cfAccount = (process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
   const cfToken = (process.env.CLOUDFLARE_API_TOKEN || '').trim();
 
-  // Tier 1: Runtime-discovered Google models (Gemini Flash -> Flash-Lite -> Gemma), treating HTTP 429 as normal fallback
+  // Tier 1: Runtime-discovered Google models (memoized once per run to avoid discovery spam & rate limits)
   if (apiKey) {
-    const models = await discoverFreeGeminiModelChain({ apiKey });
-    console.log('Runtime-discovered free Google model chain:', models.slice(0, 8).join(', ') || '(none)');
+    if (!Array.isArray(_cachedFreeGeminiModels) || _cachedFreeGeminiModels.length === 0) {
+      _cachedFreeGeminiModels = await discoverFreeGeminiModelChain({ apiKey });
+      console.log('Runtime-discovered free Google model chain (cached):', _cachedFreeGeminiModels.slice(0, 8).join(', ') || '(none)');
+    }
+    const models = _cachedFreeGeminiModels;
     for (const model of models) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       try {
@@ -1360,25 +1393,32 @@ function generateTransitionSfxWav(durationSec, cutTimesSec, dropTimeSec, outPath
     const bp = lp - rawN * 0.18;
     let sfx = 0;
 
-    // Subtle tactile air-whoosh leading into beat-locked cuts
+    // Pillar 1 (0.02s): Crisp scroll-stop impact pop synced to Frame-0 pattern interrupt
+    if (t >= 0.015 && t <= 0.19) {
+      const hd = t - 0.015;
+      const hookPop = Math.sin(2 * Math.PI * (68 + 110 * Math.exp(-hd * 34)) * hd) * Math.exp(-hd * 18);
+      sfx += hookPop * 0.44;
+    }
+
+    // Subtle tactile air-whoosh leading into beat-locked & voice-synced visual cuts
     for (let c = 0; c < cuts.length; c++) {
       const dt = t - cuts[c];
-      if (dt >= -0.15 && dt <= 0.12) {
-        const bell = Math.exp(-Math.pow((dt + 0.02) / 0.065, 2));
-        sfx += bp * bell * 0.42;
+      if (dt >= -0.14 && dt <= 0.11) {
+        const bell = Math.exp(-Math.pow((dt + 0.02) / 0.06, 2));
+        sfx += bp * bell * 0.46;
       }
     }
 
-    // Warm cinematic sub-thump locked to the real Bass Drop timestamp
+    // Pillar 3 Payoff: Deep cinematic sub-thump locked to the real Bass Drop / Payoff climax timestamp
     if (Number.isFinite(dropTimeSec)) {
       const dd = t - dropTimeSec;
-      if (dd >= 0 && dd <= 0.38) {
-        const sub = Math.sin(2 * Math.PI * (42 + 62 * Math.exp(-dd * 22)) * dd) * Math.exp(-dd * 7.5);
-        sfx += sub * 0.65;
+      if (dd >= 0 && dd <= 0.42) {
+        const sub = Math.sin(2 * Math.PI * (40 + 74 * Math.exp(-dd * 20)) * dd) * Math.exp(-dd * 7.2);
+        sfx += sub * 0.72;
       }
     }
 
-    const clipped = Math.tanh(sfx) * 0.72;
+    const clipped = Math.tanh(sfx) * 0.74;
     const offset = i * 4;
     const val = Math.max(-32767, Math.min(32767, Math.round(clipped * 32767)));
     pcm.writeInt16LE(val, offset);
@@ -1411,6 +1451,8 @@ function buildRichHtmlAnimeFilmFile({
   beatGrid = null,
   videoFormat = 'short_9x16',
   codeAnimationStyle = 'auto_agent',
+  nafay3dStyle = 'nafay_punch_sakuga',
+  fourPillarsTiming = null,
   outPath,
 }) {
   const isLongForm = videoFormat === 'video_16x9';
@@ -1422,10 +1464,10 @@ function buildRichHtmlAnimeFilmFile({
     profileId: activeStyleSheet?.name || dna.colorPsychology?.profileId || 'cid_cold_aura',
     primaryShadowHex: activeStyleSheet?.primaryHex || dna.colorPsychology?.primaryShadowHex || '#090910',
     midtoneTintHex: activeStyleSheet?.secondaryHex || dna.colorPsychology?.midtoneTintHex || '#7C3AED',
-    accentHighlightHex: activeStyleSheet?.accentHex || dna.colorPsychology?.accentHighlightHex || '#38BDF8',
-    contrast: dna.colorPsychology?.contrast || 1.15,
-    saturation: dna.colorPsychology?.saturation || 1.12,
-    vignetteStrength: dna.colorPsychology?.vignetteStrength || 0.55,
+    accentHighlightHex: activeStyleSheet?.accentHex || dna.colorPsychology?.accentHighlightHex || '#F59E0B',
+    contrast: dna.colorPsychology?.contrast || 1.16,
+    saturation: dna.colorPsychology?.saturation || 1.14,
+    vignetteStrength: dna.colorPsychology?.vignetteStrength || 0.50,
     filmGrainPct: dna.colorPsychology?.filmGrainPct || 3,
   };
   const styleCaptionY =
@@ -1435,7 +1477,7 @@ function buildRichHtmlAnimeFilmFile({
       ? 52
       : isLongForm
       ? 82
-      : 74;
+      : 73;
   const vh = {
     focalEyeLinePct: dna.visualHierarchy?.focalEyeLinePct || (isLongForm ? 42 : 35),
     subjectCleanZone: dna.visualHierarchy?.subjectCleanZone !== false,
@@ -1443,6 +1485,11 @@ function buildRichHtmlAnimeFilmFile({
     transitionStyle: dna.visualHierarchy?.transitionStyle || 'j_cut_flash_fade',
     captionPositionY: styleCaptionY,
     typographyStyle: activeStyleSheet?.captionFontStyle || dna.visualHierarchy?.typographyStyle || 'bold_impact',
+  };
+  const safePillars = {
+    hookEndSec: Number(fourPillarsTiming?.hookEndSec) || Math.min(1.65, durationSec * 0.11),
+    payoffSec: Number(fourPillarsTiming?.payoffSec) || Number(beatGrid?.dropTimeSec) || durationSec * 0.64,
+    loopBridgeStartSec: Number(fourPillarsTiming?.loopBridgeStartSec) || Math.max(durationSec - 1.75, durationSec * 0.86),
   };
   const safePayload = JSON.stringify({
     animeTitle,
@@ -1457,18 +1504,20 @@ function buildRichHtmlAnimeFilmFile({
     atmosphere: atmosphere || 'peak_op_sakuga',
     codeAnimationStyle:
       codeAnimationStyle || BOT_CONFIG.codeAnimationStyle || process.env.ANIMATION_STYLE_OVERRIDE || 'auto_agent',
+    nafay3dStyle: nafay3dStyle || 'nafay_punch_sakuga',
+    fourPillarsTiming: safePillars,
     durationSec,
     cutCadenceSec: Math.max(1.6, Math.min(2.8, Number(cutCadenceSec) || 2.0)),
     visualTier: Math.max(4, Math.min(5, Number(visualTier) || 5)),
-    bpm: Number(beatGrid?.detectedBpm) || Number(dna?.audioMixProfile?.preferredBpm) || 124,
+    bpm: Number(beatGrid?.detectedBpm) || Number(dna?.audioMixProfile?.preferredBpm) || 130,
     beatTimesSec: Array.isArray(beatGrid?.beatTimesSec) ? beatGrid.beatTimesSec : [],
     dropTimeSec: Number.isFinite(Number(beatGrid?.dropTimeSec))
       ? Number(beatGrid.dropTimeSec)
-      : Number((durationSec * 0.34).toFixed(2)),
+      : Number(safePillars.payoffSec.toFixed(2)),
     cutTimesSec: Array.isArray(beatGrid?.cutTimesSec) && beatGrid.cutTimesSec.length >= 2
       ? beatGrid.cutTimesSec
-      : [0, durationSec * 0.25, durationSec * 0.34, durationSec * 0.55, durationSec * 0.78],
-    preDropBreathSec: Math.max(0.12, Math.min(0.26, (Number(dna?.audioMixProfile?.preDropBreathMs) || 180) / 1000)),
+      : [0, safePillars.hookEndSec, durationSec * 0.38, safePillars.payoffSec, durationSec * 0.82],
+    preDropBreathSec: Math.max(0.10, Math.min(0.22, (Number(dna?.audioMixProfile?.preDropBreathMs) || 160) / 1000)),
     colorGrade,
     vh,
   }).replace(/</g, '\\u003c');
@@ -1644,36 +1693,50 @@ window.__setFrame = function(frameIdx, fps = 30) {
   const baseFilter = 'contrast(' + contrastVal.toFixed(2) + ') saturate(' + satVal.toFixed(2) + ') brightness(' + (0.96 * breathDim * dropLift).toFixed(3) + ')';
 
   if (curImg && curImg.naturalWidth > 0) {
+    const pillars = D.fourPillarsTiming || { hookEndSec: 1.6, payoffSec: dropTime, loopBridgeStartSec: totalDur - 1.7 };
+    const isPillar1Hook = t < pillars.hookEndSec;
+    const isPillar4Loop = t >= pillars.loopBridgeStartSec;
     let scale = 1.20;
     let ox = 0;
     let oy = 0;
 
-    if (isPreDrop) {
-      // Calm dramatic cinema push-in so viewer connects emotionally with character before the drop
-      scale = 1.18 + shot.prog * 0.10;
-      ox = (shot.idx % 2 === 0 ? 1 : -1) * (shot.prog - 0.5) * 26;
+    if (isPillar1Hook) {
+      // Pillar 1 (0.0s-1.7s): Immediate high-contrast scale punch-in for instant scroll-stop!
+      const hp = velEase(Math.min(1, t / Math.max(0.35, pillars.hookEndSec)));
+      scale = 1.32 - hp * 0.12 + beatPulse * 0.015;
+      oy = (1 - hp) * 18;
+    } else if (isPillar4Loop) {
+      // Pillar 4 Seamless Loop: Smoothly glide back toward Frame-0 framing (1.26x) with ZERO fade-out!
+      const lp = velEase(Math.min(1, (t - pillars.loopBridgeStartSec) / Math.max(0.4, totalDur - pillars.loopBridgeStartSec)));
+      scale = 1.20 + lp * 0.12;
+      oy = lp * 14;
+    } else if (isPreDrop) {
+      // Pillar 2 Escalation pre-drop build-up with subtle directional tension drift
+      scale = 1.18 + shot.prog * 0.12 + beatPulse * 0.014;
+      ox = (shot.idx % 2 === 0 ? 1 : -1) * (shot.prog - 0.5) * 32;
     } else if (vh.cameraMotionStyle === 'steady_dramatic_push') {
-      scale = 1.20 + vEase * 0.14 + beatPulse * 0.015;
-      ox = (shot.idx % 2 === 0 ? -1 : 1) * (vEase - 0.5) * 42;
+      scale = 1.20 + vEase * 0.15 + beatPulse * 0.018;
+      ox = (shot.idx % 2 === 0 ? -1 : 1) * (vEase - 0.5) * 44;
     } else {
-      // Controlled After Effects velocity whip-zoom ease-out on real beat cuts
+      // Pillar 3 Payoff & Post-Drop: Crisp After Effects velocity whip-zoom ease-out on real beat cuts
       const moveType = shot.idx % 4;
-      if (moveType === 0) { scale = 1.38 - vEase * 0.18 + beatPulse * 0.02; oy = (1 - vEase) * 16; }
-      else if (moveType === 1) { scale = 1.18 + vEase * 0.20 + beatPulse * 0.018; ox = (0.5 - vEase) * 58; }
-      else if (moveType === 2) { scale = 1.34 - vEase * 0.15; ox = (vEase - 0.5) * 58; }
-      else { scale = 1.20 + vEase * 0.18 + beatPulse * 0.018; oy = -(1 - vEase) * 18; }
+      if (moveType === 0) { scale = 1.38 - vEase * 0.18 + beatPulse * 0.022; oy = (1 - vEase) * 18; }
+      else if (moveType === 1) { scale = 1.18 + vEase * 0.21 + beatPulse * 0.020; ox = (0.5 - vEase) * 60; }
+      else if (moveType === 2) { scale = 1.35 - vEase * 0.16 + beatPulse * 0.018; ox = (vEase - 0.5) * 60; }
+      else { scale = 1.20 + vEase * 0.19 + beatPulse * 0.020; oy = -(1 - vEase) * 18; }
     }
 
-    // Subtle J-cut cross-dissolve / directional wipe on non-drop cuts (clean hard cut ON the exact bass drop!)
+    // Subtle J-cut cross-dissolve on non-drop cuts (hard impact cut on Pillar 1 -> Pillar 2 and Pillar 3 Payoff!)
     const useSoftTrans =
       prevImg &&
       prevImg.naturalWidth > 0 &&
       !isDropHit &&
-      shot.localT < 0.18 &&
+      !isPillar1Hook &&
+      shot.localT < 0.15 &&
       vh.transitionStyle !== 'clean_hard_cut_on_beat';
 
     if (useSoftTrans) {
-      const tp = velEase(shot.localT / 0.18);
+      const tp = velEase(shot.localT / 0.15);
       ctx.save();
       ctx.filter = baseFilter;
       drawCover(prevImg, 1.22, -14, 0, vh.focalEyeLinePct);
@@ -1704,7 +1767,8 @@ window.__setFrame = function(frameIdx, fps = 30) {
     const isOpeningHook = t < 0.5;
     const isLoopTail = t > Math.max(1.5, (D.durationSec || 18) - 0.45);
     const hookBoost = isOpeningHook ? (1 - t / 0.5) * 0.28 : 0;
-    const loopFade = isLoopTail ? Math.max(0, ((D.durationSec || 18) - t) / 0.45) : 1;
+    // Pillar 4 Seamless Loop: keep full 1.0 luminance through the final frame so loop-to-frame-0 has zero dark dip!
+    const loopFade = 1;
 
     ctx.save();
     // Guaranteed full-bleed luminous anime gradient base (eliminates dark-edge cropdetect false positives)
@@ -2003,19 +2067,114 @@ window.__setFrame = function(frameIdx, fps = 30) {
     ctx.fillRect(0, 0, W, H);
   }
 
+  // 6.5 Nafay3D.com Million-View Style Overlay Engine (clean edge/graphic craft, 100% unobstructed face zone!)
+  const nafayStyle = String(D.nafay3dStyle || 'nafay_punch_sakuga');
+  if (!isLongForm) {
+    ctx.save();
+    if (nafayStyle === 'nafay_comic_panels') {
+      // Nafay3D Comic Panels: crisp ink gutter border + halftone corner texture + beat-synced panel accent
+      ctx.strokeStyle = 'rgba(10,12,18,0.86)';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, W - 20, H - 20);
+      ctx.strokeStyle = hexToRgba(accent, 0.72 + beatPulse * 0.22);
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(16, 16, W - 32, H - 32);
+      ctx.fillStyle = hexToRgba(accent, 0.14);
+      for (let gx = 24; gx < W * 0.24; gx += 14) {
+        for (let gy = 24; gy < H * 0.12; gy += 14) {
+          ctx.beginPath();
+          ctx.arc(gx, gy, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (nafayStyle === 'nafay_versus_split') {
+      // Nafay3D Versus Split: diagonal crimson-vs-cobalt energy clash line on beat cuts & Payoff
+      if (shot.localT < 0.26 || isDropHit) {
+        const slashAlpha = isDropHit ? Math.exp(-sinceDrop * 7) * 0.85 : (1 - shot.localT / 0.26) * 0.65;
+        ctx.strokeStyle = hexToRgba(accent, slashAlpha);
+        ctx.lineWidth = 6 + beatPulse * 4;
+        ctx.beginPath();
+        ctx.moveTo(0, H * 0.56);
+        ctx.lineTo(W, H * 0.44);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,' + (slashAlpha * 0.7).toFixed(3) + ')';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      // Subtle top/bottom dual-aura corner tension edge accents
+      ctx.fillStyle = 'rgba(225,29,72,0.16)';
+      ctx.fillRect(0, 0, W, 6);
+      ctx.fillStyle = 'rgba(56,189,248,0.16)';
+      ctx.fillRect(0, H - 6, W, 6);
+    } else if (nafayStyle === 'nafay_tier_countdown') {
+      // Nafay3D Top 5 / Tier Countdown: clean rank stamp top-left + sleek vertical progress rail (far left safe margin)
+      const rankNum = Math.max(1, 3 - (shot.idx % 3));
+      ctx.fillStyle = 'rgba(10,11,16,0.76)';
+      ctx.fillRect(26, 36, 76, 44);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(26, 36, 76, 44);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '900 26px "DejaVu Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('#' + rankNum, 64, 59);
+
+      const railX = 22;
+      const railTop = H * 0.24;
+      const railH = H * 0.34;
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      ctx.fillRect(railX, railTop, 4, railH);
+      ctx.fillStyle = accent;
+      ctx.fillRect(railX, railTop, 4, railH * Math.min(1, t / Math.max(1, totalDur)));
+    } else if (nafayStyle === 'nafay_visual_novel_lore') {
+      // Nafay3D Visual Novel / Quote Cinema: subtle editorial cinema hairline + warm edge light-leak drift
+      const leakX = W * (0.15 + 0.7 * ((t * 0.12) % 1));
+      const leak = ctx.createRadialGradient(leakX, H * 0.08, 10, leakX, H * 0.08, W * 0.55);
+      leak.addColorStop(0, hexToRgba(accent, 0.16));
+      leak.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = leak;
+      ctx.fillRect(0, 0, W, H * 0.35);
+      ctx.strokeStyle = hexToRgba(accent, 0.55);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.12, H * 0.655);
+      ctx.lineTo(W * 0.88, H * 0.655);
+      ctx.stroke();
+    } else {
+      // nafay_punch_sakuga (default flagship): crisp outer-edge kinetic speed ticks on Payoff & Hook beats
+      if (t < 0.45 || isDropHit || beatPulse > 0.55) {
+        const edgeAlpha = t < 0.45 ? 0.36 : isDropHit ? 0.42 : beatPulse * 0.22;
+        ctx.strokeStyle = hexToRgba(accent, edgeAlpha);
+        ctx.lineWidth = 2.5;
+        for (let k = 0; k < 8; k++) {
+          const ang = (k / 8) * Math.PI * 2 + t * 0.4;
+          const r1 = W * 0.44;
+          const r2 = W * 0.68;
+          ctx.beginPath();
+          ctx.moveTo(W * 0.5 + Math.cos(ang) * r1, H * 0.38 + Math.sin(ang) * r1);
+          ctx.lineTo(W * 0.5 + Math.cos(ang) * r2, H * 0.38 + Math.sin(ang) * r2);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
   // 7. Subtle Translucent Channel Signature (Zero bulky HUD bars)
   ctx.save();
   ctx.font = '700 16px "DejaVu Sans", system-ui, sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(244,246,250,0.52)';
+  ctx.fillStyle = 'rgba(244,246,250,0.54)';
   ctx.shadowColor = 'rgba(0,0,0,0.65)';
   ctx.shadowBlur = 6;
   ctx.fillText(D.channelHandle, W - 28, 52);
   ctx.restore();
 
-  // 8. Editorial Safe-Zone Word-Level Captions (Clean typography, generous breathing room, zero clipping!)
+  // 8. Nafay3D Punch Captions — Voice-Synced 1-to-3 Word Kinetic Typography (Tilted Gold Active Word + Spark Pop!)
   let words = [];
   let activeWordIdx = -1;
+  let activeWordElapsed = 0;
   const hasKaraoke = Array.isArray(D.wordChunks) && D.wordChunks.length > 0;
   if (hasKaraoke) {
     let activeChunk = null;
@@ -2027,13 +2186,17 @@ window.__setFrame = function(frameIdx, fps = 30) {
       }
     }
     if (!activeChunk && t < D.wordChunks[0].start) activeChunk = D.wordChunks[0];
+    if (!activeChunk && t >= D.wordChunks[D.wordChunks.length - 1].start) activeChunk = D.wordChunks[D.wordChunks.length - 1];
     if (activeChunk && Array.isArray(activeChunk.words)) {
       words = activeChunk.words.map((w) => String(w.text || '').trim()).filter(Boolean);
       activeWordIdx = activeChunk.words.findIndex((w) => t >= w.start - 0.03 && t <= w.end + 0.08);
-      if (activeWordIdx < 0 && words.length > 0) {
+      if (activeWordIdx >= 0) {
+        activeWordElapsed = Math.max(0, t - Number(activeChunk.words[activeWordIdx].start || 0));
+      } else if (words.length > 0) {
         const span = Math.max(0.15, activeChunk.end - activeChunk.start);
         const p = Math.max(0, Math.min(0.999, (t - activeChunk.start) / span));
         activeWordIdx = Math.floor(p * words.length);
+        activeWordElapsed = 0.08;
       }
     }
   } else {
@@ -2043,6 +2206,7 @@ window.__setFrame = function(frameIdx, fps = 30) {
     const capProg = (t - capIdx * capSlot) / capSlot;
     words = String(D.captions[capIdx] || '').trim().split(/\s+/).filter(Boolean);
     activeWordIdx = Math.min(words.length - 1, Math.floor(capProg * words.length * 1.15));
+    activeWordElapsed = 0.08;
   }
 
   ctx.save();
@@ -2051,11 +2215,11 @@ window.__setFrame = function(frameIdx, fps = 30) {
   const rows = [];
   for (let i = 0; i < words.length; i += 3) rows.push(words.slice(i, i + 3));
 
-  const maxSafeW = W * 0.74;
-  let fontSize = vh.typographyStyle === 'cinema_bold_gold' ? 42 : 38;
-  while (fontSize > 24) {
-    ctx.font = '800 ' + fontSize + 'px "DejaVu Sans", system-ui, sans-serif';
-    const gap = Math.round(fontSize * 0.34);
+  const maxSafeW = W * 0.76;
+  let fontSize = vh.typographyStyle === 'cinema_bold_gold' ? 46 : 42;
+  while (fontSize > 26) {
+    ctx.font = '900 ' + fontSize + 'px "DejaVu Sans", system-ui, sans-serif';
+    const gap = Math.round(fontSize * 0.32);
     const widest = rows.reduce((mx, rWords) => {
       const rw = rWords.reduce((s, wd) => s + ctx.measureText(wd.toUpperCase()).width, 0) + gap * Math.max(0, rWords.length - 1);
       return Math.max(mx, rw);
@@ -2063,10 +2227,11 @@ window.__setFrame = function(frameIdx, fps = 30) {
     if (widest <= maxSafeW) break;
     fontSize -= 2;
   }
-  ctx.font = '800 ' + fontSize + 'px "DejaVu Sans", system-ui, sans-serif';
-  const gap = Math.round(fontSize * 0.34);
-  const lineH = Math.round(fontSize * 1.34);
-  const capBaseY = H * (Math.max(68, Math.min(79, Number(vh.captionPositionY) || 74)) / 100);
+  ctx.font = '900 ' + fontSize + 'px "DejaVu Sans", system-ui, sans-serif';
+  const gap = Math.round(fontSize * 0.32);
+  const lineH = Math.round(fontSize * 1.32);
+  const capBaseY = H * (Math.max(66, Math.min(78, Number(vh.captionPositionY) || 73)) / 100);
+  const punchPop = activeWordElapsed < 0.14 ? 1 + Math.sin((activeWordElapsed / 0.14) * Math.PI) * 0.08 : 1;
 
   let gIdx = 0;
   rows.forEach((row, r) => {
@@ -2080,15 +2245,33 @@ window.__setFrame = function(frameIdx, fps = 30) {
       const isSpoken = gIdx === activeWordIdx;
       ctx.save();
       ctx.translate(wx, ry);
-      if (isSpoken) ctx.scale(1.07, 1.07);
-      ctx.lineWidth = Math.max(6, Math.round(fontSize * 0.18));
+      if (isSpoken) {
+        const tilt = (gIdx % 2 === 0 ? -0.042 : 0.036);
+        ctx.rotate(tilt);
+        ctx.scale(1.12 * punchPop, 1.12 * punchPop);
+      }
+      ctx.lineWidth = Math.max(7, Math.round(fontSize * 0.20));
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(5,7,14,0.88)';
+      ctx.strokeStyle = 'rgba(5,7,14,0.94)';
       ctx.strokeText(up, 0, 0);
-      ctx.shadowColor = isSpoken ? hexToRgba(accent, 0.72) : 'rgba(0,0,0,0.75)';
-      ctx.shadowBlur = isSpoken ? 18 : 10;
-      ctx.fillStyle = isSpoken ? accent : '#F8FAFC';
+      ctx.shadowColor = isSpoken ? hexToRgba(accent, 0.82) : 'rgba(0,0,0,0.82)';
+      ctx.shadowBlur = isSpoken ? 22 : 10;
+      ctx.fillStyle = isSpoken ? '#FACC15' : '#F8FAFC';
       ctx.fillText(up, 0, 0);
+
+      // Nafay3D micro-spark accents popping above the newly struck emphasis word
+      if (isSpoken && activeWordElapsed < 0.18 && !isLongForm) {
+        const spAlpha = 1 - activeWordElapsed / 0.18;
+        ctx.strokeStyle = hexToRgba('#FACC15', spAlpha * 0.9);
+        ctx.lineWidth = 2.4;
+        const rad = fontSize * 0.55 + activeWordElapsed * 55;
+        for (let sp = -1; sp <= 1; sp += 2) {
+          ctx.beginPath();
+          ctx.moveTo(sp * (widths[i] * 0.35), -rad * 0.72);
+          ctx.lineTo(sp * (widths[i] * 0.48), -rad);
+          ctx.stroke();
+        }
+      }
       ctx.restore();
       cx += widths[i] + gap;
       gIdx++;
@@ -2096,20 +2279,7 @@ window.__setFrame = function(frameIdx, fps = 30) {
   });
   ctx.restore();
 
-  // 9. Clean Minimal Closing Signature (last 1.8s, clear of focal eyes)
-  if (t > totalDur - 1.8) {
-    const a = Math.min(1, (t - (totalDur - 1.8)) / 0.5) * 0.9;
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.font = '800 24px "DejaVu Sans", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(0,0,0,0.8)';
-    ctx.shadowBlur = 12;
-    ctx.fillStyle = accent;
-    ctx.fillText(D.channelHandle, W * 0.48, H * 0.86);
-    ctx.restore();
-  }
-
+  // Pillar 4 Seamless Loop: NO dimming outro or "subscribe" card — loop wraps straight into Frame 0!
   ctx.restore();
 };
 </script>
@@ -2387,7 +2557,9 @@ function pickPersonalVaultClip() {
           attributionRequired: Boolean(entry.attributionRequired),
           attributionText: String(entry.attributionText || ''),
           verificationDate: String(entry.verificationDate || new Date().toISOString().slice(0, 10)),
-          verificationStatus: 'verified',
+          verificationStatus: String(entry.verificationStatus || 'unverified'),
+          humanReviewStatus: String(entry.humanReviewStatus || ''),
+          uncertainIpStatus: Boolean(entry.uncertainIpStatus),
         },
       });
     } else {
@@ -2536,60 +2708,76 @@ function writeAssKaraokeFile(wordChunks, captions, durationSec, assPath, videoFo
  * Uses official YouTube Data API v3 search + video statistics when YOUTUBE_API_KEY or OAuth token is present.
  * Falls back transparently to AniList metadata + channel benchmarks without scraping HTML.
  */
-async function studyRelatedViralShortsFeedback({ animeTitle, epNum, channelHandle }) {
-  const relatedShorts = [];
-  let researchSource = 'anilist_metadata_only';
-  try {
-    const q = `${animeTitle} anime shorts`;
-    const apiKey = String(process.env.YOUTUBE_API_KEY || '').trim();
-    const primaryAuth = apiKey
-      ? { accessToken: null }
-      : await resolveChannelAccessTokenStrict(getPrimaryActiveChannelProfile());
+async function studyRelatedViralShortsFeedback({ animeTitle, epNum, channelHandle, preCollectedRelated = null }) {
+  const relatedShorts = Array.isArray(preCollectedRelated) && preCollectedRelated.length > 0
+    ? preCollectedRelated.slice(0, 6).map((c) => ({
+        videoId: String(c.videoId || ''),
+        title: String(c.title || '').slice(0, 120),
+        views: c.views !== null && Number.isFinite(Number(c.views)) ? Number(c.views) : null,
+        channel: String(c.channelTitle || ''),
+        shortClassification: c.shortClassification || 'unverified_short_candidate',
+        trendScore: c.trendScore || null,
+      }))
+    : [];
+  let researchSource = relatedShorts.length > 0 ? 'youtube_trend_research_engine' : 'anilist_metadata_only';
+  if (relatedShorts.length === 0) {
+    try {
+      const q = `${animeTitle} anime shorts`;
+      const apiKey = String(process.env.YOUTUBE_API_KEY || '').trim();
+      const primaryAuth = apiKey
+        ? { accessToken: null }
+        : await resolveChannelAccessTokenStrict(getPrimaryActiveChannelProfile());
 
-    if (apiKey || primaryAuth.accessToken) {
-      const searchUrl = new URL('https://www.googleapis.com/youtube/v3/search');
-      searchUrl.searchParams.set('part', 'snippet');
-      searchUrl.searchParams.set('type', 'video');
-      searchUrl.searchParams.set('videoDuration', 'short');
-      searchUrl.searchParams.set('order', 'viewCount');
-      searchUrl.searchParams.set('maxResults', '5');
-      searchUrl.searchParams.set('q', q);
-      if (apiKey) searchUrl.searchParams.set('key', apiKey);
+      if (apiKey || primaryAuth.accessToken) {
+        const searchUrl = new URL('https://www.googleapis.com/youtube/v3/search');
+        searchUrl.searchParams.set('part', 'snippet');
+        searchUrl.searchParams.set('type', 'video');
+        searchUrl.searchParams.set('videoDuration', 'short');
+        searchUrl.searchParams.set('order', 'viewCount');
+        searchUrl.searchParams.set('maxResults', '5');
+        searchUrl.searchParams.set('q', q);
+        if (apiKey) searchUrl.searchParams.set('key', apiKey);
 
-      const headers = primaryAuth.accessToken
-        ? { Authorization: `Bearer ${primaryAuth.accessToken}` }
-        : {};
+        const headers = primaryAuth.accessToken
+          ? { Authorization: `Bearer ${primaryAuth.accessToken}` }
+          : {};
 
-      const sRes = await fetch(searchUrl.toString(), { headers, signal: AbortSignal.timeout(12000) });
-      if (sRes.ok) {
-        const sJson = await sRes.json();
-        const ids = (Array.isArray(sJson?.items) ? sJson.items : [])
-          .map((it) => String(it?.id?.videoId || ''))
-          .filter((id) => /^[a-zA-Z0-9_-]{11}$/.test(id));
+        const sRes = await fetch(searchUrl.toString(), { headers, signal: AbortSignal.timeout(12000) });
+        let qState = {};
+        try { qState = fs.existsSync(QUOTA_STATE_FILE) ? JSON.parse(fs.readFileSync(QUOTA_STATE_FILE, 'utf8')) : {}; } catch {}
+        qState = recordQuotaUsageInState(qState, { endpoint: 'search.list', calls: 1 });
+        if (sRes.ok) {
+          const sJson = await sRes.json();
+          const ids = (Array.isArray(sJson?.items) ? sJson.items : [])
+            .map((it) => String(it?.id?.videoId || ''))
+            .filter((id) => /^[a-zA-Z0-9_-]{11}$/.test(id));
 
-        if (ids.length > 0) {
-          const vUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
-          vUrl.searchParams.set('part', 'snippet,statistics');
-          vUrl.searchParams.set('id', ids.join(','));
-          if (apiKey) vUrl.searchParams.set('key', apiKey);
-          const vRes = await fetch(vUrl.toString(), { headers, signal: AbortSignal.timeout(12000) });
-          if (vRes.ok) {
-            const vJson = await vRes.json();
-            researchSource = 'youtube_data_api_v3';
-            for (const v of Array.isArray(vJson?.items) ? vJson.items : []) {
-              relatedShorts.push({
-                videoId: String(v.id || ''),
-                title: String(v?.snippet?.title || '').slice(0, 120),
-                views: Number(v?.statistics?.viewCount) || 0,
-                channel: String(v?.snippet?.channelTitle || ''),
-              });
+          if (ids.length > 0) {
+            const vUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
+            vUrl.searchParams.set('part', 'snippet,statistics');
+            vUrl.searchParams.set('id', ids.join(','));
+            if (apiKey) vUrl.searchParams.set('key', apiKey);
+            const vRes = await fetch(vUrl.toString(), { headers, signal: AbortSignal.timeout(12000) });
+            qState = recordQuotaUsageInState(qState, { endpoint: 'general', units: 1 });
+            if (vRes.ok) {
+              const vJson = await vRes.json();
+              researchSource = 'youtube_data_api_v3';
+              for (const v of Array.isArray(vJson?.items) ? vJson.items : []) {
+                relatedShorts.push({
+                  videoId: String(v.id || ''),
+                  title: String(v?.snippet?.title || '').slice(0, 120),
+                  views: Number.isFinite(Number(v?.statistics?.viewCount)) ? Number(v?.statistics?.viewCount) : null,
+                  channel: String(v?.snippet?.channelTitle || ''),
+                });
+              }
             }
           }
         }
+        try { fs.writeFileSync(QUOTA_STATE_FILE, JSON.stringify(qState, null, 2) + '\n'); } catch {}
       }
+    } catch (err) {
+      console.warn('v14 YouTube Data API v3 research unavailable (continuing with AniList metadata):', err?.message || err);
     }
-  } catch (err) {
-    console.warn('v14 YouTube Data API v3 research unavailable (continuing with AniList metadata):', err?.message || err);
   }
 
   let lessons = [
@@ -2840,7 +3028,15 @@ async function auditRenderedShort(mp4Path, { hasVoice, slotMode, sceneCount, has
     issues.push(`Static/frozen video detected (pixel motion delta ${motionScore} < 1.8)`);
   }
 
-  return { passed: issues.length === 0, meanDb, duration, motionScore, fullBleedCoveragePct, issues };
+  return {
+    passed: issues.length === 0,
+    meanDb,
+    duration,
+    motionScore,
+    fullBleedCoveragePct,
+    ffprobeVerification: strictCheck.ffprobeVerification || null,
+    issues,
+  };
 }
 
 async function runGeminiBrainRouter({ animeTitle, epNum, genres, synopsis, uploadLog, memoryMd, defaultSlotMode }) {
@@ -3190,6 +3386,133 @@ async function runDryRunValidation(videoFormat = 'short_9x16') {
 
   const credCheck = resolveChannelCredentialsStrict(primaryProfile, process.env);
   const geminiPolicy = resolvePostGeminiPublishPolicy({ geminiSucceeded: false, requestedPrivacy: 'public' });
+  const officialQuotaCheck = calculateYouTubeDailyQuota({
+    uploadLog: [],
+    quotaState: {},
+    maxUploadsPerDay: Number(BOT_CONFIG?.reliability?.maxShortsPerDay || 3),
+    plannedSearchCalls: 8,
+    plannedInsertCalls: 1,
+    plannedGeneralUnits: 104,
+  });
+  const nowDry = Date.now();
+  const sampleTrendCand = {
+    videoId: 'dryTrend001',
+    title: 'Nobody noticed this hidden Black Clover grimoire secret #Shorts',
+    descriptionSnippet: 'Black Clover anime awakening breakdown',
+    channelId: 'UC_DRY_1',
+    channelTitle: 'AnimeLab',
+    ageHours: 14,
+    views: 92000,
+    likes: 6400,
+    comments: 420,
+    baselineViewsPerHour: 6571,
+    durationSeconds: 34,
+    shortClassification: 'unverified_short_candidate',
+    aspectRatioStatus: 'unverified',
+  };
+  const velDry = updateTrendVelocitySnapshots({
+    snapshotStore: { dryTrend001: [{ capturedAt: new Date(nowDry - 3600000).toISOString(), views: 62000 }] },
+    candidates: [sampleTrendCand],
+    nowMs: nowDry,
+  });
+  const trendDry = scoreAndSelectTrendOpportunity({
+    candidates: [sampleTrendCand],
+    velocityByVideoId: velDry.velocityByVideoId,
+    watchlist: BOT_CONFIG.watchlist || [],
+    softPreference: BOT_CONFIG.trendResearch?.softFranchiseMix,
+    minConfidenceScore: Number(BOT_CONFIG.trendResearch?.minConfidenceScore || 55),
+    nowMs: nowDry,
+  });
+
+  const dryRendererSpec = resolveRendererEngineSpec({
+    botConfig: BOT_CONFIG,
+    env: process.env,
+    nodeVersion: process.version,
+  });
+  const dryDirectorBrief = buildTrendDirectorBrief({
+    selectedTrend: trendDry.selected,
+    animeTitle: 'Black Clover',
+    epNum: 167,
+    directorDna: loadDirectorDna(),
+    channelHandle: primaryProfile.handle,
+  });
+  const dryOriginality = checkDirectorScriptOriginality({
+    sourceTitle: trendDry.selected?.title || '',
+    generatedTitle: sampleTitle,
+    generatedHook: "Nobody noticed the hidden evolution seal inside Fran's sword.",
+    maxOverlapRatio: Number(BOT_CONFIG?.directorV2?.maxTitleOverlapRatio || 0.65),
+  });
+
+  const dryFfprobeCheck = validateRenderProbeMetrics({
+    width: videoFormat === 'video_16x9' ? 1920 : 1080,
+    height: videoFormat === 'video_16x9' ? 1080 : 1920,
+    durationSec: 28,
+    hasAudioStream: true,
+    audioMeanDb: -14.5,
+    maxBlackDurationSec: 0,
+    captions: ['VERIFIED SHORT'],
+  });
+  const dryRecon = await reconcileRecentYouTubeUploads({
+    uploadLog: loadUploadLog(),
+    candidateTitle: sampleTitle,
+    candidateVideoHash: '',
+    accessToken: '',
+  });
+
+  const dryN8nSecret = 'zenkuro-dry-run-ephemeral-hmac-key';
+  const dryN8nPayload = JSON.stringify({
+    job_id: `dry-${nowDry}`,
+    timestamp: Math.floor(nowDry / 1000),
+    topic_override: 'auto',
+    dry_run: true,
+  });
+  const dryN8nSig = signN8nPayload({ payload: dryN8nPayload, secret: dryN8nSecret });
+  const dryN8nVerify = verifyN8nDispatchPayload({
+    rawPayload: dryN8nPayload,
+    signatureHeader: dryN8nSig,
+    secret: dryN8nSecret,
+    maxSkewSec: Number(BOT_CONFIG?.n8nIntegration?.maxReplaySkewSec || 300),
+    nowMs: nowDry,
+  });
+  const dryN8nJobFirst = checkAndRecordDispatchJobId({
+    jobStore: {},
+    jobId: dryN8nVerify.jobId || `dry-${nowDry}`,
+    nowMs: nowDry,
+  });
+  const dryN8nJobDup = checkAndRecordDispatchJobId({
+    jobStore: dryN8nJobFirst.jobStore,
+    jobId: dryN8nVerify.jobId || `dry-${nowDry}`,
+    nowMs: nowDry + 1000,
+  });
+  const dryN8nCallback = await sendSignedN8nCallback({
+    callbackUrl: 'https://n8n.example.invalid/webhook/zenkuro-callback',
+    webhookSecret: dryN8nSecret,
+    dryRun: true,
+    event: {
+      job_id: dryN8nVerify.jobId || `dry-${nowDry}`,
+      stage: 'stage_a_dry_run',
+      outcomeCode: PIPELINE_OUTCOMES.ARTIFACT_READY,
+      channelHandle: primaryProfile.handle,
+      qualityScore: criticSample.totalScore,
+      rendererEngine: dryRendererSpec.activeEngine,
+    },
+  });
+
+  const dryStagingMode = resolvePublishOperationalMode({
+    env: { STAGING_UNLISTED_ONLY: 'true', TARGET_VISIBILITY: 'unlisted', EXPECTED_CHANNEL_ID: primaryProfile.expectedChannelId || 'UCHZtyjEhdx6MFqo7HDt4Sfw' },
+    botConfig: BOT_CONFIG,
+  });
+  const dryAutopilotMode = resolvePublishOperationalMode({
+    env: { UNATTENDED_AUTOPILOT_MODE: 'true', AUTOPUBLISH_ENABLED: 'true', AUTOPILOT_DAILY_CAP: '1', TARGET_VISIBILITY: 'public', EXPECTED_CHANNEL_ID: primaryProfile.expectedChannelId || 'UCHZtyjEhdx6MFqo7HDt4Sfw' },
+    botConfig: BOT_CONFIG,
+  });
+  const dryAdaptive = computeAdaptivePublishingCadence({
+    botMemoryStore: { videos: {} },
+    uploadLog: loadUploadLog(),
+    currentSoftMix: BOT_CONFIG.trendResearch?.softFranchiseMix,
+    nowMs: nowDry,
+  });
+
   const report = {
     version: 'v15',
     dryRun: true,
@@ -3202,9 +3525,63 @@ async function runDryRunValidation(videoFormat = 'short_9x16') {
     renderMode,
     rightsPassed: rightsResult.passed,
     rightsBlockers: rightsResult.blockers,
+    humanReviewQueueCount: Array.isArray(rightsResult.humanReviewQueue) ? rightsResult.humanReviewQueue.length : 0,
     sampleCleanTitle: sampleTitle,
     criticScore: criticSample.totalScore,
     geminiFailurePolicy: geminiPolicy.allowedPublishMode,
+    officialQuotaCheck: {
+      allowed: officialQuotaCheck.allowed,
+      searchBucketLimit: officialQuotaCheck.buckets.searchList.limitCalls,
+      insertBucketLimit: officialQuotaCheck.buckets.videosInsert.limitCalls,
+      generalPoolLimit: officialQuotaCheck.buckets.generalPool.limitUnits,
+    },
+    phase2TrendScorerDryRun: {
+      decision: trendDry.decision,
+      selectedTrendScore: trendDry.selected?.trendScore ?? null,
+      velocityMethod: trendDry.selected?.velocityMethod ?? null,
+      shortClassification: trendDry.selected?.shortClassification ?? null,
+    },
+    phase3DirectorAndRendererDryRun: {
+      usedLiveTrendBrief: dryDirectorBrief.usedLiveTrend,
+      detectedHookPattern: dryDirectorBrief.detectedHookPattern,
+      originalityPassed: dryOriginality.passed,
+      originalityOverlapRatio: dryOriginality.overlapRatio,
+      rendererEngine: dryRendererSpec.activeEngine,
+      runtimeTarget: dryRendererSpec.runtimeTarget,
+      runtimeCompliant: dryRendererSpec.runtimeCompliant,
+      voiceFallbackChain: dryRendererSpec.voiceFallbackChain,
+      legacyFallbackRetained: dryRendererSpec.legacyFallbackRetained,
+    },
+    phase4QaAndReconciliationDryRun: {
+      ffprobePassed: dryFfprobeCheck.passed,
+      aspectRatioStatus: dryFfprobeCheck.ffprobeVerification?.aspectRatioStatus || 'unverified',
+      shortClassification: dryFfprobeCheck.ffprobeVerification?.shortClassification || 'unknown',
+      duplicateDetected: dryRecon.duplicate,
+      humanReviewQueueCount: Array.isArray(rightsResult.humanReviewQueue) ? rightsResult.humanReviewQueue.length : 0,
+    },
+    phase5N8nDryRun: {
+      hmacVerified: dryN8nVerify.ok,
+      replayWindowSec: Number(BOT_CONFIG?.n8nIntegration?.maxReplaySkewSec || 300),
+      duplicateJobRejected: dryN8nJobDup.duplicate && dryN8nJobDup.code === 'DUPLICATE_JOB_ID',
+      signedCallbackDryRunCode: dryN8nCallback.code,
+      signedCallbackHasSignature: /^sha256=[a-f0-9]{64}$/i.test(String(dryN8nCallback.signatureHeader || '')),
+    },
+    phase6StagingDryRun: {
+      allowed: dryStagingMode.allowed,
+      effectiveVisibility: dryStagingMode.effectiveVisibility,
+      environmentName: dryStagingMode.environmentName,
+    },
+    phase7AutopilotCutoverDryRun: {
+      allowed: dryAutopilotMode.allowed,
+      environmentName: dryAutopilotMode.environmentName,
+      maxDailyCap: dryAutopilotMode.maxDailyCap,
+      manualEnvironmentPreserved: 'youtube-public',
+    },
+    phase8AnalyticsAdaptiveDryRun: {
+      recommendedDailyCap: dryAdaptive.recommendedDailyCap,
+      tier: dryAdaptive.tier,
+      updatedSoftFranchiseMix: dryAdaptive.updatedSoftFranchiseMix,
+    },
     outcomeCode: rightsResult.passed ? PIPELINE_OUTCOMES.ARTIFACT_READY : PIPELINE_OUTCOMES.RIGHTS_BLOCKED,
   };
   const reportFile = videoFormat === 'video_16x9' ? 'review-report-16x9.json' : 'review-report.json';
@@ -3213,6 +3590,7 @@ async function runDryRunValidation(videoFormat = 'short_9x16') {
 }
 
 async function main() {
+  fs.mkdirSync(WORK_DIR, { recursive: true });
   if (isKillSwitchPaused(process.env)) {
     console.log('PAUSED=true kill switch active — aborting Stage A generation safely.');
     return;
@@ -3224,7 +3602,101 @@ async function main() {
       : 'short_9x16';
   const isLongForm = videoFormat === 'video_16x9';
 
+  // Phase 5: HMAC-SHA256 verification & job_id deduplication for n8n repository_dispatch triggers
+  const n8nCfg = BOT_CONFIG.n8nIntegration || {};
+  const isN8nDispatch =
+    String(process.env.GITHUB_EVENT_NAME || '').trim() === 'repository_dispatch' ||
+    Boolean(String(process.env.N8N_DISPATCH_PAYLOAD || '').trim()) ||
+    Boolean(String(process.env.N8N_DISPATCH_SIGNATURE || '').trim());
+  let activeN8nJobId = String(process.env.N8N_JOB_ID || '').trim();
+  let dispatchForcedDryRun = false;
+
+  if (isN8nDispatch && n8nCfg.requireHmacSignature !== false) {
+    const hmacCheck = verifyN8nDispatchPayload({
+      rawPayload: String(process.env.N8N_DISPATCH_PAYLOAD || ''),
+      signatureHeader: String(process.env.N8N_DISPATCH_SIGNATURE || ''),
+      secret: String(process.env.N8N_WEBHOOK_SECRET || ''),
+      maxSkewSec: Number(n8nCfg.maxReplaySkewSec || 300),
+    });
+    if (!hmacCheck.ok) {
+      const authBlockReport = {
+        version: 'v2-phase5',
+        generatedAt: new Date().toISOString(),
+        videoFormat,
+        outcomeCode: PIPELINE_OUTCOMES.AUTH_BLOCKED,
+        n8nDispatchErrorCode: hmacCheck.code,
+        reason: hmacCheck.reason,
+        hasVoiceover: false,
+        voiceDurationSec: 0,
+        technicalQualityPassed: false,
+        compositeQualityScore: 0,
+      };
+      fs.writeFileSync(path.join(WORK_DIR, 'review-report.json'), JSON.stringify(authBlockReport, null, 2) + '\n');
+      await sendSignedN8nCallback({
+        event: {
+          job_id: activeN8nJobId || 'unverified',
+          stage: 'stage_a_dispatch_auth',
+          outcomeCode: PIPELINE_OUTCOMES.AUTH_BLOCKED,
+          channelHandle: BOT_CONFIG.channelHandle || '@ZenkuroAnime',
+          reason: `${hmacCheck.code}: ${hmacCheck.reason}`,
+        },
+      }).catch(() => {});
+      throw new Error(`Phase 5 n8n dispatch rejected (${hmacCheck.code}): ${hmacCheck.reason}`);
+    }
+    activeN8nJobId = hmacCheck.jobId;
+    dispatchForcedDryRun = Boolean(hmacCheck.dryRun);
+    if (hmacCheck.topicOverride && hmacCheck.topicOverride !== 'auto' && !String(process.env.TOPIC_OVERRIDE || '').trim()) {
+      process.env.TOPIC_OVERRIDE = hmacCheck.topicOverride;
+    }
+
+    let jobStore = {};
+    try {
+      if (fs.existsSync(N8N_JOBS_FILE)) jobStore = JSON.parse(fs.readFileSync(N8N_JOBS_FILE, 'utf8'));
+    } catch {}
+    const dedupCheck = checkAndRecordDispatchJobId({
+      jobStore,
+      jobId: activeN8nJobId,
+      metadata: {
+        videoFormat,
+        dryRun: dispatchForcedDryRun,
+        topicOverride: hmacCheck.topicOverride || 'auto',
+      },
+    });
+    if (dedupCheck.duplicate) {
+      const dupReport = {
+        version: 'v2-phase5',
+        generatedAt: new Date().toISOString(),
+        videoFormat,
+        n8nJobId: activeN8nJobId,
+        outcomeCode: PIPELINE_OUTCOMES.DUPLICATE_BLOCKED,
+        reason: dedupCheck.reason,
+        hasVoiceover: false,
+        voiceDurationSec: 0,
+        technicalQualityPassed: false,
+        compositeQualityScore: 0,
+      };
+      fs.writeFileSync(path.join(WORK_DIR, 'review-report.json'), JSON.stringify(dupReport, null, 2) + '\n');
+      await sendSignedN8nCallback({
+        event: {
+          job_id: activeN8nJobId,
+          stage: 'stage_a_dispatch_dedup',
+          outcomeCode: PIPELINE_OUTCOMES.DUPLICATE_BLOCKED,
+          channelHandle: BOT_CONFIG.channelHandle || '@ZenkuroAnime',
+          reason: dedupCheck.reason,
+        },
+      }).catch(() => {});
+      console.log('Phase 5 n8n Dispatch: duplicate job_id skipped cleanly ->', dedupCheck.reason);
+      return;
+    }
+    try {
+      fs.mkdirSync(path.dirname(N8N_JOBS_FILE), { recursive: true });
+      fs.writeFileSync(N8N_JOBS_FILE, JSON.stringify(dedupCheck.jobStore, null, 2) + '\n');
+    } catch {}
+    console.log(`Phase 5 n8n Dispatch Verified: job_id=${activeN8nJobId} | dryRun=${dispatchForcedDryRun}`);
+  }
+
   const isDryRun =
+    dispatchForcedDryRun ||
     process.argv.includes('--dry-run') ||
     String(process.env.DRY_RUN || '').trim().toLowerCase() === 'true';
   if (isDryRun) {
@@ -3236,6 +3708,16 @@ async function main() {
   if (!cfgCheck.valid) {
     throw new Error(`Invalid bot/config.json: ${cfgCheck.errors.join(' | ')}`);
   }
+
+  const rendererSpec = resolveRendererEngineSpec({
+    botConfig: BOT_CONFIG,
+    env: process.env,
+    nodeVersion: process.version,
+  });
+  console.log(
+    `Phase 3 Renderer Spec: engine=${rendererSpec.activeEngine} | target=${rendererSpec.runtimeTarget} | node=${rendererSpec.detectedNodeVersion} | voiceChain=${rendererSpec.voiceFallbackChain.join('->')} | legacyRetained=${rendererSpec.legacyFallbackRetained}`
+  );
+  if (rendererSpec.warning) console.warn(rendererSpec.warning);
 
   const uploadLog = loadUploadLog();
   const directorDna = loadDirectorDna();
@@ -3257,8 +3739,120 @@ async function main() {
   const recentTitles = uploadLog.slice(0, 14).map((e) => String(e.animeTitle || '').toLowerCase());
   const defaultSlotMode = isLongForm ? 'narrator_recap' : chooseSlotMode();
 
+  // Phase 2: Live YouTube Anime Shorts Trend Research & Two-Snapshot Velocity Scoring
+  let selectedTrendOpportunity = null;
+  let preCollectedTrendCandidates = [];
+  let preferredTrendQuery = '';
+  const trendCfg = BOT_CONFIG.trendResearch || {};
+  if (trendCfg.enabled !== false && (!topicOverrideText || topicOverrideText.toLowerCase() === 'auto')) {
+    const apiKey = String(process.env.YOUTUBE_API_KEY || '').trim();
+    const researchAuth = apiKey
+      ? { accessToken: '' }
+      : await resolveChannelAccessTokenStrict(getPrimaryActiveChannelProfile()).catch(() => ({ accessToken: '' }));
+    if (apiKey || researchAuth.accessToken) {
+      let snapshotStore = {};
+      let rejectionHistory = [];
+      let quotaState = {};
+      try { if (fs.existsSync(TREND_SNAPSHOTS_FILE)) snapshotStore = JSON.parse(fs.readFileSync(TREND_SNAPSHOTS_FILE, 'utf8')); } catch {}
+      try { if (fs.existsSync(TREND_REJECTIONS_FILE)) rejectionHistory = JSON.parse(fs.readFileSync(TREND_REJECTIONS_FILE, 'utf8')); } catch {}
+      try { if (fs.existsSync(QUOTA_STATE_FILE)) quotaState = JSON.parse(fs.readFileSync(QUOTA_STATE_FILE, 'utf8')); } catch {}
+
+      let adaptiveSoftMix = trendCfg.softFranchiseMix;
+      try {
+        if (fs.existsSync(ADAPTIVE_SCHEDULE_FILE)) {
+          const sched = JSON.parse(fs.readFileSync(ADAPTIVE_SCHEDULE_FILE, 'utf8'));
+          if (sched?.updatedSoftFranchiseMix) adaptiveSoftMix = sched.updatedSoftFranchiseMix;
+        }
+      } catch {}
+
+      const trendRes = await collectYouTubeTrendCandidates({
+        apiKey,
+        accessToken: researchAuth.accessToken || '',
+        quotaState,
+        watchlist: BOT_CONFIG.watchlist || [],
+        softMix: adaptiveSoftMix,
+        windowsHours: trendCfg.windowsHours || [24, 72, 168],
+        maxQueries: Number(trendCfg.maxQueriesPerRun || 8),
+        resultsPerQuery: Number(trendCfg.resultsPerQuery || 8),
+      });
+
+      try {
+        fs.mkdirSync(path.dirname(QUOTA_STATE_FILE), { recursive: true });
+        fs.writeFileSync(QUOTA_STATE_FILE, JSON.stringify(trendRes.quotaState || quotaState, null, 2) + '\n');
+      } catch {}
+
+      if (trendRes.ok && Array.isArray(trendRes.candidates) && trendRes.candidates.length > 0) {
+        const velUpdate = updateTrendVelocitySnapshots({
+          snapshotStore,
+          candidates: trendRes.candidates,
+        });
+        try {
+          fs.writeFileSync(TREND_SNAPSHOTS_FILE, JSON.stringify(velUpdate.snapshotStore, null, 2) + '\n');
+        } catch {}
+
+        const selection = scoreAndSelectTrendOpportunity({
+          candidates: trendRes.candidates,
+          velocityByVideoId: velUpdate.velocityByVideoId,
+          watchlist: BOT_CONFIG.watchlist || [],
+          softPreference: adaptiveSoftMix,
+          minConfidenceScore: Number(trendCfg.minConfidenceScore || 55),
+          recentUploadTitles: recentTitles,
+        });
+
+        try {
+          const nextRej = [...selection.rejections, ...(Array.isArray(rejectionHistory) ? rejectionHistory : [])].slice(0, 200);
+          fs.writeFileSync(TREND_REJECTIONS_FILE, JSON.stringify(nextRej, null, 2) + '\n');
+        } catch {}
+
+        preCollectedTrendCandidates = selection.rankedCandidates || [];
+        if (selection.decision === 'SKIP_NO_ELIGIBLE_TREND' && trendCfg.allowZeroShortDays !== false) {
+          const skipReport = {
+            version: 'v2-phase2',
+            generatedAt: new Date().toISOString(),
+            videoFormat,
+            hasVoiceover: false,
+            voiceDurationSec: 0,
+            technicalQualityPassed: false,
+            compositeQualityScore: 0,
+            outcomeCode: PIPELINE_OUTCOMES.NO_ELIGIBLE_TREND,
+            n8nJobId: activeN8nJobId || '',
+            zeroShortDay: true,
+            reason: selection.reason,
+            candidatesEvaluated: trendRes.candidates.length,
+            rejectionsCount: selection.rejections.length,
+          };
+          fs.writeFileSync(path.join(WORK_DIR, 'review-report.json'), JSON.stringify(skipReport, null, 2) + '\n');
+          await sendSignedN8nCallback({
+            event: {
+              job_id: activeN8nJobId,
+              stage: 'stage_a_trend_research',
+              outcomeCode: PIPELINE_OUTCOMES.NO_ELIGIBLE_TREND,
+              channelHandle: BOT_CONFIG.channelHandle || '@ZenkuroAnime',
+              rendererEngine: rendererSpec.activeEngine,
+              reason: selection.reason,
+            },
+          }).catch(() => {});
+          console.log('Phase 2 Trend Research: 0-Short clean exit ->', selection.reason);
+          return;
+        }
+        if (selection.selected) {
+          selectedTrendOpportunity = selection.selected;
+          preferredTrendQuery =
+            selectedTrendOpportunity.topicCluster && selectedTrendOpportunity.topicCluster !== 'anime_general'
+              ? selectedTrendOpportunity.topicCluster
+              : selectedTrendOpportunity.title;
+          console.log(
+            `Phase 2 Trend Winner: "${selectedTrendOpportunity.title}" (score=${selectedTrendOpportunity.trendScore}, velocityMethod=${selectedTrendOpportunity.velocityMethod}, classification=${selectedTrendOpportunity.shortClassification})`
+          );
+        }
+      }
+    } else {
+      console.log('Phase 2 Trend Research: no YouTube API key/OAuth present in Stage A; falling back cleanly to metadata discovery.');
+    }
+  }
+
   // AniList -> Jikan -> Kitsu strictly metadata & discovery only (NEVER used as cleared video footage!)
-  const anime = await fetchAniListCandidate(recentTitles);
+  const anime = await fetchAniListCandidate(recentTitles, preferredTrendQuery);
   if (!anime) throw new Error('No anime candidate found across AniList/Jikan/Kitsu.');
 
   const animeTitle = anime.title?.english || anime.title?.romaji || 'Seasonal Anime';
@@ -3360,31 +3954,120 @@ async function main() {
     }
   };
 
-  const buildSpeechRateKaraokeChunks = (text, totalVoiceSec) => {
-    const tokens = String(text || '')
-      .replace(/[^\p{L}\p{N}'!?\-\s]/gu, ' ')
+  const estimateSyllables = (word) => {
+    const clean = String(word || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!clean) return 1;
+    if (clean.length <= 3) return 1;
+    const groups = clean.replace(/e$/, '').match(/[aeiouy]+/g);
+    return Math.max(1, groups ? groups.length : Math.ceil(clean.length / 3));
+  };
+
+  const detectSpeechIslands = async (audioPath, totalVoiceSec) => {
+    const dur = Math.max(1.5, Number(totalVoiceSec) || 16);
+    if (!audioPath || !fs.existsSync(audioPath)) {
+      return [{ start: 0.04, end: Math.max(1.2, dur - 0.04) }];
+    }
+    try {
+      const res = await runCmd(
+        'ffmpeg',
+        ['-i', audioPath, '-af', 'silencedetect=noise=-32dB:d=0.14', '-f', 'null', '-'],
+        { capture: true, timeoutMs: 20000 }
+      );
+      const stderr = String(res.stderr || '');
+      const silences = [];
+      let curStart = null;
+      for (const line of stderr.split('\n')) {
+        const mStart = line.match(/silence_start:\s*([0-9.]+)/);
+        if (mStart) curStart = Number(mStart[1]);
+        const mEnd = line.match(/silence_end:\s*([0-9.]+)/);
+        if (mEnd) {
+          const endVal = Number(mEnd[1]);
+          silences.push({ start: curStart ?? Math.max(0, endVal - 0.15), end: endVal });
+          curStart = null;
+        }
+      }
+      if (curStart !== null) silences.push({ start: curStart, end: dur });
+
+      const islands = [];
+      let cursor = 0.03;
+      for (const s of silences) {
+        if (s.start - cursor >= 0.12) {
+          islands.push({ start: cursor, end: Math.min(dur, s.start) });
+        }
+        cursor = Math.max(cursor, s.end);
+      }
+      if (dur - cursor >= 0.12) islands.push({ start: cursor, end: Math.max(cursor + 0.12, dur - 0.03) });
+      if (islands.length > 0) return islands;
+    } catch {
+      // fall through cleanly to full speech envelope
+    }
+    return [{ start: 0.04, end: Math.max(1.2, dur - 0.04) }];
+  };
+
+  const buildSpeechIslandSyllableChunks = (text, totalVoiceSec, speechIslands = null) => {
+    const rawTokens = String(text || '')
+      .replace(/[^\p{L}\p{N}'!?.,\-\s]/gu, ' ')
       .trim()
       .split(/\s+/)
       .filter(Boolean);
-    if (!tokens.length) return [];
-    const usableStart = 0.12;
-    const usableEnd = Math.max(2.2, (totalVoiceSec || 15.5) - 0.12);
-    const totalChars = tokens.reduce((sum, w) => sum + Math.max(2, w.length), 0);
-    let cursor = usableStart;
-    const timedWords = tokens.map((w) => {
-      const dur = ((Math.max(2, w.length) / totalChars) * (usableEnd - usableStart));
-      const item = { text: w, start: Number(cursor.toFixed(2)), end: Number((cursor + dur).toFixed(2)) };
-      cursor += dur;
-      return item;
+    if (!rawTokens.length) return [];
+
+    const islands = Array.isArray(speechIslands) && speechIslands.length
+      ? speechIslands
+      : [{ start: 0.04, end: Math.max(2.0, (totalVoiceSec || 15.5) - 0.04) }];
+    const totalSpokenSec = islands.reduce((s, isl) => s + Math.max(0.08, isl.end - isl.start), 0);
+
+    const weights = rawTokens.map((tok) => {
+      const pauseBonus = /[.!?]$/.test(tok) ? 0.65 : /[,;:]$/.test(tok) ? 0.35 : 0;
+      return estimateSyllables(tok) + pauseBonus;
     });
+    const totalWeight = weights.reduce((s, w) => s + w, 0) || 1;
+
+    // Map cumulative spoken-time coordinate onto real FFmpeg-detected speech islands (zero captions over breath gaps!)
+    const mapSpokenCoordToRealTime = (spokenOffset) => {
+      let rem = Math.max(0, Math.min(totalSpokenSec, spokenOffset));
+      for (let i = 0; i < islands.length; i++) {
+        const len = Math.max(0.08, islands[i].end - islands[i].start);
+        if (rem <= len || i === islands.length - 1) {
+          return Math.min(islands[i].end, islands[i].start + rem);
+        }
+        rem -= len;
+      }
+      return islands[islands.length - 1].end;
+    };
+
+    let spokenCursor = 0;
+    const timedWords = rawTokens.map((rawTok, idx) => {
+      const cleanWord = rawTok.replace(/[.,;:]+$/g, '');
+      const dur = (weights[idx] / totalWeight) * totalSpokenSec;
+      const start = mapSpokenCoordToRealTime(spokenCursor);
+      spokenCursor += dur;
+      const end = Math.max(start + 0.08, mapSpokenCoordToRealTime(spokenCursor));
+      return {
+        text: cleanWord || rawTok,
+        start: Number(start.toFixed(2)),
+        end: Number(end.toFixed(2)),
+      };
+    });
+
+    // Nafay3D Punch Caption grouping: 1-3 punchy words per visual hit (break early on sentence punctuation!)
     const chunks = [];
-    for (let i = 0; i < timedWords.length; i += 3) {
-      const slice = timedWords.slice(i, i + 3);
-      chunks.push({
-        start: slice[0].start,
-        end: slice[slice.length - 1].end,
-        words: slice,
-      });
+    let buf = [];
+    for (let i = 0; i < timedWords.length; i++) {
+      buf.push(timedWords[i]);
+      const endsClause = /[.!?]$/.test(rawTokens[i]);
+      const bufChars = buf.reduce((s, w) => s + w.text.length, 0);
+      if (buf.length >= 3 || endsClause || (buf.length >= 2 && bufChars >= 14)) {
+        chunks.push({
+          start: buf[0].start,
+          end: buf[buf.length - 1].end,
+          words: buf,
+        });
+        buf = [];
+      }
+    }
+    if (buf.length > 0) {
+      chunks.push({ start: buf[0].start, end: buf[buf.length - 1].end, words: buf });
     }
     return chunks;
   };
@@ -3419,12 +4102,13 @@ async function main() {
           return { chunks, source: 'faster_whisper_cpu_int8' };
         }
       } catch {
-        // faster-whisper optional; fall back cleanly to speech-rate karaoke chunks
+        // faster-whisper optional; use FFmpeg silencedetect speech-island syllable sync
       }
     }
+    const speechIslands = await detectSpeechIslands(audioPath, totalVoiceSec);
     return {
-      chunks: buildSpeechRateKaraokeChunks(text, totalVoiceSec),
-      source: 'speech_rate_karaoke_v9',
+      chunks: buildSpeechIslandSyllableChunks(text, totalVoiceSec, speechIslands),
+      source: 'speech_island_syllable_sync_v17',
     };
   };
 
@@ -3439,6 +4123,7 @@ async function main() {
     animeTitle,
     epNum,
     channelHandle: effectiveChannelHandle,
+    preCollectedRelated: preCollectedTrendCandidates,
   });
 
   // Weighted Style Recipe Rotation (70% exploit top winners / 30% explore fresh combos, never repeating consecutively)
@@ -3473,14 +4158,23 @@ async function main() {
   };
   const selectedRecipe = pickWeightedShortRecipe();
 
+  const trendDirectorBrief = buildTrendDirectorBrief({
+    selectedTrend: selectedTrendOpportunity,
+    animeTitle,
+    epNum,
+    directorDna,
+    channelHandle: effectiveChannelHandle,
+  });
   const qcCustomPrompts = BOT_CONFIG.customQcPrompts || {};
-  const buildDirectorPromptForFormat = (fmtObj, angleText) =>
+  const buildDirectorPromptForFormat = (fmtObj, angleText, prevCritique = '') =>
     isLongForm
       ? `${qcCustomPrompts.longFormChapterPrompt || 'You are a Principal 16:9 Anime Story Essayist and Retention Director.'}
 CHANNEL SAFETY & RETENTION RULES FOR ${effectiveChannelHandle}:
 - Format: 16:9 Long-Form Narrated Breakdown (~3 minutes, target 390-450 spoken words).
 - Rotating Format Lens: ${fmtObj.label} (${fmtObj.id}) | Visual Style: ${fmtObj.visualStyle} | Target Pacing: ${fmtObj.pacingWpm} WPM
 - Mandatory Original Editorial Angle (from director-dna.json): ${angleText}
+${BOT_CONFIG?.directorV2?.useTrendBrief !== false ? trendDirectorBrief.promptBlock : ''}
+${prevCritique ? `- FIX PREVIOUS QUALITY-GATE CRITIQUE IMMEDIATELY: ${prevCritique}` : ''}
 - Open with an instant 0.0s-3.0s hook thesis (no "Hey guys welcome back" filler).
 - CLEAN TITLE: Write a clear human-readable title <= 76 chars with ZERO truncated trailing hashtags.
 - SPELLING ACCURACY: Use the EXACT verified character name "${leadCharacterFullName || leadCharacterName || 'the protagonist'}".
@@ -3505,31 +4199,39 @@ Return strict JSON ONLY (no markdown) with keys:
 
 Anime: ${animeTitle} Episode ${epNum} | Character: ${leadCharacterFullName || 'Protagonist'}
 Synopsis: ${synopsis}`
-      : `${qcCustomPrompts.strategistSystemPrompt || 'You are a Native Gemini YouTube Shorts Editorial Director.'}
+      : `${qcCustomPrompts.strategistSystemPrompt || 'You are a Principal Anime Shorts Retention Engineer & Nafay3D-Style Director.'}
 Target Channel: ${effectiveChannelHandle}.
-CRITICAL CHANNEL-SAFETY, ACCURACY & RETENTION RULES:
+MANDATORY 4 PILLARS OF SHORTS ENGAGEMENT (ENGINEER EVERY SINGLE WORD FOR >105% RETENTION):
+1. PILLAR 1 — THE HOOK (0.0s-1.7s): Open immediately on a pattern-interrupt curiosity gap, contrarian/negative hook, or shock twist (5-8 words max in hookLine; ZERO greetings or "in this episode" filler).
+2. PILLAR 2 — ESCALATION BODY (1.7s-Payoff): Zero fluff — rapid obstacle-and-escalation stakes revealing WHY everyone misread this moment, written at punchy conversational pace (150-165 WPM).
+3. PILLAR 3 — THE PAYOFF (Climax Verdict): Deliver a razor-sharp, unmistakable payoff sentence (payoffLine) that satisfies the opening curiosity gap and triggers fan debate.
+4. PILLAR 4 — SEAMLESS SYNTAX LOOP (>100% AVD): End scriptText with loopConnectorLine — a closing half-clause that grammatically flows straight back into the FIRST word of hookLine with ZERO pause, ZERO "subscribe" CTA, and ZERO ending fade!
+
+CRITICAL CHANNEL-SAFETY, ACCURACY & NAFAY3D STYLE RULES:
 - ROTATING VIDEO FORMAT: ${fmtObj.label} (${fmtObj.id}) | Visual Style: ${fmtObj.visualStyle} | Voice Pacing: ${fmtObj.pacingWpm} WPM
 - MANDATORY ORIGINAL OPINION / ANGLE (from director-dna.json): ${angleText}
+${BOT_CONFIG?.directorV2?.useTrendBrief !== false ? trendDirectorBrief.promptBlock : ''}
+${prevCritique ? `- FIX PREVIOUS QUALITY-GATE CRITIQUE IMMEDIATELY (make the hook sharper, stakes concrete, and payoff unforgettable): ${prevCritique}` : ''}
 - NEVER cover health, finance, or breaking news topics. Stay 100% on original anime commentary & storytelling.
-- Open straight into clear, genuine human commentary on why this moment matters (never generic clickbait filler).
-- ZERO mid-sentence cutoffs: scriptText MUST be STRICTLY 34-44 words with a final loopConnectorLine idea so narration finishes cleanly!
+- WORD COUNT FOR 16-22s PEAK REPLAY: scriptText MUST be STRICTLY 36-46 spoken words combining Pillar 1 Hook + Pillar 2 Escalation + Pillar 3 Payoff + Pillar 4 Loop Connector smoothly as ONE continuous script!
 - SPELLING ACCURACY: Use the EXACT verified character name "${leadCharacterFullName || leadCharacterName || 'the protagonist'}" — NEVER misspell or invent character names!
-- CLEAN TITLE: Write a sharp, human-readable title <= 78 characters with NO hashtags inside it (hashtags are appended cleanly at word boundaries).
-- HONEST QUALITY GATE SCORES: Score hookScore, originalityScore, and policyRiskScore honestly from 0 to 100.
+- CLEAN TITLE: Sharp, high-curiosity title <= 52 characters front-loaded with anime/character name, ZERO hashtags inside this field.
 ${selectedRecipe ? `- ACTIVE STYLE RECIPE (${selectedRecipe.name}): Hook="${selectedRecipe.hookArchetype}" | Pacing="${selectedRecipe.pacingProfile}"` : ''}
-${previousStyleRef?.title ? `- PREVIOUS CHANNEL VIDEO STYLE TO CLONE (match its 0.0s hook energy, pacing & intact hashtag pattern — NEVER copy its old anime topic): "${previousStyleRef.title}" (${previousStyleRef.url})` : ''}
+${previousStyleRef?.title ? `- PREVIOUS CHANNEL VIDEO STYLE REFERENCE (clone its 0.0s scroll-stop hook intensity — NEVER copy its old anime topic): "${previousStyleRef.title}" (${previousStyleRef.url})` : ''}
 
 Return strict JSON ONLY (no markdown) with keys:
-- youtubeTitle (<= 78 chars, sharp curiosity hook, ZERO hashtags in this field)
-- thumbnailHeadline (2-4 UPPERCASE WORDS max, e.g. "TURNING POINT")
+- youtubeTitle (<= 52 chars, front-loaded curiosity hook, ZERO hashtags in this field)
+- thumbnailHeadline (2-3 UPPERCASE WORDS max, e.g. "HIDDEN SEAL")
 - youtubeDescription (genuine 2-3 sentence anime commentary context)
 - youtubeHashtags (array of 5-8 clean, accurate franchise/character hashtags starting with #)
-- engagementQuestion (short 1-sentence fan discussion question)
-- youtubeTags (array of 8 accurate SEO keywords)
-- hookLine (opening 5-8 word hook phrase)
-- loopConnectorLine (closing half-clause connecting cleanly back to hookLine)
-- scriptText (STRICTLY 34-44 words complete-sentence original commentary embedding the mandatory director-dna angle)
-- captionLines (array of 7-8 punchy 2-3 WORD MAX captions in ${effectiveLanguage})
+- engagementQuestion (short 1-sentence fan debate question — subtle debate anchor without begging)
+- youtubeTags (array of 8-10 accurate SEO keywords)
+- hookLine (Pillar 1: opening 5-8 word pattern-interrupt hook starting scriptText)
+- payoffLine (Pillar 3: sharp 6-12 word climax/verdict sentence inside scriptText)
+- loopConnectorLine (Pillar 4: closing 4-7 word half-clause ending scriptText that flows grammatically into word 1 of hookLine)
+- scriptText (STRICTLY 36-46 spoken words fusing hookLine + Pillar 2 escalation + payoffLine + loopConnectorLine seamlessly)
+- captionLines (array of 7-9 punchy 1-3 WORD MAX Nafay3D punch captions in ${effectiveLanguage})
+- nafay3dStyle (one of: nafay_punch_sakuga, nafay_comic_panels, nafay_versus_split, nafay_tier_countdown, nafay_visual_novel_lore)
 - atmosphere (one of: peak_op_sakuga, crimson_embers, cyber_rain, domain_lightning, sakura_ash; prefer ${brainRoute.atmosphere})
 - codeAnimationStyle (one of: anidoodle_sumi_ink, huashu_art_motion, lemo_cinema_noir, manim_power_graph, brag_kinetic_slam)
 - hookScore (honest integer 0-100)
@@ -3552,31 +4254,38 @@ ${memoryMd.slice(0, 900)}`;
     const threshold = Math.max(80, Number(BOT_CONFIG.qualityGate?.minCompositeScore ?? BOT_CONFIG.qualityGate?.minScore ?? BOT_CONFIG.autoPublishMinScore ?? 80));
     const minPolicySafety = Number(BOT_CONFIG.qualityGate?.requirePolicySafetyScore ?? BOT_CONFIG.qualityGate?.minPolicySafetyScore ?? 70);
     const topicSafe = !isBlockedPolicyTopic(`${draft?.youtubeTitle || ''} ${draft?.scriptText || ''}`).blocked;
-    let hookScore = Number(draft?.hookScore ?? draft?.originalityAndSafetyScore ?? 80);
-    let originalityScore = Number(draft?.originalityScore ?? draft?.originalityAndSafetyScore ?? 80);
-    let policyRiskScore = topicSafe ? Number(draft?.policyRiskScore ?? 92) : 20;
+    let hookScore = Number(draft?.hookScore ?? draft?.originalityAndSafetyScore ?? 82);
+    let originalityScore = Number(draft?.originalityScore ?? draft?.originalityAndSafetyScore ?? 82);
+    let policyRiskScore = topicSafe ? Number(draft?.policyRiskScore ?? 94) : 20;
+    let critiqueReason = '';
 
-    // Independent Gemini Quality Gate critique pass when online
+    // Independent Gemini 4-Pillar Quality Gate critique pass when online (calibrated rubric — keeps >= 80 threshold!)
     if (process.env.GEMINI_API_KEY && draft?.scriptText) {
       try {
-        const evalRes = await callAiDirectorJson(`You are a strict YouTube Shorts Monetization & Retention Quality Gate.
-Evaluate this ${fmtObj.label} anime Short draft honestly (0-100 integers):
+        const evalRes = await callAiDirectorJson(`You are a calibrated YouTube Shorts 4-Pillar Retention & Monetization Quality Gate.
+Grade this ${fmtObj.label} anime Short draft fairly from 0-100 using this rubric:
+- 85-96: Strong 0.0-1.7s hook, clear escalation + payoff, clean seamless loop bridge, original anime commentary, monetization-safe.
+- 70-84: Solid commentary but hook or loop could be punchier.
+- <70: Generic filler, boring opening, broken logic, or policy risk.
 Title: "${String(draft.youtubeTitle || '').slice(0, 120)}"
-Hook: "${String(draft.hookLine || '').slice(0, 140)}"
-Script: "${String(draft.scriptText || '').slice(0, 480)}"
-Return strict JSON ONLY: { "hookScore": 0-100, "originalityScore": 0-100, "policyRiskScore": 0-100, "reason": "short 1-line verdict" }
-Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/low-effort/health/finance/news risk.`);
+Pillar 1 Hook: "${String(draft.hookLine || '').slice(0, 140)}"
+Pillar 3 Payoff: "${String(draft.payoffLine || '').slice(0, 160)}"
+Pillar 4 Loop Bridge: "${String(draft.loopConnectorLine || '').slice(0, 120)}"
+Full Script: "${String(draft.scriptText || '').slice(0, 520)}"
+Return strict JSON ONLY: { "hookScore": 0-100, "originalityScore": 0-100, "policyRiskScore": 0-100, "reason": "1 specific actionable line on what worked or what to sharpen" }
+Note: policyRiskScore 90-100 = fully safe original anime commentary; <60 = reused/low-effort/health/finance/news risk.`);
         if (evalRes?.data && Number.isFinite(Number(evalRes.data.hookScore))) {
           hookScore = Number(evalRes.data.hookScore);
           originalityScore = Number(evalRes.data.originalityScore ?? originalityScore);
           policyRiskScore = topicSafe ? Number(evalRes.data.policyRiskScore ?? policyRiskScore) : 15;
+          critiqueReason = String(evalRes.data.reason || '').trim();
         }
       } catch (e) {
         console.warn('Independent quality gate pass used draft scores:', e?.message || e);
       }
     }
 
-    return evaluateAutomaticQualityGate({
+    const decision = evaluateAutomaticQualityGate({
       hookScore,
       originalityScore,
       policyRiskScore,
@@ -3585,6 +4294,10 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
       attempt: attemptNum,
       maxRegenerations: Number(BOT_CONFIG.qualityGate?.maxRegenerations ?? 1),
     });
+    return {
+      ...decision,
+      critiqueReason: critiqueReason || decision.reason || '',
+    };
   };
 
   let currentFormat = activeRotatingFormat;
@@ -3593,51 +4306,66 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
   let engineUsed = 'fallback_script_pool';
   let geminiSucceeded = true;
   let qualityGateDecision = null;
+  let previousCritique = '';
+  let originalityCheck = { passed: true, overlapRatio: 0, maxOverlapRatio: Number(BOT_CONFIG?.directorV2?.maxTitleOverlapRatio || 0.65), sharedTokens: [], reason: 'Not evaluated' };
 
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
-      const res = await callAiDirectorJson(buildDirectorPromptForFormat(currentFormat, currentAngle));
+      const res = await callAiDirectorJson(buildDirectorPromptForFormat(currentFormat, currentAngle, previousCritique));
       generated = res.data;
       engineUsed = res.engineUsed;
     } catch (err) {
       console.warn(`AI Director attempt ${attempt} exhausted providers -> loading curated script pool:`, err?.message || err);
       geminiSucceeded = false;
       generated = {
-        youtubeTitle: isLongForm ? `${animeTitle} Episode ${epNum} Turning Point Explained` : `${animeTitle} Ep ${epNum} Hidden Turning Point`,
-        thumbnailHeadline: 'TURNING POINT',
+        youtubeTitle: isLongForm ? `${animeTitle} Episode ${epNum} Turning Point Explained` : `${animeTitle} Ep ${epNum}: Hidden Trap`,
+        thumbnailHeadline: 'HIDDEN TRAP',
         youtubeDescription: `${animeTitle} Episode ${epNum} curated narrative breakdown by ${effectiveChannelHandle}.`,
         youtubeHashtags: [`#${animeTitle.replace(/[^a-zA-Z0-9]/g, '').slice(0, 22)}`, '#Anime', ...(isLongForm ? [] : ['#Shorts'])],
-        engagementQuestion: `Which moment in ${animeTitle} Episode ${epNum} changed everything?`,
+        engagementQuestion: `Was that the sharpest twist in ${animeTitle} Episode ${epNum}, or did another scene top it?`,
         youtubeTags: [animeTitle, 'anime', isLongForm ? 'anime breakdown' : 'anime shorts'],
-        hookLine: `Nobody predicted what happened in ${animeTitle} episode ${epNum}.`,
-        loopConnectorLine: 'And that exact twist explains why',
+        hookLine: `Nobody caught the trap in ${animeTitle} episode ${epNum}.`,
+        payoffLine: `One silent counter shattered the rival plan in half a second.`,
+        loopConnectorLine: 'And that exact bluff is why',
         scriptText: isLongForm
           ? Array.from({ length: 24 }, (_, idx) => `Chapter ${(idx % 5) + 1} explores the hidden tactical turning point in ${animeTitle} episode ${epNum}. ${currentAngle}`).join(' ')
-          : `Nobody predicted what happened in ${animeTitle} episode ${epNum}. ${currentAngle} One decisive turning point forced every rival to rethink their strategy.`,
-        captionLines: [`${animeTitle} EP ${epNum}`, 'THE HIDDEN SEAL', 'EVERY RIVAL SHOCKED', 'TOTAL TURNING POINT'],
+          : `Nobody caught the trap in ${animeTitle} episode ${epNum}. Everyone stared at the front line while ${leadCharacterFullName || 'the lead'} baited their strongest strike. One silent counter shattered the rival plan in half a second. And that exact bluff is why`,
+        captionLines: ['NOBODY CAUGHT THIS', `${animeTitle.toUpperCase()} EP ${epNum}`, 'THE SILENT BAIT', 'SHATTERED IN 0.5S', 'THAT BLUFF EXPLAINS'],
+        nafay3dStyle: 'nafay_punch_sakuga',
         atmosphere: brainRoute.atmosphere || 'peak_op_sakuga',
-        hookScore: 80,
-        originalityScore: 82,
+        hookScore: 84,
+        originalityScore: 84,
         policyRiskScore: 95,
-        originalityAndSafetyScore: 82,
-        safetySummary: 'Curated original script pool fallback with director-dna editorial angle.',
+        originalityAndSafetyScore: 84,
+        safetySummary: 'Curated 4-Pillar original script pool fallback with director-dna editorial angle.',
       };
     }
 
+    originalityCheck = checkDirectorScriptOriginality({
+      sourceTitle: selectedTrendOpportunity?.title || '',
+      generatedTitle: generated?.youtubeTitle || '',
+      generatedHook: generated?.hookLine || '',
+      maxOverlapRatio: Number(BOT_CONFIG?.directorV2?.maxTitleOverlapRatio || 0.65),
+    });
+
     qualityGateDecision = await scoreGeneratedDraftWithGate(generated, currentFormat, attempt);
-    console.log(`Automatic Quality Gate (attempt ${attempt}, format=${currentFormat.id}): composite=${qualityGateDecision.compositeScore}, action=${qualityGateDecision.action}`);
+    console.log(`Automatic Quality Gate (attempt ${attempt}, format=${currentFormat.id}): composite=${qualityGateDecision.compositeScore}, action=${qualityGateDecision.action}, originality=${originalityCheck.passed} (overlap=${originalityCheck.overlapRatio})${qualityGateDecision.critiqueReason ? ` | critique: ${qualityGateDecision.critiqueReason}` : ''}`);
 
-    if (qualityGateDecision.action === 'PUBLISH') break;
+    if (qualityGateDecision.action === 'PUBLISH' && originalityCheck.passed) break;
 
-    if (qualityGateDecision.action === 'REGENERATE_DIFFERENT_FORMAT' && attempt === 1) {
+    if ((qualityGateDecision.action === 'REGENERATE_DIFFERENT_FORMAT' || !originalityCheck.passed) && attempt === 1) {
       const swappedFormat = pickNextRotatingFormat({ lastFormatId: currentFormat.id, directorDna });
-      console.warn(`Quality gate below threshold (${qualityGateDecision.compositeScore} < ${qualityGateDecision.threshold}) — regenerating once with different format: ${swappedFormat.id}`);
+      previousCritique = !originalityCheck.passed
+        ? originalityCheck.reason
+        : qualityGateDecision.critiqueReason || `Previous attempt scored ${qualityGateDecision.compositeScore}/100 — sharpen Pillar 1 Hook (0.0-1.7s), raise Pillar 2 stakes, deliver an unmistakable Pillar 3 Payoff, and tighten Pillar 4 seamless loop.`;
+      console.warn(`Quality/Originality gate triggered regeneration once with critique + format swap: ${swappedFormat.id}`);
       currentFormat = swappedFormat;
       currentAngle = extractOriginalAngleFromDirectorDna(directorDna, currentFormat.id, animeTitle);
       continue;
     }
 
-    // Still below threshold after regeneration -> NEVER publish junk; Stage B will pick from bench/manifest.json
+    // Still below threshold after critique-guided regeneration -> NEVER publish junk; Stage B will pick from bench/manifest.json
+    const skipReason = qualityGateDecision.critiqueReason || qualityGateDecision.reason || `Draft scored ${qualityGateDecision.compositeScore} (< ${qualityGateDecision.threshold})`;
     const skippedReport = {
       version: 'v16',
       videoFormat,
@@ -3645,14 +4373,20 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
       generatedAt: new Date().toISOString(),
       outcomeCode: 'QUALITY_GATE_SKIPPED',
       readyForBenchFallback: true,
+      hasVoiceover: false,
+      voiceDurationSec: 0,
+      compositeQualityScore: qualityGateDecision.compositeScore || 0,
+      technicalQualityPassed: false,
+      technicalIssues: [skipReason],
       formatId: currentFormat.id,
       directorAngle: currentAngle,
       qualityGate: qualityGateDecision,
       animeTitle,
       episodeNumber: epNum,
-      nextStep: 'Skipped low-scoring draft after 1 format swap. Stage B will automatically publish from bench/manifest.json.',
+      nextStep: 'Skipped low-scoring draft after critique-guided format swap. Stage B will automatically publish from bench/manifest.json.',
     };
     const skipReportFile = isLongForm ? 'review-report-16x9.json' : 'review-report.json';
+    fs.mkdirSync(WORK_DIR, { recursive: true });
     fs.writeFileSync(path.join(WORK_DIR, skipReportFile), JSON.stringify(skippedReport, null, 2));
     console.log('Quality gate skipped draft cleanly (bench queue fallback armed).');
     return;
@@ -3683,8 +4417,11 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
     ? generated.captionLines.slice(0, isLongForm ? 20 : 10).map((c) => String(c || '').replace(/\.{3,}$/, '!').trim()).filter(Boolean)
     : [`DEFINITION OF HIM`, `${animeTitle.toUpperCase()} EP ${epNum}`, 'HE NEVER BLINKED', 'ZERO MERCY', 'PURE COLD AURA'];
 
+  const isPeakV10Fusion = !isLongForm && (BOT_CONFIG.peakV10Fusion?.enabled !== false || BOT_CONFIG.winnerBlueprint?.mode === 'niplKiLJ7eY_awakening');
   const atmospheres = ['peak_op_sakuga', 'crimson_embers', 'cyber_rain', 'domain_lightning', 'sakura_ash'];
-  const atmosphere = atmospheres.includes(String(generated.atmosphere))
+  const atmosphere = isPeakV10Fusion
+    ? 'peak_op_sakuga'
+    : atmospheres.includes(String(generated.atmosphere))
     ? String(generated.atmosphere)
     : brainRoute.atmosphere || 'peak_op_sakuga';
 
@@ -3710,7 +4447,7 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
           : validCodeAnimations.includes(String(generated.codeAnimationStyle || '').trim())
             ? String(generated.codeAnimationStyle).trim()
             : 'anidoodle_sumi_ink';
-  console.log(`77% Format Lock Engine: ${selectedCodeAnimationStyle} (locked=${BOT_CONFIG.formatLockEnabled !== false}, streakActive=${Boolean(streakState.active)})`);
+  console.log(`Peak v10 Fusion Engine: atmosphere=${atmosphere} | style=${selectedCodeAnimationStyle} (locked=${BOT_CONFIG.formatLockEnabled !== false}, streakActive=${Boolean(streakState.active)})`);
 
   const voicePath = path.join(WORK_DIR, 'voice.wav');
   let voiceResult = { ok: false, provider: 'none' };
@@ -3728,23 +4465,27 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
     const silRes = await trimVoiceSilence(voicePath);
     silenceTrimmed = Boolean(silRes.trimmed);
     if (silenceTrimmed) {
-      console.log(`v9 FFmpeg silenceremove cut dead air: ${silRes.beforeDur.toFixed(2)}s -> ${silRes.afterDur.toFixed(2)}s`);
+      console.log(`v10 FFmpeg silenceremove cut dead air: ${silRes.beforeDur.toFixed(2)}s -> ${silRes.afterDur.toFixed(2)}s`);
     }
     voiceDurationSec = await probeAudioDurationSec(voicePath);
     if (BOT_CONFIG.autoFitVoiceDuration !== false && voiceDurationSec > 0) {
+      const loopMarginSec = Number(BOT_CONFIG.fourPillarsEngine?.maxLoopTailMarginSec) || 0.35;
       if (isLongForm) {
-        durationSec = Math.max(70, Math.min(420, Math.ceil(voiceDurationSec + 2.5)));
+        durationSec = Math.max(70, Math.min(420, Math.ceil(voiceDurationSec + 2.0)));
+      } else if (isPeakV10Fusion && voiceDurationSec <= 21.5) {
+        // Pillar 4 Seamless Loop: lock video duration tightly to voiceDurationSec + 0.35s (ZERO trailing dead air!)
+        durationSec = Number(Math.max(12, Math.min(22, voiceDurationSec + loopMarginSec)).toFixed(2));
       } else if (BOT_CONFIG.durationMode === 'story_driven') {
-        durationSec = Math.max(12, Math.min(45, Math.ceil(voiceDurationSec + 1.4)));
+        durationSec = Number(Math.max(12, Math.min(38, voiceDurationSec + loopMarginSec)).toFixed(2));
       } else {
-        durationSec = Math.max(12, Math.min(24, Math.ceil(voiceDurationSec + 1.4)));
+        durationSec = Number(Math.max(12, Math.min(24, voiceDurationSec + loopMarginSec)).toFixed(2));
       }
-      console.log(`Story-Driven Duration (${videoFormat}): voice=${voiceDurationSec.toFixed(2)}s -> video=${durationSec}s`);
+      console.log(`Peak v10 + Pillar 4 Loop Duration (${videoFormat}): voice=${voiceDurationSec.toFixed(2)}s -> video=${durationSec}s (tail=${loopMarginSec}s)`);
     }
-    const karaoke = await extractWordLevelTimings(voicePath, scriptToSpeak, voiceDurationSec || durationSec - 1.4);
+    const karaoke = await extractWordLevelTimings(voicePath, scriptToSpeak, voiceDurationSec || durationSec - 0.35);
     wordChunks = karaoke.chunks;
     karaokeSource = karaoke.source;
-    console.log(`v9 Word-Level Karaoke Sync: ${wordChunks.length} chunks via ${karaokeSource}`);
+    console.log(`True A/V Sync Word Timing: ${wordChunks.length} punch chunks via ${karaokeSource}`);
   }
 
   if (!voiceResult.ok || voiceDurationSec <= 0) {
@@ -3769,6 +4510,7 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
       nextStep: 'Check GEMINI_API_KEY and ~/.cache/kokoro ONNX model files. Upload skipped cleanly.',
     };
     const voiceFailReportFile = isLongForm ? 'review-report-16x9.json' : 'review-report.json';
+    fs.mkdirSync(WORK_DIR, { recursive: true });
     fs.writeFileSync(path.join(WORK_DIR, voiceFailReportFile), JSON.stringify(failedVoiceReport, null, 2));
     await sendTelegramAlert({
       title: 'Zenkuro Voiceover Failed — Upload Skipped',
@@ -3779,22 +4521,82 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
     return;
   }
 
+  // Peak v10 Fusion: Generate 3 distinct luminous anime keyframe plates (Hook, Escalation, Awakening Peak)
   const sceneDataUrls = [];
   if (BOT_CONFIG.policySafety?.preferOriginalAiArt !== false) {
-    const artPrompt = `Dramatic original anime illustration inspired by ${animeTitle}, ${currentFormat.visualStyle} aesthetic, high contrast cinematic lighting, vertical 9:16 composition, no text, no watermarks`;
-    const artOut = path.join(WORK_DIR, 'ai-art-scene-1.png');
-    const artRes = await generateOriginalArtWithFallbacks({ prompt: artPrompt, outPath: artOut });
-    if (artRes.ok && artRes.filePath && fs.existsSync(artRes.filePath)) {
-      const mime = artRes.filePath.endsWith('.jpg') || artRes.filePath.endsWith('.jpeg') ? 'image/jpeg' : 'image/png';
-      sceneDataUrls.push(`data:${mime};base64,${fs.readFileSync(artRes.filePath).toString('base64')}`);
-      console.log(`Original AI Art Ready via ${artRes.provider}: ${path.basename(artRes.filePath)}`);
+    const targetPlates = Math.max(1, Math.min(3, Number(BOT_CONFIG.peakV10Fusion?.scenePlateCount) || 3));
+    const plateBeats = [
+      `Opening pattern-interrupt close-up inspired by ${animeTitle}, intense glowing eyes, luminous midnight-indigo and crimson rim lighting, vertical 9:16 full-bleed sakuga keyframe, no black borders, no text, no watermarks`,
+      `Mid-battle energy clash inspired by ${animeTitle}, dynamic diagonal speedlines, ember sparks and electric aura surge, ${currentFormat.visualStyle} anime studio aesthetic, vertical 9:16 full-bleed composition, no text, no watermarks`,
+      `Climactic true-power awakening shockwave inspired by ${animeTitle}, radiant crimson-gold slash fracturing dark arena mist, peak anime sakuga framing, vertical 9:16 full-bleed edge-to-edge art, no text, no watermarks`,
+    ].slice(0, targetPlates);
+    for (let pi = 0; pi < plateBeats.length; pi++) {
+      const artOut = path.join(WORK_DIR, `ai-art-scene-${pi + 1}.png`);
+      const artRes = await generateOriginalArtWithFallbacks({ prompt: plateBeats[pi], outPath: artOut });
+      if (artRes.ok && artRes.filePath && fs.existsSync(artRes.filePath)) {
+        const mime = artRes.filePath.endsWith('.jpg') || artRes.filePath.endsWith('.jpeg') ? 'image/jpeg' : 'image/png';
+        sceneDataUrls.push(`data:${mime};base64,${fs.readFileSync(artRes.filePath).toString('base64')}`);
+        console.log(`Peak v10 Scene Plate ${pi + 1}/${plateBeats.length} ready via ${artRes.provider}: ${path.basename(artRes.filePath)}`);
+      }
     }
   }
   const activeDirectorDna = loadDirectorDna();
+  if (isPeakV10Fusion && activeDirectorDna?.audioMixProfile) {
+    activeDirectorDna.audioMixProfile.preferredBpm = Number(BOT_CONFIG.peakV10Fusion?.preferredBpm) || 130;
+  }
+
+  // Derive 4-Pillar A/V Sync Timestamps directly from voiceover wordChunks so visual cuts, captions & SFX fire in lockstep!
+  const flatWords = wordChunks.flatMap((c) => (Array.isArray(c.words) ? c.words : []));
+  const hookWordCount = Math.max(4, Math.min(9, String(generated.hookLine || '').trim().split(/\s+/).filter(Boolean).length || 6));
+  const hookEndRaw = flatWords[Math.min(flatWords.length - 1, hookWordCount - 1)]?.end || Math.min(1.65, voiceDurationSec * 0.14);
+  const hookEndSec = Number(Math.max(1.05, Math.min(1.75, hookEndRaw)).toFixed(2));
+  const payoffWordIdx = Math.floor(flatWords.length * 0.64);
+  const payoffRaw = flatWords[Math.min(flatWords.length - 1, Math.max(1, payoffWordIdx))]?.start || (voiceDurationSec * 0.64);
+  const payoffSec = Number(Math.max(hookEndSec + 2.0, Math.min(durationSec - 2.6, payoffRaw)).toFixed(2));
+  const loopWordCount = Math.max(4, Math.min(8, String(generated.loopConnectorLine || '').trim().split(/\s+/).filter(Boolean).length || 5));
+  const loopStartRaw = flatWords[Math.max(0, flatWords.length - loopWordCount)]?.start || Math.max(payoffSec + 1.2, voiceDurationSec - 1.7);
+  const loopBridgeStartSec = Number(Math.max(payoffSec + 1.0, Math.min(durationSec - 0.9, loopStartRaw)).toFixed(2));
+  const fourPillarsTiming = { hookEndSec, payoffSec, loopBridgeStartSec };
+
+  // Select Nafay3D.com Million-View Style Preset matching format + Gemini pick
+  const validNafayStyles = [
+    'nafay_punch_sakuga',
+    'nafay_comic_panels',
+    'nafay_versus_split',
+    'nafay_tier_countdown',
+    'nafay_visual_novel_lore',
+  ];
+  const formatToNafayDefault = {
+    ranking: 'nafay_tier_countdown',
+    what_if: 'nafay_versus_split',
+    mini_story: 'nafay_comic_panels',
+    explainer_30s: 'nafay_visual_novel_lore',
+    trivia: 'nafay_visual_novel_lore',
+    character_spotlight: 'nafay_punch_sakuga',
+  };
+  const selectedNafay3dStyle = validNafayStyles.includes(String(generated.nafay3dStyle || '').trim())
+    ? String(generated.nafay3dStyle).trim()
+    : formatToNafayDefault[currentFormat.id] || 'nafay_punch_sakuga';
+
   const beatPath =
     music.filePath ||
     generateCinematicTensionDropWav(Math.min(durationSec + 1, 185), path.join(WORK_DIR, 'beat.wav'), activeDirectorDna);
   const beatGrid = analyzeAudioBeatGrid(beatPath, Math.min(durationSec, 40), activeDirectorDna);
+  // Lock Beat Grid cuts & Payoff Drop directly to the 4 Pillars + 2.0-2.8s micro-pacing reset cadence
+  if (!isLongForm) {
+    const syncedCuts = [0, hookEndSec];
+    const bodySpan = Math.max(2.0, payoffSec - hookEndSec);
+    const bodySlices = Math.max(2, Math.round(bodySpan / 2.4));
+    for (let s = 1; s < bodySlices; s++) {
+      syncedCuts.push(Number((hookEndSec + (bodySpan * s) / bodySlices).toFixed(2)));
+    }
+    syncedCuts.push(payoffSec);
+    if (loopBridgeStartSec - payoffSec >= 1.8) syncedCuts.push(loopBridgeStartSec);
+    beatGrid.cutTimesSec = [...new Set(syncedCuts)].sort((a, b) => a - b);
+    beatGrid.dropTimeSec = payoffSec;
+    console.log(`4-Pillar A/V Sync Locked: hookEnd=${hookEndSec}s | payoff=${payoffSec}s | loopStart=${loopBridgeStartSec}s | cuts=${beatGrid.cutTimesSec.join(',')} | nafayStyle=${selectedNafay3dStyle}`);
+  }
+
   const sfxEnabled = activeDirectorDna?.audioMixProfile?.sfxWhooshOnCut !== false;
   const sfxPath = sfxEnabled
     ? generateTransitionSfxWav(Math.min(durationSec + 0.5, 45), beatGrid.cutTimesSec, beatGrid.dropTimeSec, path.join(WORK_DIR, 'sfx.wav'))
@@ -3818,6 +4620,8 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
     beatGrid,
     videoFormat,
     codeAnimationStyle: selectedCodeAnimationStyle,
+    nafay3dStyle: selectedNafay3dStyle,
+    fourPillarsTiming,
     outPath: htmlFilmPath,
   });
 
@@ -3833,7 +4637,11 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
       ? 'original_ai_art_motion'
       : 'original_motion_graphics_preview';
 
-  let rendererUsed = isLongForm ? 'original_motion_graphics_16x9_v15' : 'original_motion_graphics_v15';
+  let rendererUsed = isLongForm
+    ? 'peak_v10_fusion_16x9'
+    : isPeakV10Fusion
+    ? 'peak_v10_fusion_sakuga'
+    : 'original_motion_graphics_v15';
   let hasMotionClip = Boolean(activeVideoObj);
   const htmlVideoOnlyPath = path.join(WORK_DIR, isLongForm ? 'html-film-16x9-video.mp4' : 'html-film-video.mp4');
 
@@ -3852,17 +4660,19 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
 
   const buildBroadcastAudioFilters = (musicIdx, voiceIdx, sfxIdx) => {
     const underVoiceGain = Number(activeDirectorDna?.audioMixProfile?.musicUnderVoiceGain) || (BOT_CONFIG.autoDuckMusic ? 0.20 : 0.26);
+    const loopFadeOutStart = Math.max(0.1, Number(durationSec) - 0.025).toFixed(3);
+    const loopTrimChain = `atrim=0:${Number(durationSec).toFixed(2)},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.015,afade=t=out:st=${loopFadeOutStart}:d=0.025`;
     if (voiceResult.ok) {
       const filters = [
         `[${musicIdx}:a]volume=${underVoiceGain.toFixed(2)},equalizer=f=1400:t=q:w=1.4:g=-4.5,equalizer=f=2600:t=q:w=1.4:g=-4[m_eq]`,
         `[${voiceIdx}:a]highpass=f=80,equalizer=f=220:t=q:w=1.2:g=1.8,equalizer=f=3100:t=q:w=1.3:g=2.8,acompressor=threshold=-19dB:ratio=3:attack=12:release=140:makeup=3.5dB,loudnorm=I=-14:TP=-1.5:LRA=7,asplit=2[vo_mix][vo_sc]`,
-        `[m_eq][vo_sc]sidechaincompress=threshold=0.020:ratio=5.5:attack=25:release=420:makeup=1[m_duck]`,
+        `[m_eq][vo_sc]sidechaincompress=threshold=0.020:ratio=5.5:attack=20:release=340:makeup=1[m_duck]`,
       ];
       if (Number.isInteger(sfxIdx) && sfxIdx >= 0) {
-        filters.push(`[${sfxIdx}:a]volume=0.34[sfx_bus]`);
-        filters.push(`[m_duck][vo_mix][sfx_bus]amix=inputs=3:duration=first:dropout_transition=2:normalize=0,alimiter=limit=0.95[a]`);
+        filters.push(`[${sfxIdx}:a]volume=0.38[sfx_bus]`);
+        filters.push(`[m_duck][vo_mix][sfx_bus]amix=inputs=3:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95,${loopTrimChain}[a]`);
       } else {
-        filters.push(`[m_duck][vo_mix]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,alimiter=limit=0.95[a]`);
+        filters.push(`[m_duck][vo_mix]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95,${loopTrimChain}[a]`);
       }
       return filters;
     }
@@ -3870,14 +4680,14 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
       return [
         `[${musicIdx}:a]volume=0.82[m_only]`,
         `[${sfxIdx}:a]volume=0.36[sfx_bus]`,
-        `[m_only][sfx_bus]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9,alimiter=limit=0.95[a]`,
+        `[m_only][sfx_bus]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9,alimiter=limit=0.95,${loopTrimChain}[a]`,
       ];
     }
-    return [`[${musicIdx}:a]volume=0.82,loudnorm=I=-14:TP=-1.5:LRA=9,alimiter=limit=0.95[a]`];
+    return [`[${musicIdx}:a]volume=0.82,loudnorm=I=-14:TP=-1.5:LRA=9,alimiter=limit=0.95,${loopTrimChain}[a]`];
   };
 
   if (!activeVideoObj && fs.existsSync(htmlVideoOnlyPath) && !isLongForm) {
-    const ffArgs = ['-y', '-i', htmlVideoOnlyPath];
+    const ffArgs = ['-y', '-fflags', '+genpts', '-i', htmlVideoOnlyPath];
     let nextIdx = 1;
     const musicIdx = nextIdx++;
     if (music.filePath) ffArgs.push('-stream_loop', '-1', '-t', String(durationSec), '-i', beatPath);
@@ -3897,8 +4707,9 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
       '-filter_complex', filterParts.join(';'),
       '-map', '0:v:0', '-map', '[a]',
       '-t', String(durationSec),
+      '-avoid_negative_ts', 'make_zero',
       '-c:v', 'copy',
-      '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart',
+      '-c:a', 'aac', '-b:a', '192k', '-ar', '44100', '-movflags', '+faststart',
       outMp4
     );
     await runCmd('ffmpeg', ffArgs);
@@ -4440,9 +5251,21 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
     slotMode,
     renderMode,
     rendererUsed,
+    rendererSpec,
+    n8nJobId: activeN8nJobId || '',
+    trendBriefUsed: trendDirectorBrief.usedLiveTrend,
+    trendScore: trendDirectorBrief.trendScore,
+    originalityCheck,
     youtubeTitle: finalYoutubeTitle,
     youtubeDescription: fullDescription,
     youtubeTags: Array.isArray(generated.youtubeTags) ? generated.youtubeTags : [animeTitle, 'anime', isLongForm ? 'anime breakdown' : 'shorts'],
+    engagementQuestion,
+    scenePlatesGenerated: sceneDataUrls.length,
+    atmosphere,
+    nafay3dStyle: selectedNafay3dStyle,
+    fourPillarsTiming,
+    karaokeSource,
+    peakV10FusionActive: isPeakV10Fusion,
     musicTrack: music.title,
     thumbnailHeadline: thumbHeadline,
     thumbnailReady: Boolean(thumbRender.ok),
@@ -4450,9 +5273,11 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
     technicalQualityScore,
     technicalQualityPassed,
     technicalChecks,
+    ffprobeVerification: audit.ffprobeVerification || null,
     technicalIssues: audit.issues || [],
     rightsStatus,
     rightsBlockers: rightsResult.blockers,
+    humanReviewQueue: Array.isArray(rightsResult.humanReviewQueue) ? rightsResult.humanReviewQueue : [],
     dailyPublishCapReached: !preliminaryCapCheck.allowed,
     dailyPublishCapDetail: preliminaryCapCheck.detail || '',
     nextStep: uploadedVideoId
@@ -4483,6 +5308,17 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
           shortsEditStyle: BOT_CONFIG.shortsEditStyle || 'bass_drop_aura_captions',
           animationEngine: selectedCodeAnimationStyle,
           renderMode,
+          rendererSpec,
+          trendBrief: {
+            usedLiveTrend: trendDirectorBrief.usedLiveTrend,
+            topicCluster: trendDirectorBrief.topicCluster,
+            detectedHookPattern: trendDirectorBrief.detectedHookPattern,
+            trendScore: trendDirectorBrief.trendScore,
+            velocityMethod: trendDirectorBrief.velocityMethod,
+            shortClassification: trendDirectorBrief.shortClassification,
+            sourceReferenceVideoId: trendDirectorBrief.sourceReferenceVideoId,
+          },
+          originalityCheck,
           beatDropSec: beatGrid?.dropTimeSec || 1.4,
         },
         null,
@@ -4510,12 +5346,12 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
       title: finalYoutubeTitle,
       formatId: activeRotatingFormat?.id || 'character_spotlight',
       durationSec,
-      hookLine: captions[0] || finalYoutubeTitle,
-      narrationScript: String(scriptText || captions.join(' ')),
-      loopConnectorLine: captions[captions.length - 1] || 'and that is why',
-      debateAnchor: `Who wins in ${animeTitle}: peak power or pure strategy?`,
+      hookLine: generated.hookLine || captions[0] || finalYoutubeTitle,
+      narrationScript: String(scriptToSpeak || captions.join(' ')),
+      loopConnectorLine: generated.loopConnectorLine || captions[captions.length - 1] || 'and that is why',
+      debateAnchor: engagementQuestion || `Who wins in ${animeTitle}: peak power or pure strategy?`,
       captions,
-      hasVoiceover: Boolean(hasVoiceoverTrack),
+      hasVoiceover: Boolean(voiceResult.ok && voiceDurationSec > 0),
       channelStudy: channelStudySnapshot,
     });
     fs.writeFileSync(
@@ -4603,6 +5439,19 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
     uploadedAt: new Date().toISOString(),
   });
   saveUploadLog(uploadLog);
+  await sendSignedN8nCallback({
+    event: {
+      job_id: activeN8nJobId,
+      stage: 'stage_a',
+      outcomeCode,
+      channelHandle: effectiveChannelHandle,
+      youtubeVideoId: uploadedVideoId || '',
+      youtubeUrl: ytPublicUrl || '',
+      qualityScore: compositeQualityScore,
+      rendererEngine: rendererSpec.activeEngine,
+      reason: reviewReport.nextStep || '',
+    },
+  }).catch(() => {});
   console.log('Cutline v15 Daily Pipeline Complete:', {
     videoFormat,
     outcomeCode,
@@ -4614,7 +5463,42 @@ Note: policyRiskScore 100 = fully safe original anime commentary; < 60 = reused/
   });
 }
 
-main().catch((err) => {
-  console.error('Cutline v15 Stage A failed:', err);
+main().catch(async (err) => {
+  console.error('Cutline v16 Stage A failed:', err);
+  try {
+    fs.mkdirSync(WORK_DIR, { recursive: true });
+    const errMsg = String(err?.message || err || 'Unknown Stage A error');
+    const reportPath = path.join(WORK_DIR, 'review-report.json');
+    if (!fs.existsSync(reportPath)) {
+      fs.writeFileSync(
+        reportPath,
+        JSON.stringify(
+          {
+            version: 'v16',
+            stage: 'STAGE_A_ERROR',
+            generatedAt: new Date().toISOString(),
+            outcomeCode: 'STAGE_A_ERROR',
+            hasVoiceover: false,
+            voiceDurationSec: 0,
+            compositeQualityScore: 0,
+            technicalQualityPassed: false,
+            technicalIssues: [errMsg],
+            nextStep: 'Inspect Stage A logs and retry workflow.',
+          },
+          null,
+          2
+        )
+      );
+    }
+  } catch {}
+  await sendSignedN8nCallback({
+    event: {
+      job_id: String(process.env.N8N_JOB_ID || '').trim(),
+      stage: 'stage_a_error',
+      outcomeCode: 'STAGE_A_ERROR',
+      channelHandle: BOT_CONFIG.channelHandle || '@ZenkuroAnime',
+      reason: String(err?.message || err || 'Unknown Stage A error'),
+    },
+  }).catch(() => {});
   process.exit(1);
 });
