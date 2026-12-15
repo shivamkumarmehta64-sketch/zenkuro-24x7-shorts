@@ -1,5 +1,33 @@
 {
   "version": "v16",
+  "measuredStyleTuning": {
+    "enabled": true,
+    "source": "References/style-black-clover-action.json (measured 2026-12-15) + zeromanaHQ-studio style_profile/brand_kit",
+    "loudness": {
+      "integratedLufs": -14,
+      "truePeakDb": -1.5,
+      "note": "Existing loudnorm chains already target I=-14 TP=-1.5; measured reference was -13.98 LUFS / -3.25 dBTP with zero silence spans. Keep TP headroom at -1.5."
+    },
+    "pacing": {
+      "hookSec": [0, 1.7],
+      "visualResetSec": [2.2, 3.8],
+      "avgCutSecFromRepo2Profile": 2.26,
+      "cutRangeSecFromRepo2Profile": [1.47, 3.05],
+      "zoomPunchRangeFromRepo2Profile": [0.9, 0.96],
+      "transition": "fade",
+      "transitionDurationSec": 0.14
+    },
+    "brand": {
+      "accentHex": "#FF2D38",
+      "captionPreset": "crimson-impact",
+      "watermarkPosition": "top-right",
+      "watermarkOpacity": 0.82
+    },
+    "rights": {
+      "referenceFootagePublishable": false,
+      "note": "Style parameters only. Downloaded TV anime footage must never be rendered or uploaded; see assets/asset-manifest.json."
+    }
+  },
   "reliability": {
     "maxShortsPerDay": 3,
     "maxUploadsPerDay": 3,
