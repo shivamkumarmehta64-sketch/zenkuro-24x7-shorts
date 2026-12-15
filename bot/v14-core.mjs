@@ -3678,8 +3678,9 @@ export function resolvePublishOperationalMode({
   env = process.env,
   botConfig = {},
   adaptiveSchedule = null,
+  pauseFilePath = DEFAULT_PAUSE_FILE,
 } = {}) {
-  const paused = isKillSwitchPaused(env);
+  const paused = isKillSwitchPaused(env, pauseFilePath);
   const stagingOnly = String(env?.STAGING_UNLISTED_ONLY || '').trim().toLowerCase() === 'true';
   const unattendedMode = String(env?.UNATTENDED_AUTOPILOT_MODE || '').trim().toLowerCase() === 'true';
   const autopublishEnabled = String(env?.AUTOPUBLISH_ENABLED || '').trim().toLowerCase() === 'true';
@@ -3695,18 +3696,16 @@ export function resolvePublishOperationalMode({
   const hasLockedChannel = /^UC[a-zA-Z0-9_-]{18,30}$/.test(expectedChannelId);
   const configCap = Math.max(1, Math.min(3, Number(botConfig?.reliability?.maxShortsPerDay || 1)));
 
-  if (paused) {
-    return {
-      mode: stagingOnly ? 'staging_unlisted' : unattendedMode ? 'unattended_public' : 'manual_protected',
-      allowed: false,
-      code: 'PAUSED_KILL_SWITCH',
-      effectiveVisibility: 'unlisted',
-      maxDailyCap: 0,
-      expectedChannelId,
-      environmentName: stagingOnly ? 'youtube-staging' : unattendedMode ? 'youtube-autopilot-public' : 'youtube-public',
-      reason: 'Global PAUSED kill switch is active.',
-    };
-  }
+  const pausedResult = (mode, environmentName) => ({
+    mode,
+    allowed: false,
+    code: 'PAUSED_KILL_SWITCH',
+    effectiveVisibility: 'unlisted',
+    maxDailyCap: 0,
+    expectedChannelId,
+    environmentName,
+    reason: 'Global PAUSED kill switch is active.',
+  });
 
   // Phase 6: Dedicated Unlisted Staging Mode (fail-closed against accidental public upload)
   if (stagingOnly) {
@@ -3734,6 +3733,7 @@ export function resolvePublishOperationalMode({
         reason: 'Staging upload requires a verified EXPECTED_CHANNEL_ID lock.',
       };
     }
+    if (paused) return pausedResult('staging_unlisted', 'youtube-staging');
     return {
       mode: 'staging_unlisted',
       allowed: true,
@@ -3791,6 +3791,7 @@ export function resolvePublishOperationalMode({
         reason: String(adaptiveSchedule?.reason || 'Adaptive schedule set daily cap to 0 Shorts today.'),
       };
     }
+    if (paused) return pausedResult('unattended_public', 'youtube-autopilot-public');
     return {
       mode: 'unattended_public',
       allowed: true,
@@ -3804,6 +3805,7 @@ export function resolvePublishOperationalMode({
   }
 
   // Preserved Manual Protected Environment (youtube-public)
+  if (paused) return pausedResult('manual_protected', 'youtube-public');
   return {
     mode: 'manual_protected',
     allowed: true,
@@ -4113,4 +4115,3 @@ export function computeAdaptivePublishingCadence({
     recommendedUtcHours: recommendedDailyCap >= 2 ? [10, 17] : recommendedDailyCap === 1 ? [14] : [],
   };
 }
-

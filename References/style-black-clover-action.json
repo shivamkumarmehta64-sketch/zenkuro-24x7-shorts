@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "name": "Black Clover Action style parameters (reference-only)",
+  "sourceType": "downloaded TV anime reference; parameters only, no footage/audio/frames included",
+  "measured": {
+    "canvas": "720x720",
+    "fps": 30,
+    "durationSec": 52.4,
+    "sceneCutsAboveThreshold0.3": 0,
+    "motionMeanAbsDiff0.5s": 43.0,
+    "motionPeakAbsDiff": 144.43,
+    "meanBrightnessGray": 81.8,
+    "integratedLoudnessLufs": -13.98,
+    "truePeakDb": -3.25,
+    "loudnessRange": 7.5,
+    "silenceSpansOver0.5sAtMinus35dB": 0,
+    "onScreenText": "minimal; motion/audio carry the edit"
+  },
+  "adaptedForZenkuro": {
+    "canvas": "1080x1920",
+    "fps": 30,
+    "durationSec": [16, 22],
+    "hookSec": [0, 1.7],
+    "visualResetSec": [2.2, 3.8],
+    "captionSafeZone": { "x": [72, 930], "y": [230, 1460], "maxCharsPerLine": 28 },
+    "loudnessTarget": { "integratedLufs": -14, "truePeakDb": -3, "toleranceLu": 1.5 },
+    "camera": "mid-action opening; kinetic push-ins/whip pans/jitter synced to beats; dark grade with saturated accent; loopable end frame",
+    "captions": "hook-line only, huge bold type; full SRT remains sidecar"
+  },
+  "contributors": {
+    "repo2StyleProfile": {
+      "avgCutDurationSec": 2.26,
+      "minCutDurationSec": 1.47,
+      "maxCutDurationSec": 3.05,
+      "zoomPunchRange": [0.9, 0.96],
+      "transition": "fade",
+      "transitionDurationSec": 0.14,
+      "brandAccent": "#FF2D38",
+      "captionPreset": "crimson-impact",
+      "watermarkPosition": "top-right"
+    }
+  },
+  "rights": {
+    "publishable": false,
+    "allowedUse": "structure, rhythm, grade and loudness parameters only",
+    "forbidden": ["upload source footage", "copy frames/audio/watermarks", "register as creator-owned"]
+  }
+}

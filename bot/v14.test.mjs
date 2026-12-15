@@ -613,7 +613,7 @@ test('18. Pre-publish AI quality critic: distinguishes AUTO_PUBLISH (>=85) from 
 
 test('19. Kill switch & official split YouTube quota buckets: honors PAUSED=true, 100/day search & insert calls, and 10k general pool', () => {
   assert.equal(isKillSwitchPaused({ PAUSED: 'true' }), true);
-  assert.equal(isKillSwitchPaused({ PAUSED: 'false' }), false);
+  assert.equal(isKillSwitchPaused({ PAUSED: 'false' }, null), false);
 
   const now = Date.now();
   const threeUploads = [1, 2, 3].map((i) => ({
@@ -1404,6 +1404,7 @@ test('55. Phase 6 Unlisted Staging Gate: enforces STAGING_UNLISTED_ONLY fail-clo
   const blockedPublic = resolvePublishOperationalMode({
     env: { STAGING_UNLISTED_ONLY: 'true', TARGET_VISIBILITY: 'public', EXPECTED_CHANNEL_ID: 'UCHZtyjEhdx6MFqo7HDt4Sfw' },
     botConfig: cfg,
+    pauseFilePath: 'bot/pause.test-absent.json',
   });
   assert.equal(blockedPublic.allowed, false);
   assert.equal(blockedPublic.code, 'STAGING_PUBLIC_FORBIDDEN');
@@ -1411,6 +1412,7 @@ test('55. Phase 6 Unlisted Staging Gate: enforces STAGING_UNLISTED_ONLY fail-clo
   const okStaging = resolvePublishOperationalMode({
     env: { STAGING_UNLISTED_ONLY: 'true', TARGET_VISIBILITY: 'unlisted', EXPECTED_CHANNEL_ID: 'UCHZtyjEhdx6MFqo7HDt4Sfw' },
     botConfig: cfg,
+    pauseFilePath: 'bot/pause.test-absent.json',
   });
   assert.equal(okStaging.allowed, true);
   assert.equal(okStaging.effectiveVisibility, 'unlisted');
@@ -1436,6 +1438,7 @@ test('56. Phase 7 Unattended Public Cutover & Legacy Retirement: requires AUTOPU
   const disabledAuto = resolvePublishOperationalMode({
     env: { UNATTENDED_AUTOPILOT_MODE: 'true', AUTOPUBLISH_ENABLED: 'false', EXPECTED_CHANNEL_ID: 'UCHZtyjEhdx6MFqo7HDt4Sfw' },
     botConfig: cfg,
+    pauseFilePath: 'bot/pause.test-absent.json',
   });
   assert.equal(disabledAuto.allowed, false);
   assert.equal(disabledAuto.code, 'AUTOPUBLISH_DISABLED');
@@ -1443,6 +1446,7 @@ test('56. Phase 7 Unattended Public Cutover & Legacy Retirement: requires AUTOPU
   const activeAuto = resolvePublishOperationalMode({
     env: { UNATTENDED_AUTOPILOT_MODE: 'true', AUTOPUBLISH_ENABLED: 'true', AUTOPILOT_DAILY_CAP: '1', TARGET_VISIBILITY: 'public', EXPECTED_CHANNEL_ID: 'UCHZtyjEhdx6MFqo7HDt4Sfw' },
     botConfig: cfg,
+    pauseFilePath: 'bot/pause.test-absent.json',
   });
   assert.equal(activeAuto.allowed, true);
   assert.equal(activeAuto.environmentName, 'youtube-autopilot-public');
@@ -1451,6 +1455,7 @@ test('56. Phase 7 Unattended Public Cutover & Legacy Retirement: requires AUTOPU
   const manualProtected = resolvePublishOperationalMode({
     env: { UNATTENDED_AUTOPILOT_MODE: 'false', STAGING_UNLISTED_ONLY: 'false', TARGET_VISIBILITY: 'public' },
     botConfig: cfg,
+    pauseFilePath: 'bot/pause.test-absent.json',
   });
   assert.equal(manualProtected.mode, 'manual_protected');
   assert.equal(manualProtected.environmentName, 'youtube-public');
@@ -1752,4 +1757,3 @@ test('40. True A/V Sync (speech-island syllable sync + zero-drift loop mux) & Na
   assert.ok(genSrc.includes('fourPillarsTiming'), 'Must pass 4-Pillar cut timestamps into HTML5 canvas engine');
   assert.ok(genSrc.includes('nafay_comic_panels') && genSrc.includes('nafay_versus_split') && genSrc.includes('nafay_tier_countdown'), 'Canvas engine must render Nafay3D style overlays');
 });
-

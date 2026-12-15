@@ -3,18 +3,20 @@
   "instructions": "Canonical Asset Rights Manifest for all creator-owned clips, licensed stock media, and music tracks. Every asset requires all 12 fields and verificationStatus: \"verified\" before Stage B YouTube publication. Cutline v14 does NOT guarantee copyright immunity; you remain responsible for verifying source licences.",
   "assets": [
     {
-      "assetId": "raw-footage-user-source",
-      "filename": "clips/savefromins.com_TV_999_0_720P.mp4",
-      "originalUrl": "local://Raw Footage/savefromins.com_TV_999_0_720P.mp4",
-      "sourceProvider": "user-provided",
+      "assetId": "black-clover-savefromins-reference-only",
+      "filename": "savefromins.com_TV_999_0_720P.mp4",
+      "originalUrl": "local://01-INPUT/style-reference/reference-only/black-clover-savefromins-720p.mp4",
+      "sourceProvider": "downloaded-tv-anime-reference",
       "assetType": "video",
-      "ownershipCategory": "creator_owned",
-      "licenceName": "User-provided source / uploader rights",
-      "licenceUrl": "local://Raw Footage/",
+      "ownershipCategory": "third_party_reference_only",
+      "licenceName": "NOT LICENSED FOR PUBLICATION — style/structure study only",
+      "licenceUrl": "",
       "attributionRequired": false,
       "attributionText": "",
-      "verificationDate": "2026-12-13",
-      "verificationStatus": "verified"
+      "verificationDate": "2026-12-15",
+      "verificationStatus": "unverified",
+      "publishable": false,
+      "note": "Downloaded TV anime footage. Never upload, re-render as source frames, or register as creator-owned. Style parameters live in References/style-black-clover-action.json."
     }
   ],
   "exampleEntry": {

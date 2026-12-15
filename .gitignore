@@ -4,3 +4,9 @@ output/
 node_modules/
 .env
 .env.local
+
+# Downloaded/copied anime footage is reference-only and must never be tracked.
+Raw Footage/*.mp4
+Raw Footage/*.mov
+Raw Footage/*.webm
+Raw Footage/*.mkv

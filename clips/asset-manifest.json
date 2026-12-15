@@ -5,10 +5,11 @@
   "clips": [
     {
       "filename": "savefromins.com_TV_999_0_720P.mp4",
-      "source": "User-provided source",
-      "creator": "Uploader",
-      "licence": "User-provided source / uploader rights",
-      "verificationStatus": "verified"
+      "source": "Downloaded TV anime reference",
+      "creator": "Third-party rights holder",
+      "licence": "NOT LICENSED FOR PUBLICATION",
+      "verificationStatus": "unverified",
+      "publishable": false
     }
   ]
 }
