@@ -1,6 +1,6 @@
 {
   "schemaVersion": "zenkuro-adaptive-schedule-v2",
-  "updatedAt": "2026-12-20T12:05:30.879Z",
+  "updatedAt": "2026-12-20T17:16:53.472Z",
   "recommendedDailyCap": 0,
   "tier": "halted_safety",
   "reason": "Global PAUSED kill switch active -> 0 Shorts/day.",
