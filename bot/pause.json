@@ -1,5 +1,5 @@
 {
-  "paused": true,
-  "reason": "Circuit breaker tripped after 4 consecutive failures: [AUTH_BLOCKED] OAUTH_TOKEN_EXCHANGE_FAILED: HTTP 400",
-  "updatedAt": "2026-12-13T08:17:16.662Z"
+  "paused": false,
+  "reason": "Resumed after YouTube OAuth refresh token verified (OAuth=OK)",
+  "updatedAt": "2026-12-22T17:34:31.000Z"
 }
