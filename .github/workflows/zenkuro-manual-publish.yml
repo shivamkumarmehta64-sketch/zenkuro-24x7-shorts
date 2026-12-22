@@ -22,6 +22,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   manual-publish-protected:
@@ -34,6 +35,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
+      - name: Download Stage A Artifact from artifact_run_id
+        if: ${{ github.event.inputs.artifact_run_id != '' }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Videos-to-Backup
+          path: output
+          run-id: ${{ github.event.inputs.artifact_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Stage B — Manual Protected Publish (youtube-public)
         env:
           PAUSED: ${{ vars.PAUSED }}
