@@ -1,12 +1,12 @@
 {
   "schemaVersion": "zenkuro-adaptive-schedule-v2",
-  "updatedAt": "2026-12-22T18:48:31.000Z",
+  "updatedAt": "2026-12-22T23:00:08.787Z",
   "recommendedDailyCap": 1,
-  "tier": "baseline_steady",
-  "reason": "Resumed full automatic publishing (1 Short/day safe starting cap).",
+  "tier": "baseline_1_per_day",
+  "reason": "Baseline 1 Short/day (24h analytics sample=5/5, median24hViews=35).",
   "metricsSummary": {
-    "sampleCount24hPlus": 0,
-    "median24hViews": 0,
+    "sampleCount24hPlus": 5,
+    "median24hViews": 35,
     "medianAvgViewPct": 0,
     "recentRejections14d": 0,
     "recentTrendConfidenceAvg": 65
@@ -16,6 +16,14 @@
     "evergreenCore": 0.35,
     "emergingBreakout": 0.2
   },
-  "topHookPatterns": [],
-  "recommendedUtcHours": []
+  "topHookPatterns": [
+    {
+      "pattern": "unknown",
+      "count": 5,
+      "avgViews": 54
+    }
+  ],
+  "recommendedUtcHours": [
+    14
+  ]
 }

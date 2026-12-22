@@ -1,8 +1,246 @@
 {
-  "version": "v14",
-  "channelHandle": "@ZenkuroAnime",
-  "dataSource": "bot_generated",
-  "note": "Self-optimization dataset for ZENKURO bot uploads ONLY. Never mixed into Creator Editing Memory.",
-  "updatedAt": "2026-12-12T13:23:48.087Z",
-  "records": []
+  "storeType": "bot_performance_memory",
+  "updatedAt": "2026-12-22T23:00:08.787Z",
+  "videos": {
+    "dMCdGuFEWZ4": {
+      "videoId": "dMCdGuFEWZ4",
+      "title": "Black Clover: Asta's True Power Rank Shock #blackclover #asta #animereview #shonen #Shorts",
+      "animeTitle": "Black Clover Season 2",
+      "formatId": "ranking",
+      "hookPattern": "unknown",
+      "uploadedAt": "2026-12-22T20:22:39.524Z",
+      "checkpoints": {
+        "2h": {
+          "checkpointLabel": "2h",
+          "capturedAt": "2026-12-22T23:00:07.121Z",
+          "views": 1,
+          "likes": 0,
+          "comments": 1,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.38
+        }
+      }
+    },
+    "arlrPM2Tkdo": {
+      "videoId": "arlrPM2Tkdo",
+      "title": "Maomao Uncovers a Secret Threat as the Empire Faces Ruin #Shorts",
+      "animeTitle": "The Apothecary Diaries Season 3",
+      "formatId": "character_spotlight",
+      "hookPattern": "unknown",
+      "uploadedAt": "2026-12-10T11:06:56.256Z",
+      "checkpoints": {
+        "2h": {
+          "checkpointLabel": "2h",
+          "capturedAt": "2026-12-22T23:00:07.212Z",
+          "views": 14,
+          "likes": 4,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.05
+        },
+        "24h": {
+          "checkpointLabel": "24h",
+          "capturedAt": "2026-12-22T23:00:07.339Z",
+          "views": 14,
+          "likes": 4,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.05
+        },
+        "48h": {
+          "checkpointLabel": "48h",
+          "capturedAt": "2026-12-22T23:00:07.455Z",
+          "views": 14,
+          "likes": 4,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.05
+        },
+        "7d": {
+          "checkpointLabel": "7d",
+          "capturedAt": "2026-12-22T23:00:07.556Z",
+          "views": 14,
+          "likes": 4,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.05
+        }
+      }
+    },
+    "kpGevqOvAOU": {
+      "videoId": "kpGevqOvAOU",
+      "title": "Desir Herrman’s Tactical Genius Changes Everything #Shorts",
+      "animeTitle": "A Returner's Magic Should be Special Season 2",
+      "formatId": "character_spotlight",
+      "hookPattern": "unknown",
+      "uploadedAt": "2026-12-10T09:21:17.235Z",
+      "checkpoints": {
+        "2h": {
+          "checkpointLabel": "2h",
+          "capturedAt": "2026-12-22T23:00:07.683Z",
+          "views": 22,
+          "likes": 2,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.07
+        },
+        "24h": {
+          "checkpointLabel": "24h",
+          "capturedAt": "2026-12-22T23:00:07.774Z",
+          "views": 22,
+          "likes": 2,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.07
+        },
+        "48h": {
+          "checkpointLabel": "48h",
+          "capturedAt": "2026-12-22T23:00:07.883Z",
+          "views": 22,
+          "likes": 2,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.07
+        },
+        "7d": {
+          "checkpointLabel": "7d",
+          "capturedAt": "2026-12-22T23:00:07.955Z",
+          "views": 22,
+          "likes": 2,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.07
+        }
+      }
+    },
+    "7vJWGni_LFs": {
+      "videoId": "7vJWGni_LFs",
+      "title": "Her SSS Skill Just Broke Reality! #TheWorldsStrongestWitch #Rona #Anime #Shorts #TheWorldS",
+      "animeTitle": "The World's Strongest Witch",
+      "formatId": "character_spotlight",
+      "hookPattern": "unknown",
+      "uploadedAt": "2026-12-10T08:45:13.684Z",
+      "checkpoints": {
+        "2h": {
+          "checkpointLabel": "2h",
+          "capturedAt": "2026-12-22T23:00:08.052Z",
+          "views": 44,
+          "likes": 1,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.15
+        },
+        "24h": {
+          "checkpointLabel": "24h",
+          "capturedAt": "2026-12-22T23:00:08.153Z",
+          "views": 44,
+          "likes": 1,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.15
+        },
+        "48h": {
+          "checkpointLabel": "48h",
+          "capturedAt": "2026-12-22T23:00:08.229Z",
+          "views": 44,
+          "likes": 1,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.15
+        },
+        "7d": {
+          "checkpointLabel": "7d",
+          "capturedAt": "2026-12-22T23:00:08.289Z",
+          "views": 44,
+          "likes": 1,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.15
+        }
+      }
+    },
+    "niplKiLJ7eY": {
+      "videoId": "niplKiLJ7eY",
+      "title": "Fran's True Power Awakens! #ReincarnatedasaSwordSeason2 #Fran #Anime #Shorts #ReincarnatedAsA",
+      "animeTitle": "Reincarnated as a Sword Season 2",
+      "formatId": "character_spotlight",
+      "hookPattern": "unknown",
+      "uploadedAt": "2026-12-10T00:35:37.594Z",
+      "checkpoints": {
+        "2h": {
+          "checkpointLabel": "2h",
+          "capturedAt": "2026-12-22T23:00:08.389Z",
+          "views": 153,
+          "likes": 2,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.49
+        },
+        "24h": {
+          "checkpointLabel": "24h",
+          "capturedAt": "2026-12-22T23:00:08.453Z",
+          "views": 153,
+          "likes": 2,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.49
+        },
+        "48h": {
+          "checkpointLabel": "48h",
+          "capturedAt": "2026-12-22T23:00:08.508Z",
+          "views": 153,
+          "likes": 2,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.49
+        },
+        "7d": {
+          "checkpointLabel": "7d",
+          "capturedAt": "2026-12-22T23:00:08.558Z",
+          "views": 153,
+          "likes": 2,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.49
+        }
+      }
+    },
+    "cgcIZDSjX6c": {
+      "videoId": "cgcIZDSjX6c",
+      "title": "Lily Breaks Her Limit! #TheLaidOffCheatGrantingMageEnjoysaSecondLeaseonLife #Lily #TheLaidOff",
+      "animeTitle": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life",
+      "formatId": "character_spotlight",
+      "hookPattern": "unknown",
+      "uploadedAt": "2026-12-09T10:29:26.452Z",
+      "checkpoints": {
+        "2h": {
+          "checkpointLabel": "2h",
+          "capturedAt": "2026-12-22T23:00:08.605Z",
+          "views": 35,
+          "likes": 0,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.11
+        },
+        "24h": {
+          "checkpointLabel": "24h",
+          "capturedAt": "2026-12-22T23:00:08.680Z",
+          "views": 35,
+          "likes": 0,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.11
+        },
+        "48h": {
+          "checkpointLabel": "48h",
+          "capturedAt": "2026-12-22T23:00:08.787Z",
+          "views": 35,
+          "likes": 0,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.11
+        }
+      }
+    }
+  }
 }
