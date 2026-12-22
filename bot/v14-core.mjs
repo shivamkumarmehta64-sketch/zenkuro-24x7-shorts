@@ -1590,7 +1590,7 @@ export const BLOCKED_POLICY_TOPIC_PATTERNS = Object.freeze([
   // Finance / Crypto / Investment YMYL
   /\b(stock\s*pick|crypto|bitcoin|ethereum|forex|trading\s*signal|invest(ing|ment)?\s*advice|get\s*rich|passive\s*income\s*hack|credit\s*score|loan|mortgage|tax\s*loophole|financial\s*freedom|day\s*trading)\b/i,
   // Breaking News / Politics / Current Events
-  /\b(breaking\s*news|election|(?<!student\s+council\s+)(?<!council\s+)(?<!club\s+)(?<!class\s+)president|prime\s*minister|parliament|senate|geopolitics|war\s*update|ceasefire|inflation\s*report|stock\s*market\s*crash|headline\s*news|political\s*scandal)\b/i,
+  /\b(breaking\s*news|election|u\.?s\.?\s*president|president\s+of\s+the\s+united\s+states|prime\s*minister|parliament|senate|geopolitics|war\s*update|ceasefire|inflation\s*report|stock\s*market\s*crash|headline\s*news|political\s*scandal)\b/i,
 ]);
 
 export const DEFAULT_PAUSE_FILE = 'bot/pause.json';
