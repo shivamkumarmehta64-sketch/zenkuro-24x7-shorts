@@ -1,5 +1,28 @@
 [
   {
+    "id": "yt-1797970952278",
+    "platform": "youtube",
+    "source": "stage_a",
+    "formatId": "ranking",
+    "animeTitle": "Black Clover Season 2",
+    "youtubeTitle": "Black Clover: Asta's True Power Rank Shock #blackclover #asta #animereview #shonen #Shorts",
+    "videoHash": "800049b0c1446bc6f0bba5baee90a983ac3a2a2e3d7fb55ae7eb1e2931e4c489",
+    "platformPostId": "dMCdGuFEWZ4",
+    "youtubeVideoId": "dMCdGuFEWZ4",
+    "containsSyntheticMedia": true,
+    "outcomeCode": "PUBLISHED",
+    "uploadedAt": "2026-12-22T20:22:39.524Z",
+    "updatedAt": "2026-12-22T20:22:39.525Z",
+    "youtubeUrl": "https://youtube.com/shorts/dMCdGuFEWZ4",
+    "qualityScore": 99,
+    "hookPattern": "unknown",
+    "operationalMode": "unattended_public",
+    "environmentName": "youtube-autopilot-public",
+    "debateCommentPosted": true,
+    "privacy": "public",
+    "postUploadVerified": true
+  },
+  {
     "id": "skip-1797149304893",
     "platform": "youtube",
     "outcomeCode": "QUALITY_BLOCKED",
