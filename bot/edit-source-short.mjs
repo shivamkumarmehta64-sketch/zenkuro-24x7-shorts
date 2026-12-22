@@ -65,7 +65,7 @@ const ffArgs = [
   `[0:v]split=2[bg][fg];` +
   `[bg]trim=duration=${duration.toFixed(2)},setpts=PTS-STARTPTS,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:10[bgv];` +
   `[fg]trim=duration=${duration.toFixed(2)},setpts=PTS-STARTPTS,scale=1080:1080:force_original_aspect_ratio=increase,pad=1080:1080:(ow-iw)/2:(oh-ih)/2:color=black[fgv];` +
-  `[bgv][fgv]overlay=0:420[v]` +
+  `[bgv][fgv]overlay=0:420,drawtext=fontfile='C\\:/Windows/Fonts/arialbd.ttf':text='@ZenkuroAnime':fontsize=26:fontcolor=white@0.68:shadowcolor=black@0.75:shadowx=2:shadowy=2:x=930-tw:y=236[v]` +
   (hasAudio ? `;[0:a]atrim=duration=${duration.toFixed(2)},asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo[a]` : ''),
   '-map', '[v]',
 ];
