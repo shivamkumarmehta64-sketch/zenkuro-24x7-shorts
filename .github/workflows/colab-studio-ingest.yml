@@ -87,11 +87,11 @@ jobs:
 
       - name: Validate Rights, Probe & Register into bench/manifest.json
         env:
-          ASSET_NAME: ${{ github.event.client_payload.asset_name || github.event.inputs.asset_name || 'zenkuro_colab_master.mp4' }}
-          SHORT_TITLE: ${{ github.event.client_payload.title || github.event.inputs.title || 'Black Clover True Power Breakdown #Shorts' }}
-          ANIME_TITLE: ${{ github.event.client_payload.anime || github.event.inputs.anime || 'Black Clover' }}
-          FORMAT_ID: ${{ github.event.client_payload.format_id || github.event.inputs.format_id || 'ranking' }}
-          DRY_RUN: ${{ github.event.client_payload.dry_run || github.event.inputs.dry_run || 'true' }}
+          ASSET_NAME: "${{ github.event.client_payload.asset_name || github.event.inputs.asset_name || 'zenkuro_colab_master.mp4' }}"
+          SHORT_TITLE: "${{ github.event.client_payload.title || github.event.inputs.title || 'Black Clover True Power Breakdown #Shorts' }}"
+          ANIME_TITLE: "${{ github.event.client_payload.anime || github.event.inputs.anime || 'Black Clover' }}"
+          FORMAT_ID: "${{ github.event.client_payload.format_id || github.event.inputs.format_id || 'ranking' }}"
+          DRY_RUN: "${{ github.event.client_payload.dry_run || github.event.inputs.dry_run || 'true' }}"
           ZAPIER_WEBHOOK_URL: ${{ secrets.ZAPIER_WEBHOOK_URL }}
           ZAPIER_WEBHOOK_SECRET: ${{ secrets.ZAPIER_WEBHOOK_SECRET }}
         run: |
@@ -109,12 +109,14 @@ jobs:
 
       - name: Commit Bench Queue Update
         if: ${{ github.event.inputs.dry_run != 'true' && github.event.client_payload.dry_run != 'true' }}
+        env:
+          ASSET_NAME: "${{ github.event.client_payload.asset_name || github.event.inputs.asset_name || 'zenkuro_colab_master.mp4' }}"
         run: |
           git config user.name "anime-shorts-ai-bot"
           git config user.email "bot@users.noreply.github.com"
           git add bench/manifest.json
-          if [ -f "bench/${{ github.event.client_payload.asset_name || github.event.inputs.asset_name || 'zenkuro_colab_master.mp4' }}" ]; then
-            git add "bench/${{ github.event.client_payload.asset_name || github.event.inputs.asset_name || 'zenkuro_colab_master.mp4' }}"
+          if [ -f "bench/$ASSET_NAME" ]; then
+            git add "bench/$ASSET_NAME"
           fi
           if ! git diff --staged --quiet; then
             git commit -m "chore(bench): ingest Colab Studio Short into backup queue"
