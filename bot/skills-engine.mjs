@@ -8,6 +8,14 @@
  * - AgriciDaniel/claude-shorts (5-dimension viral rubric + word-boundary cut snapping)
  * - @ZenkuroAnime live channel study (<=52 char clean titles + 80/20 franchise focus)
  */
+export {
+  STUDIO_TOOLS_REGISTRY,
+  YOUTUBE_AGENT_SKILLS,
+  resolveStudioPlan,
+  snapBeatGridFrames,
+  buildAgnesFightSpec,
+  validateBlenderMcpConfig,
+} from './studio-integrations.mjs';
 
 export const SHORTS_CANVAS = Object.freeze({
   width: 1080,

@@ -1757,3 +1757,81 @@ test('40. True A/V Sync (speech-island syllable sync + zero-drift loop mux) & Na
   assert.ok(genSrc.includes('fourPillarsTiming'), 'Must pass 4-Pillar cut timestamps into HTML5 canvas engine');
   assert.ok(genSrc.includes('nafay_comic_panels') && genSrc.includes('nafay_versus_split') && genSrc.includes('nafay_tier_countdown'), 'Canvas engine must render Nafay3D style overlays');
 });
+
+test('61. Extended Studio Stack: Colab GPU notebook, Lemo Opuscar, Pixel FX, Manim, Librosa, Video ShotCraft, Rapier, Blender MCP safe-mode, Agnes fight gen & 11 YT Agent Skills', async () => {
+  const {
+    STUDIO_TOOLS_REGISTRY,
+    YOUTUBE_AGENT_SKILLS,
+    resolveStudioPlan,
+    snapBeatGridFrames,
+    buildAgnesFightSpec,
+    validateBlenderMcpConfig,
+  } = await import('./skills-engine.mjs');
+
+  // 1. Config & registry completeness
+  const cfg = JSON.parse(fs.readFileSync(path.resolve('bot', 'config.json'), 'utf8'));
+  assert.equal(cfg.studioIntegrations?.enabled, true);
+  assert.equal(validateBotConfig(cfg).valid, true);
+  assert.equal(Object.keys(STUDIO_TOOLS_REGISTRY).length, 10);
+  assert.equal(YOUTUBE_AGENT_SKILLS.length, 11);
+  assert.equal(cfg.studioIntegrations.youtubeAgentSkills.skills.length, 11);
+
+  // 2. All 10 new skill guides & studio artifacts exist and parse cleanly
+  const expectedFiles = [
+    '.claude/skills/lemo-opuscar/SKILL.md',
+    '.claude/skills/pixelfx/SKILL.md',
+    '.claude/skills/manim/SKILL.md',
+    '.claude/skills/librosa-beat-sync/SKILL.md',
+    '.claude/skills/video-shotcraft/SKILL.md',
+    '.claude/skills/react-three-rapier/SKILL.md',
+    '.claude/skills/blender-mcp/SKILL.md',
+    '.claude/skills/agnes-video-generator/SKILL.md',
+    '.claude/skills/youtube-agent-skills/SKILL.md',
+    '.claude/skills/google-colab-gpu/SKILL.md',
+    'studio/librosa_beat_sync.py',
+    'studio/manim_power_scale.py',
+    'studio/blender_scene_template.py',
+    'studio/agnes_fight_client.py',
+    'studio/react_three_rapier_scene.tsx',
+    'studio/mcp.blender.example.json',
+    'studio/install-studio-skills.sh',
+    'colab/zenkuro_studio_gpu.ipynb',
+  ];
+  for (const rel of expectedFiles) {
+    assert.ok(fs.existsSync(path.resolve(rel)), `Missing studio file: ${rel}`);
+  }
+
+  // 3. Colab notebook is valid nbformat 4 JSON with GPU accelerator
+  const nb = JSON.parse(fs.readFileSync(path.resolve('colab/zenkuro_studio_gpu.ipynb'), 'utf8'));
+  assert.equal(nb.nbformat, 4);
+  assert.equal(nb.metadata?.accelerator, 'GPU');
+  assert.ok(Array.isArray(nb.cells) && nb.cells.length >= 8);
+
+  // 4. Blender MCP safe-mode & localhost guardrails
+  const mcpExample = JSON.parse(fs.readFileSync(path.resolve('studio/mcp.blender.example.json'), 'utf8'));
+  assert.equal(validateBlenderMcpConfig(mcpExample).valid, true);
+  assert.equal(validateBlenderMcpConfig({ mcpServers: { blender: { args: ['mcp-for-blender'], env: { BLENDER_HOST: '0.0.0.0', SAFE_MODE: 'true' } } } }).valid, false);
+  assert.equal(validateBlenderMcpConfig({ mcpServers: { blender: { args: ['mcp-for-blender'], env: { BLENDER_HOST: '127.0.0.1', SAFE_MODE: 'false' } } } }).valid, false);
+
+  // 5. Agnes Video Generator forces safe 3:4 aspect ratio when 9:16 is requested (rotation bug workaround)
+  const agnesSpec = buildAgnesFightSpec({
+    prompt: 'Two original swordsmen clash',
+    startFrameUrl: 'https://example.com/start.png',
+    endFrameUrl: 'https://example.com/end.png',
+    aspectRatio: '9:16',
+    durationSec: 5,
+  });
+  assert.equal(agnesSpec.mode, 'keyframes');
+  assert.equal(agnesSpec.aspectRatio, '3:4');
+  assert.equal(agnesSpec.rotationWorkaroundApplied, true);
+  assert.equal(agnesSpec.containsSyntheticMedia, true);
+
+  // 6. Librosa beat-frame snapping & studio plan routing
+  assert.deepEqual(snapBeatGridFrames([0, 0.5, 1.0, 1.001, -2], 30), [0, 15, 30]);
+  const fightPlan = resolveStudioPlan({ formatId: 'ranking', needsFightScene: true, needsPhysics3d: true, needsBlender3d: true });
+  assert.equal(fightPlan.executionTarget, 'google_colab_gpu');
+  for (const reqTool of ['librosa_beat_sync', 'lemo_opuscar', 'video_shotcraft', 'pixelfx', 'manim', 'react_three_rapier', 'blender_mcp', 'agnes_video_generator', 'google_colab_gpu', 'youtube_agent_skills']) {
+    assert.ok(fightPlan.tools.includes(reqTool), `Expected tool in fightPlan: ${reqTool}`);
+  }
+});
+

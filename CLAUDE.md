@@ -40,3 +40,15 @@
 - Maximum 52 characters; include exactly one trailing `#Shorts`.
 - Put discovery tags in the description/tags array instead of stuffing the title.
 
+## Extended Studio Stack & Colab GPU Worker
+
+- **Google Colab GPU:** `colab/zenkuro_studio_gpu.ipynb` (T4/L4/A100) for heavy Manim, Librosa, Blender headless, and Agnes fight clip rendering.
+- **Lemo Opuscar:** `lemomo-ai/lemo-opuscar` (99 code-driven film styles; reflow to `1080x1920 @ 30fps`).
+- **Pixel FX:** `patch-gg/pixelfx` (244 MIT JS pixel-art VFX; always scale with nearest-neighbor).
+- **Manim:** `studio/manim_power_scale.py` (`1080x1920 @ 30fps` vertical power-scaling explainers).
+- **Librosa Beat Sync:** `studio/librosa_beat_sync.py` (kick-band `30-180 Hz` filter -> `Output/beats.json`).
+- **Video ShotCraft:** `Vincentwei1021/video-shotcraft` (124 Remotion shot recipes; override to `1080x1920`).
+- **React Three Rapier:** `studio/react_three_rapier_scene.tsx` (WASM 3D rigid-body physics debris/shatter).
+- **Blender MCP:** `ahujasid/mcp-for-blender` (`studio/mcp.blender.example.json`); **mandatory** `127.0.0.1` localhost-only + `SAFE_MODE=true`. Prefer headless `studio/blender_scene_template.py` on Colab.
+- **Agnes Video Generator:** `lcy362/agnes-video-generator` (`studio/agnes_fight_client.py`) for anime fight scenes (first+last frame mode). Always generate `3:4`/`16:9` and crop to `1080x1920` via FFmpeg to avoid the upstream 2.5-series `9:16` rotation defect.
+- **YouTube Agent Skills:** All 11 skills from `Jakeschincariol/youtube-agent-skill` mapped in `.claude/skills/youtube-agent-skills/SKILL.md` and `bot/studio-integrations.mjs`.

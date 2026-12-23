@@ -545,5 +545,84 @@
         "active": false
       }
     ]
+  },
+  "studioIntegrations": {
+    "enabled": true,
+    "googleColab": {
+      "enabled": true,
+      "notebookPath": "colab/zenkuro_studio_gpu.ipynb",
+      "preferredGpu": "T4"
+    },
+    "lemoOpuscar": {
+      "enabled": true,
+      "repoUrl": "https://github.com/lemomo-ai/lemo-opuscar",
+      "styleCount": 99,
+      "categories": 15
+    },
+    "pixelFx": {
+      "enabled": true,
+      "repoUrl": "https://github.com/patch-gg/pixelfx",
+      "effectCount": 244,
+      "nearestNeighborScaling": true
+    },
+    "manim": {
+      "enabled": true,
+      "repoUrl": "https://github.com/ManimCommunity/manim",
+      "templatePath": "studio/manim_power_scale.py",
+      "verticalResolution": [1080, 1920]
+    },
+    "librosaBeatSync": {
+      "enabled": true,
+      "scriptPath": "studio/librosa_beat_sync.py",
+      "kickBandHz": [30, 180],
+      "fps": 30
+    },
+    "videoShotCraft": {
+      "enabled": true,
+      "repoUrl": "https://github.com/Vincentwei1021/video-shotcraft",
+      "recipeCount": 124,
+      "preferredRecipes": ["card-stack", "deck-deal-flyin", "spotlight-sweep", "text-as-mask"]
+    },
+    "reactThreeRapier": {
+      "enabled": true,
+      "repoUrl": "https://github.com/pmndrs/react-three-rapier",
+      "templatePath": "studio/react_three_rapier_scene.tsx",
+      "fixedTimeStep": 0.016667
+    },
+    "blenderMcp": {
+      "enabled": true,
+      "repoUrl": "https://github.com/ahujasid/mcp-for-blender",
+      "packageName": "mcp-for-blender",
+      "configExamplePath": "studio/mcp.blender.example.json",
+      "headlessTemplatePath": "studio/blender_scene_template.py",
+      "safeModeRequired": true,
+      "localhostOnly": true
+    },
+    "agnesVideoGenerator": {
+      "enabled": true,
+      "repoUrl": "https://github.com/lcy362/agnes-video-generator",
+      "clientPath": "studio/agnes_fight_client.py",
+      "model": "agnes-video-2.5-flash",
+      "safeAspectRatios": ["3:4", "16:9", "1:1"],
+      "portraitRotationWorkaround": true,
+      "containsSyntheticMedia": true
+    },
+    "youtubeAgentSkills": {
+      "enabled": true,
+      "repoUrl": "https://github.com/Jakeschincariol/youtube-agent-skill",
+      "skills": [
+        "yt-script",
+        "yt-package",
+        "yt-edit",
+        "yt-comment",
+        "yt-plan",
+        "yt-viral",
+        "yt-retention",
+        "yt-shorts",
+        "yt-seo",
+        "yt-chapters",
+        "yt-audit"
+      ]
+    }
   }
 }
