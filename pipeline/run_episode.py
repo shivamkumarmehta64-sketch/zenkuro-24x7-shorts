@@ -107,6 +107,14 @@ def _step_keyframes(
             outputs.append(out_png)
             print(f"[Keyframes] DRY-RUN wrote workflow -> {shot['id']}.workflow.json")
         else:
+            ref_local = ROOT / lead_char["reference_image"]
+            if ref_local.is_file():
+                uploaded_ref = client.upload_image(ref_local, remote_name=ref_local.name)
+                wf["5"]["inputs"]["image"] = uploaded_ref
+            pose_local = ROOT / shot.get("pose_ref", "poses/default.png")
+            if pose_local.is_file():
+                uploaded_pose = client.upload_image(pose_local, remote_name=pose_local.name)
+                wf["9"]["inputs"]["image"] = uploaded_pose
             client.run_with_retries(wf, out_png, max_retries=2)
             outputs.append(out_png)
 
@@ -160,6 +168,8 @@ def _step_animate(
             outputs.append(out_mp4)
             print(f"[Animate] DRY-RUN wrote Wan 2.2 workflow ({frames} frames, {w}x{h}) -> {shot['id']}.workflow.json")
         else:
+            uploaded_kf = client.upload_image(keyframes[idx], remote_name=f"{episode['episode_id']}_{keyframes[idx].name}")
+            wf["6"]["inputs"]["image"] = uploaded_kf
             client.run_with_retries(wf, out_mp4, max_retries=2)
             outputs.append(out_mp4)
 
@@ -232,7 +242,12 @@ def run_pipeline(args: argparse.Namespace) -> int:
             enhanced_clips.append(enh)
 
     library = LibraryManager()
-    music_path = ensure_music_track(episode["music"], library, dry_run=args.dry_run)
+    music_path = ensure_music_track(
+        episode["music"],
+        library,
+        dry_run=args.dry_run,
+        allow_synth_music=args.allow_synth_music,
+    )
     sfx_map = ensure_sfx_assets(
         summary["unique_sfx"],
         library,
@@ -296,6 +311,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--dry-run", action="store_true", help="Validate & emit workflow/edit plans with no GPU calls")
     p.add_argument("--approved", action="store_true", help="Confirm human approval after Step 2 keyframes")
+    p.add_argument("--allow-synth-music", action="store_true", help="Allow procedural CC0 backing beat when ACE-Step 1.5 is not configured")
     p.add_argument("--gpu-profile", default=None, help="Override gpu_profiles.json key")
     p.add_argument("--vram-gb", type=float, default=None, help="Detected GPU VRAM in GB")
     p.add_argument("--comfy-url", default="http://127.0.0.1:8188", help="Headless ComfyUI server URL")

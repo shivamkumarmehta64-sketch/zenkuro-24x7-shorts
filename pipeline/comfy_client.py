@@ -65,6 +65,36 @@ class ComfyUIClient:
         except Exception:
             pass
 
+    def upload_image(self, local_path: Path, remote_name: str | None = None, overwrite: bool = True) -> str:
+        """Upload a local PNG/JPG into ComfyUI's input/ folder via POST /upload/image."""
+        if not local_path.is_file():
+            raise FileNotFoundError(f"Cannot upload missing image to ComfyUI: {local_path}")
+        filename = remote_name or local_path.name
+        boundary = f"----ZenkuroBoundary{int(time.time() * 1000)}"
+        content = local_path.read_bytes()
+        parts = [
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="overwrite"\r\n\r\n'
+            f"{'true' if overwrite else 'false'}\r\n",
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="image"; filename="{filename}"\r\n'
+            f"Content-Type: image/png\r\n\r\n",
+        ]
+        body = (
+            "".join(parts).encode("utf-8")
+            + content
+            + f"\r\n--{boundary}--\r\n".encode("utf-8")
+        )
+        req = urllib.request.Request(
+            f"{self.base_url}/upload/image",
+            data=body,
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return str(data.get("name", filename))
+
     def queue_prompt(self, workflow: dict[str, Any]) -> str:
         res = self._request_json("/prompt", {"prompt": workflow})
         if "prompt_id" not in res:

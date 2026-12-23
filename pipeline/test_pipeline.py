@@ -163,6 +163,68 @@ class TestZenkuroFightPipeline(unittest.TestCase):
             self.assertFalse(manifest["auto_publish"])
             self.assertTrue(manifest["dry_run"])
 
+    def test_synth_music_and_real_ffmpeg_render(self) -> None:
+        import shutil
+        import subprocess
+        from pipeline.audio_engine import ensure_music_track
+        from pipeline.postprocess import assemble_episode_mp4
+
+        ep = load_episode(ROOT / "episodes" / "ep000_test_5s_shot.yaml")
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            lib = LibraryManager(t / "lib")
+            music_p = ensure_music_track(ep["music"], lib, dry_run=False, allow_synth_music=True)
+            self.assertTrue(music_p.is_file())
+            # Calling a second time must reuse the exact manifest entry.
+            music_p2 = ensure_music_track(ep["music"], lib, dry_run=False, allow_synth_music=False)
+            self.assertEqual(music_p, music_p2)
+
+            if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+                self.skipTest("ffmpeg/ffprobe not installed")
+
+            src = t / "raw_shot.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=#1F1F28:s=576x1024:d=5:r=24",
+                    "-vf", "drawbox=x=120:y=320:w=336:h=336:color=#E6522C@0.9:t=fill",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(src),
+                ],
+                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            sfx_map = ensure_sfx_assets(ep["shots"][0]["sfx"], lib, dry_run=False)
+            ass = generate_ass_captions(None, ep["narration"]["lines"], t / "caps.ass", dry_run=True)
+            out_mp4 = t / "out.mp4"
+            out_thumb = t / "thumb.png"
+            assemble_episode_mp4(
+                episode=ep,
+                shot_clips=[src],
+                music_path=music_p,
+                sfx_map=sfx_map,
+                narration_items=[],
+                beats_data={"beatTimesSec": [0.43, 0.87, 1.3, 1.74, 2.17, 2.61, 3.04, 3.48, 3.91, 4.35]},
+                ass_path=ass,
+                out_mp4=out_mp4,
+                out_thumb=out_thumb,
+                dry_run=False,
+            )
+            self.assertTrue(out_mp4.is_file())
+            self.assertTrue(out_thumb.is_file())
+            probe = json.loads(
+                subprocess.check_output([
+                    "ffprobe", "-v", "error",
+                    "-show_entries", "stream=codec_name,width,height,sample_aspect_ratio,r_frame_rate,channels,sample_rate:format=duration",
+                    "-of", "json", str(out_mp4),
+                ]).decode()
+            )
+            v = next(s for s in probe["streams"] if s["codec_name"] == "h264")
+            a = next(s for s in probe["streams"] if s["codec_name"] == "aac")
+            self.assertEqual((v["width"], v["height"]), (1080, 1920))
+            self.assertEqual(v["sample_aspect_ratio"], "1:1")
+            self.assertEqual(v["r_frame_rate"], "30/1")
+            self.assertEqual(a["channels"], 2)
+            self.assertEqual(str(a["sample_rate"]), "48000")
+            self.assertAlmostEqual(float(probe["format"]["duration"]), 5.0, delta=0.1)
+
 
 if __name__ == "__main__":
     unittest.main()

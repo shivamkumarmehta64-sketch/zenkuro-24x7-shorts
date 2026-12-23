@@ -59,6 +59,25 @@ jobs:
           gh release download "$TAG" --dir fetched_colab --clobber
           ls -lh fetched_colab
 
+      - name: Verify fetched MP4 with ffprobe (1080x1920, H.264, AAC)
+        run: |
+          MP4=$(find fetched_colab -maxdepth 2 -name "*.mp4" | head -n 1)
+          test -n "$MP4" || { echo "No MP4 found in release tag"; exit 1; }
+          ffprobe -v error -show_entries stream=codec_name,width,height,sample_aspect_ratio,r_frame_rate:format=duration -of json "$MP4" > fetched_colab/ffprobe_report.json
+          cat fetched_colab/ffprobe_report.json
+          python3 -c "
+          import json
+          r = json.load(open('fetched_colab/ffprobe_report.json'))
+          v = [s for s in r.get('streams', []) if s.get('codec_name') == 'h264']
+          a = [s for s in r.get('streams', []) if s.get('codec_name') == 'aac']
+          dur = float(r.get('format', {}).get('duration', 0))
+          assert v, 'Missing H.264 video stream'
+          assert a, 'Missing AAC audio stream'
+          assert v[0]['width'] == 1080 and v[0]['height'] == 1920, f'Expected 1080x1920, got {v[0]}'
+          assert 3.0 <= dur <= 60.0, f'Unexpected duration: {dur}s'
+          print(f'FFprobe VERIFIED: 1080x1920 H.264+AAC, {dur:.2f}s')
+          "
+
       - name: Save fetched Colab outputs as GitHub Artifact
         uses: actions/upload-artifact@v4
         with:

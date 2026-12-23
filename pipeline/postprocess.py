@@ -28,17 +28,20 @@ def build_shot_video_filter(shot: dict[str, Any], target_w: int = 1080, target_h
     filters = [
         f"scale={target_w}:{target_h}:force_original_aspect_ratio=increase",
         f"crop={target_w}:{target_h}",
+        "setsar=1",
         f"fps={fps}",
     ]
 
     if shake > 0.05:
-        amp = max(2, int(round(shake * 22)))
+        amp_x = max(2, int(round(shake * 18)))
+        amp_y = max(4, int(round(amp_x * (target_h / target_w))))
         filters.append(
-            f"crop=w=iw-{amp * 2}:h=ih-{amp * 2}"
-            f":x='{amp}+{amp}*sin(t*58)'"
-            f":y='{amp}+{amp}*cos(t*47)'"
+            f"crop=w=iw-{amp_x * 2}:h=ih-{amp_y * 2}"
+            f":x='{amp_x}+{amp_x}*sin(t*58)'"
+            f":y='{amp_y}+{amp_y}*cos(t*47)'"
         )
         filters.append(f"scale={target_w}:{target_h}")
+        filters.append("setsar=1")
 
     if ramp.get("enabled"):
         slow = max(0.35, min(1.0, float(ramp.get("slow_factor", 0.5))))
@@ -220,12 +223,16 @@ def assemble_episode_mp4(
 
     vf_final = []
     if ass_path and ass_path.is_file():
-        escaped = str(ass_path.resolve()).replace(":", r"\:")
+        escaped = str(ass_path.resolve()).replace("\\", "/").replace(":", r"\:").replace("'", r"\'")
         vf_final.extend(["-vf", f"ass='{escaped}'"])
 
     cmd = ["ffmpeg", "-y", *ffmpeg_inputs]
     if mix_labels:
-        amix = f"{''.join(mix_labels)}amix=inputs={len(mix_labels)}:normalize=0,alimiter=limit=0.95[aout]"
+        amix = (
+            f"{''.join(mix_labels)}amix=inputs={len(mix_labels)}:normalize=0,"
+            "aformat=sample_rates=48000:channel_layouts=stereo,"
+            "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[aout]"
+        )
         filter_parts.append(amix)
         cmd.extend(["-filter_complex", ";".join(filter_parts), "-map", "0:v", "-map", "[aout]"])
     else:
@@ -242,7 +249,7 @@ def assemble_episode_mp4(
 
     thumb_sec = round(total_sec * 0.45, 2)
     subprocess.run(
-        ["ffmpeg", "-y", "-ss", str(thumb_sec), "-i", str(out_mp4), "-frames:v", "1", "-q:v", "2", str(out_thumb)],
+        ["ffmpeg", "-y", "-ss", str(thumb_sec), "-i", str(out_mp4), "-frames:v", "1", "-update", "1", "-q:v", "2", str(out_thumb)],
         check=True,
     )
     return plan

@@ -113,10 +113,44 @@ def ensure_sfx_assets(
     return resolved
 
 
+def synthesize_music_bed(out_path: Path, bpm: int = 138, duration_sec: float = 8.0, seed: int = 70001, sample_rate: int = 44100) -> float:
+    """Synthesize a clean original BPM-locked kick+bass backing bed (CC0-1.0) for smoke tests."""
+    beat_sec = 60.0 / max(60, min(200, bpm))
+    n_samples = max(1, int(duration_sec * sample_rate))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    bass_freqs = (55.0, 55.0, 65.41, 49.0)  # A1, A1, C2, G1 dark pulse
+    phase_kick = 0.0
+    phase_bass = 0.0
+    frames = bytearray()
+    for i in range(n_samples):
+        t = i / sample_rate
+        beat_idx = int(t / beat_sec)
+        bt = t - beat_idx * beat_sec
+        kick_freq = 135.0 * math.exp(-bt * 18.0) + 40.0
+        phase_kick += 2.0 * math.pi * kick_freq / sample_rate
+        kick = math.sin(phase_kick) * math.exp(-bt * 9.5) * 0.65
+
+        sub_idx = int(t / (beat_sec * 2)) % len(bass_freqs)
+        phase_bass += 2.0 * math.pi * bass_freqs[sub_idx] / sample_rate
+        env_bass = 0.25 + 0.15 * math.exp(-bt * 5.0)
+        bass = math.tanh(math.sin(phase_bass) * 1.8) * env_bass
+
+        val = max(-0.95, min(0.95, kick + bass))
+        frames.extend(struct.pack("<h", int(val * 32767)))
+
+    with wave.open(str(out_path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(bytes(frames))
+    return float(duration_sec)
+
+
 def ensure_music_track(
     music_cfg: dict[str, Any],
     library: LibraryManager,
     dry_run: bool = False,
+    allow_synth_music: bool = False,
 ) -> Path:
     """Reuse existing ACE-Step 1.5 track from library/ or generate a new instrumental."""
     prompt = str(music_cfg["prompt"])
@@ -142,6 +176,8 @@ def ensure_music_track(
         print(f"[Library] DRY-RUN would generate ACE-Step 1.5 music ({bpm} bpm, {dur:.0f}s) -> {target.name}")
         return target
 
+    model_name = "ACE-Step-1.5"
+    license_name = "MIT"
     ace_cmd = os.environ.get("ACE_STEP_CMD")
     if ace_cmd:
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -154,11 +190,16 @@ def ensure_music_track(
             "--output", str(target),
         ]
         subprocess.run(cmd, check=True)
+    elif allow_synth_music:
+        synthesize_music_bed(target, bpm=bpm, duration_sec=dur, seed=seed)
+        model_name = "zenkuro_procedural_beat_v1"
+        license_name = "CC0-1.0 (original procedural synthesis)"
+        print(f"[Library] GENERATED synth beat bed ({bpm} bpm, {dur:.0f}s) -> {target.name}")
     else:
         raise RuntimeError(
             "No reusable music track found in library/ and ACE_STEP_CMD is not configured. "
             "Run the Colab GPU notebook (colab/zenkuro_fight_gpu.ipynb) to generate original "
-            "ACE-Step 1.5 music into library/music/ and register it in library/manifest.json."
+            "ACE-Step 1.5 music into library/music/, or pass --allow-synth-music for a smoke test."
         )
 
     library.register(
@@ -166,8 +207,8 @@ def ensure_music_track(
         file_path=target,
         prompt=prompt,
         seed=seed,
-        model="ACE-Step-1.5",
-        license_name="MIT",
+        model=model_name,
+        license_name=license_name,
         duration_sec=dur,
         reuse_tag=reuse_tag,
         bpm=bpm,
