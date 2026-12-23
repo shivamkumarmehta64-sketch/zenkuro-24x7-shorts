@@ -5,7 +5,9 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {
   PIPELINE_OUTCOMES,
@@ -630,6 +632,59 @@ test('19. Kill switch & official split YouTube quota buckets: honors PAUSED=true
   assert.equal(q.buckets.searchList.limitCalls, 100);
   assert.equal(q.buckets.generalPool.limitUnits, 10000);
   assert.equal(q.estimatedUsedUnits, 306);
+});
+
+test('61. Explicit no-network dry-run validates safely while the persistent kill switch is active', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zenkuro-paused-dry-run-'));
+  try {
+    for (const dir of ['bot', 'analytics', 'assets', 'music', 'clips', 'bench']) {
+      fs.cpSync(path.resolve(dir), path.join(tempDir, dir), { recursive: true });
+    }
+    fs.writeFileSync(
+      path.join(tempDir, 'bot', 'pause.json'),
+      JSON.stringify({ paused: true, reason: 'test fixture' }, null, 2) + '\n'
+    );
+
+    const pausedOutput = execFileSync(
+      process.execPath,
+      [path.join(tempDir, 'bot', 'generate-and-upload.mjs')],
+      {
+        cwd: tempDir,
+        encoding: 'utf8',
+        env: {
+          PATH: process.env.PATH || '',
+          HOME: tempDir,
+          PAUSED: 'false',
+          DRY_RUN: 'false',
+        },
+      }
+    );
+    assert.match(pausedOutput, /kill switch active — aborting Stage A generation safely/);
+    assert.equal(fs.existsSync(path.join(tempDir, 'output', 'review-report.json')), false);
+
+    const output = execFileSync(
+      process.execPath,
+      [path.join(tempDir, 'bot', 'generate-and-upload.mjs'), '--dry-run'],
+      {
+        cwd: tempDir,
+        encoding: 'utf8',
+        env: {
+          PATH: process.env.PATH || '',
+          HOME: tempDir,
+          PAUSED: 'false',
+          DRY_RUN: 'true',
+        },
+      }
+    );
+    const report = JSON.parse(fs.readFileSync(path.join(tempDir, 'output', 'review-report.json'), 'utf8'));
+
+    assert.match(output, /zero external APIs, zero uploads/);
+    assert.match(output, /--dry-run \(short_9x16\) PASSED/);
+    assert.equal(report.dryRun, true);
+    assert.equal(report.oauthSecretsReady, false);
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
 });
 
 test('20. Idempotent uploads: detects existing videoHash and prevents duplicate upload on retry', () => {

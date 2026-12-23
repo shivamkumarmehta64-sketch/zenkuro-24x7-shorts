@@ -3611,7 +3611,10 @@ async function runDryRunValidation(videoFormat = 'short_9x16') {
 
 async function main() {
   fs.mkdirSync(WORK_DIR, { recursive: true });
-  if (isKillSwitchPaused(process.env)) {
+  const explicitDryRun =
+    process.argv.includes('--dry-run') ||
+    String(process.env.DRY_RUN || '').trim().toLowerCase() === 'true';
+  if (isKillSwitchPaused(process.env) && !explicitDryRun) {
     console.log('PAUSED=true kill switch active — aborting Stage A generation safely.');
     return;
   }
