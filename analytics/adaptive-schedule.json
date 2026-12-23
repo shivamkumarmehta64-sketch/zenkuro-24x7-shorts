@@ -1,6 +1,6 @@
 {
   "schemaVersion": "zenkuro-adaptive-schedule-v2",
-  "updatedAt": "2026-12-22T23:00:08.787Z",
+  "updatedAt": "2026-12-23T05:55:30.969Z",
   "recommendedDailyCap": 1,
   "tier": "baseline_1_per_day",
   "reason": "Baseline 1 Short/day (24h analytics sample=5/5, median24hViews=35).",

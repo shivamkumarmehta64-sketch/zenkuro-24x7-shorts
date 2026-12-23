@@ -1,6 +1,6 @@
 {
   "storeType": "bot_performance_memory",
-  "updatedAt": "2026-12-22T23:00:08.787Z",
+  "updatedAt": "2026-12-23T05:55:30.969Z",
   "videos": {
     "dMCdGuFEWZ4": {
       "videoId": "dMCdGuFEWZ4",
@@ -234,6 +234,15 @@
         "48h": {
           "checkpointLabel": "48h",
           "capturedAt": "2026-12-22T23:00:08.787Z",
+          "views": 35,
+          "likes": 0,
+          "comments": 0,
+          "averageViewPercentage": null,
+          "viewsPerHour": 0.11
+        },
+        "7d": {
+          "checkpointLabel": "7d",
+          "capturedAt": "2026-12-23T05:55:30.969Z",
           "views": 35,
           "likes": 0,
           "comments": 0,
