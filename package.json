@@ -18,6 +18,7 @@
     "migrate-state": "node bot/migrate-analytics-state.mjs",
     "monetization-audit": "node bot/monetization-audit.mjs",
     "colab:ingest": "node bot/colab-ingest.mjs",
+    "ref:eval": "node bot/reference-to-short.mjs",
     "test": "node --test bot/v14.test.mjs"
   }
 }

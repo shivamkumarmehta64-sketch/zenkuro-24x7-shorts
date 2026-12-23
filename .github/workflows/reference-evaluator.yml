@@ -1,0 +1,79 @@
+name: ZENKURO Reference Evaluator (Pinterest / IG / YT -> Shorts)
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Reference platform (pinterest, instagram, youtube)'
+        required: true
+        default: 'pinterest'
+      url:
+        description: 'Reference Pin, Reel, or Short URL (metadata only — never copied)'
+        required: false
+        default: ''
+      title:
+        description: 'Pin/Reel/Short title or idea'
+        required: true
+        default: 'Black Clover Asta Anti-Magic Fight Breakdown'
+      rights_status:
+        description: 'unverified (default, generates NEW Short) or verified (creator-owned/licensed clip)'
+        required: false
+        default: 'unverified'
+      dry_run:
+        description: 'Dry-run without committing intake-queue.json (true/false)'
+        required: false
+        default: 'true'
+  repository_dispatch:
+    types: [zenkuro_reference_intake]
+
+concurrency:
+  group: zenkuro-reference-eval-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  evaluate-reference:
+    if: ${{ vars.PAUSED != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Evaluate Reference (Edit Template vs Generate New Short vs Block)
+        env:
+          REF_PLATFORM: "${{ github.event.client_payload.platform || github.event.inputs.platform || 'pinterest' }}"
+          REF_URL: "${{ github.event.client_payload.url || github.event.inputs.url || '' }}"
+          REF_TITLE: "${{ github.event.client_payload.title || github.event.inputs.title || 'Black Clover Asta Breakdown' }}"
+          REF_DESC: "${{ github.event.client_payload.description || '' }}"
+          REF_RIGHTS: "${{ github.event.client_payload.rights_status || github.event.inputs.rights_status || 'unverified' }}"
+          REF_OWNER: "${{ github.event.client_payload.owner_category || 'third_party_reference_only' }}"
+          REF_DRY_RUN: "${{ github.event.client_payload.dry_run || github.event.inputs.dry_run || 'true' }}"
+          ZAPIER_WEBHOOK_URL: ${{ secrets.ZAPIER_WEBHOOK_URL }}
+          ZAPIER_WEBHOOK_SECRET: ${{ secrets.ZAPIER_WEBHOOK_SECRET }}
+        run: |
+          node bot/reference-to-short.mjs \
+            --platform "$REF_PLATFORM" \
+            --url "$REF_URL" \
+            --title "$REF_TITLE" \
+            --description "$REF_DESC" \
+            --rights "$REF_RIGHTS" \
+            --owner "$REF_OWNER" \
+            --queue true \
+            --dry-run "$REF_DRY_RUN"
+      - name: Commit Updated References/intake-queue.json
+        if: ${{ github.event.inputs.dry_run != 'true' && github.event.client_payload.dry_run != 'true' }}
+        run: |
+          git config user.name "anime-shorts-ai-bot"
+          git config user.email "bot@users.noreply.github.com"
+          if [ -f References/intake-queue.json ]; then
+            git add References/intake-queue.json
+          fi
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(references): record evaluated Pinterest/IG/YT reference brief"
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME:-main}"
+            git push
+          fi

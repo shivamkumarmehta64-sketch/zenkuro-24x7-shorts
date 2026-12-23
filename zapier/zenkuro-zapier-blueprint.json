@@ -66,6 +66,74 @@
         "app": "Google Sheets / Buffer / X / Pinterest",
         "event": "Append row & optionally share Shorts link with title + #Shorts"
       }
+    },
+    {
+      "id": "zap-4-pinterest-reference-intake",
+      "name": "Pinterest Board -> Reference Evaluator (Edit Template vs Generate New Short)",
+      "trigger": {
+        "app": "Pinterest",
+        "event": "New Pin in Board (e.g. 'ZenkuroAnime References')"
+      },
+      "action": {
+        "app": "Webhooks by Zapier",
+        "event": "POST",
+        "url": "https://api.github.com/repos/shivamkumarmehta64-sketch/zenkuro-24x7-shorts/dispatches",
+        "headers": {
+          "Accept": "application/vnd.github+json",
+          "Authorization": "Bearer <YOUR_GITHUB_FINE_GRAINED_PAT_WITH_CONTENTS_WRITE>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "event_type": "zenkuro_reference_intake",
+          "client_payload": {
+            "platform": "pinterest",
+            "url": "{{link}}",
+            "title": "{{title}}",
+            "description": "{{description}}",
+            "rights_status": "unverified",
+            "owner_category": "third_party_reference_only",
+            "dry_run": "false"
+          }
+        }
+      },
+      "policyNote": "Third-party Pins are metadata/style references ONLY — evaluator automatically routes them to GENERATE_NEW_SHORT (never copies Pin footage or art)."
+    },
+    {
+      "id": "zap-5-instagram-crosspost-and-ref",
+      "name": "Instagram Reels Cross-Post (Business/Creator Account Required)",
+      "trigger": {
+        "app": "Webhooks by Zapier (Catch Hook from Zap 1)",
+        "event": "Filter: eventType == short_published"
+      },
+      "action": {
+        "app": "Instagram for Business",
+        "event": "Publish Reel / Log Draft (requires Creator or Business IG account linked to a Facebook Page)",
+        "note": "To keep IG automation copyright-safe, cross-post only @ZenkuroAnime's original/generated Shorts."
+      }
+    },
+    {
+      "id": "zap-6-youtube-reference-to-queue",
+      "name": "YouTube Playlist -> Reference Evaluator (Structure Only)",
+      "trigger": {
+        "app": "YouTube",
+        "event": "New Video in Playlist (e.g. 'Zenkuro Study Playlist')"
+      },
+      "action": {
+        "app": "Webhooks by Zapier",
+        "event": "POST",
+        "url": "https://api.github.com/repos/shivamkumarmehta64-sketch/zenkuro-24x7-shorts/dispatches",
+        "body": {
+          "event_type": "zenkuro_reference_intake",
+          "client_payload": {
+            "platform": "youtube",
+            "url": "{{url}}",
+            "title": "{{title}}",
+            "rights_status": "unverified",
+            "owner_category": "third_party_reference_only",
+            "dry_run": "false"
+          }
+        }
+      }
     }
   ],
   "requiredGitHubSecrets": [

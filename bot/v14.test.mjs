@@ -1956,4 +1956,77 @@ test('63. Colab Ingest, Monetization Audit, Clean <=52 Title Fix, hookPattern Pr
   assert.ok(nb.cells.length >= 10, 'Colab notebook must include Cell 10 GitHub handoff');
 });
 
+test('64. Multi-Platform Reference Evaluator (Pinterest/Instagram/YouTube): rights-safe template edit vs new Short vs block', async () => {
+  const {
+    detectReferencePlatform,
+    evaluateReferenceCandidate,
+    appendReferenceToQueue,
+  } = await import('./reference-to-short.mjs');
+
+  assert.equal(detectReferencePlatform('https://pin.it/abc123'), 'pinterest');
+  assert.equal(detectReferencePlatform('https://www.instagram.com/reel/xyz/'), 'instagram');
+  assert.equal(detectReferencePlatform('https://youtube.com/shorts/dMCdGuFEWZ4'), 'youtube');
+
+  // 1. Third-party Pinterest Pin -> NEVER edits/reuploads; routes to GENERATE_NEW_SHORT
+  const pinEval = evaluateReferenceCandidate({
+    platform: 'pinterest',
+    url: 'https://www.pinterest.com/pin/123456/',
+    title: 'Black Clover Asta Anti-Magic Sword Fight Aesthetic',
+    rightsStatus: 'unverified',
+    ownerCategory: 'third_party_reference_only',
+  });
+  assert.equal(pinEval.decision, 'GENERATE_NEW_SHORT');
+  assert.equal(pinEval.franchise, 'Black Clover');
+  assert.equal(pinEval.reuploadSourceMedia, false);
+  assert.ok(pinEval.cleanTitle.length <= 52 && pinEval.cleanTitle.endsWith('#Shorts'));
+  assert.ok(pinEval.studioPlan.tools.includes('agnes_video_generator'));
+
+  // 2. Verified creator-owned vertical clip -> EDIT_WITH_ZENKURO_TEMPLATE
+  const ownedEval = evaluateReferenceCandidate({
+    platform: 'instagram',
+    url: 'https://www.instagram.com/reel/owned1/',
+    title: 'Gojo Hidden Limit Detail',
+    durationSec: 18,
+    aspectRatio: '9:16',
+    rightsStatus: 'verified',
+    ownerCategory: 'creator_owned',
+    localFilePath: 'clips/my-gojo-edit.mp4',
+  });
+  assert.equal(ownedEval.decision, 'EDIT_WITH_ZENKURO_TEMPLATE');
+  assert.equal(ownedEval.franchise, 'Jujutsu Kaisen');
+  assert.ok(ownedEval.templateEdit.ffmpegCommand.includes('1080:1920'));
+
+  // 3. Off-niche gaming or sensitive topics -> BLOCKED
+  const gamingBlock = evaluateReferenceCandidate({
+    platform: 'youtube',
+    url: 'https://youtube.com/shorts/g1',
+    title: 'GTA5 Best Drift Compilation #gaming',
+  });
+  assert.equal(gamingBlock.decision, 'BLOCKED');
+
+  const financeBlock = evaluateReferenceCandidate({
+    platform: 'pinterest',
+    url: 'https://pin.it/fin1',
+    title: 'Best crypto finance tips to get rich',
+  });
+  assert.equal(financeBlock.decision, 'BLOCKED');
+
+  // 4. Queue deduplicates by sourceUrl
+  const q1 = appendReferenceToQueue({ schemaVersion: 1, items: [] }, pinEval);
+  assert.equal(q1.added, true);
+  assert.equal(q1.total, 1);
+  const q2 = appendReferenceToQueue(q1.queue, pinEval);
+  assert.equal(q2.added, false);
+  assert.equal(q2.reason, 'DUPLICATE_REFERENCE');
+
+  // 5. Blueprint includes Pinterest, Instagram, and YouTube Zaps + workflow exists
+  const bp = JSON.parse(fs.readFileSync(path.resolve('zapier', 'zenkuro-zapier-blueprint.json'), 'utf8'));
+  assert.ok(bp.zaps.some((z) => z.id.includes('pinterest')));
+  assert.ok(bp.zaps.some((z) => z.id.includes('instagram')));
+  assert.ok(bp.zaps.some((z) => z.id.includes('youtube')));
+  assert.ok(fs.existsSync(path.resolve('.github/workflows/reference-evaluator.yml')));
+  assert.ok(fs.existsSync(path.resolve('References/intake-queue.json')));
+});
+
+
 

@@ -41,4 +41,17 @@ Since your YouTube account is connected in Zapier:
 - Trigger: **YouTube → New Video in Channel** (`UCHZtyjEhdx6MFqo7HDt4Sfw`).
 - Action: Log URL to your tracker sheet or share to social channels cleanly.
 
+## Step 4 — Multi-Platform References (Pinterest + Instagram + YouTube)
+Add **Pinterest**, **Instagram for Business** (requires Creator/Business IG account linked to a Facebook Page), and **YouTube** inside Zapier (or `mcp.zapier.com`):
+
+- **Pinterest Reference Intake (Zap 4):** Trigger on *New Pin in Board* → `POST` to GitHub `dispatches` with `event_type: "zenkuro_reference_intake"` and `platform: "pinterest"`.
+- **Instagram Cross-Post (Zap 5):** Trigger from Zap 1 when `eventType == "short_published"` → post `@ZenkuroAnime`'s original Short to **Instagram for Business** Reels.
+- **YouTube Study Playlist (Zap 6):** Trigger on *New Video in Playlist* → `POST` `event_type: "zenkuro_reference_intake"` with `platform: "youtube"`.
+
+### How `bot/reference-to-short.mjs` Decides
+- **`EDIT_WITH_ZENKURO_TEMPLATE`**: **Only** for verified, `creator_owned` or `licensed` vertical clips with a local file path. Emits the exact `1080x1920 @ 30fps` (`-14 LUFS`) FFmpeg command.
+- **`GENERATE_NEW_SHORT`**: Default for **all** third-party Pinterest Pins, Instagram Reels, and YouTube Shorts. Extracts hook/palette/beat structure ONLY (zero copied footage or art) and outputs a fresh `<= 52` char `#Shorts` storyboard + Colab/GitHub dispatch payload.
+- **`BLOCKED`**: Off-niche gaming, generic anime-girl compilations, or sensitive topics (`health`/`finance`/`news`).
+
 See [zenkuro-zapier-blueprint.json](./zenkuro-zapier-blueprint.json) for full machine-readable config.
+
