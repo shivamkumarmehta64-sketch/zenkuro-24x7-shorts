@@ -1,6 +1,6 @@
 {
   "storeType": "bot_performance_memory",
-  "updatedAt": "2026-12-23T05:55:30.969Z",
+  "updatedAt": "2026-12-23T22:52:47.053Z",
   "videos": {
     "dMCdGuFEWZ4": {
       "videoId": "dMCdGuFEWZ4",
@@ -18,6 +18,15 @@
           "comments": 1,
           "averageViewPercentage": null,
           "viewsPerHour": 0.38
+        },
+        "24h": {
+          "checkpointLabel": "24h",
+          "capturedAt": "2026-12-23T22:52:47.053Z",
+          "views": 28,
+          "likes": 0,
+          "comments": 1,
+          "averageViewPercentage": null,
+          "viewsPerHour": 1.06
         }
       }
     },
