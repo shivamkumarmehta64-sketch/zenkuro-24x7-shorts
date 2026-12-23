@@ -16,4 +16,7 @@ fight_runs/
 library/music/*.wav
 library/music/*.mp3
 library/sfx/*.wav
+__pycache__/
+*.pyc
+
 
