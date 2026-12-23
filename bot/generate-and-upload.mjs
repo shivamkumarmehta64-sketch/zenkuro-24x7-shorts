@@ -5,6 +5,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { verifyZapierDispatchPayload } from './zapier-bridge.mjs';
 import {
   PIPELINE_OUTCOMES,
   validateBotConfig,
@@ -3622,14 +3623,48 @@ async function main() {
       : 'short_9x16';
   const isLongForm = videoFormat === 'video_16x9';
 
-  // Phase 5: HMAC-SHA256 verification & job_id deduplication for n8n repository_dispatch triggers
+  // Phase 5: HMAC-SHA256 verification & job_id deduplication for n8n/Zapier repository_dispatch triggers
   const n8nCfg = BOT_CONFIG.n8nIntegration || {};
+  const eventName = String(process.env.GITHUB_EVENT_NAME || '').trim();
+  const eventAction = String(process.env.GITHUB_EVENT_ACTION || '').trim();
+  const isZapierDispatch = eventName === 'repository_dispatch' && eventAction === 'zenkuro_zapier_trigger';
   const isN8nDispatch =
-    String(process.env.GITHUB_EVENT_NAME || '').trim() === 'repository_dispatch' ||
+    (eventName === 'repository_dispatch' && !isZapierDispatch) ||
     Boolean(String(process.env.N8N_DISPATCH_PAYLOAD || '').trim()) ||
     Boolean(String(process.env.N8N_DISPATCH_SIGNATURE || '').trim());
   let activeN8nJobId = String(process.env.N8N_JOB_ID || '').trim();
   let dispatchForcedDryRun = false;
+
+  if (isZapierDispatch && String(process.env.ZAPIER_WEBHOOK_SECRET || '').trim()) {
+    const zapCheck = verifyZapierDispatchPayload({
+      rawPayload: String(process.env.ZAPIER_DISPATCH_PAYLOAD || ''),
+      signatureHeader: String(process.env.ZAPIER_DISPATCH_SIGNATURE || ''),
+      secret: String(process.env.ZAPIER_WEBHOOK_SECRET || ''),
+      maxSkewSec: Number(n8nCfg.maxReplaySkewSec || 300),
+    });
+    if (!zapCheck.ok) {
+      const zapBlockReport = {
+        version: 'v2-zapier',
+        generatedAt: new Date().toISOString(),
+        videoFormat,
+        outcomeCode: PIPELINE_OUTCOMES.AUTH_BLOCKED,
+        zapierDispatchErrorCode: zapCheck.code,
+        reason: zapCheck.reason,
+        hasVoiceover: false,
+        voiceDurationSec: 0,
+        technicalQualityPassed: false,
+        compositeQualityScore: 0,
+      };
+      fs.writeFileSync(path.join(WORK_DIR, 'review-report.json'), JSON.stringify(zapBlockReport, null, 2) + '\n');
+      throw new Error(`Zapier dispatch rejected (${zapCheck.code}): ${zapCheck.reason}`);
+    }
+    dispatchForcedDryRun = Boolean(zapCheck.dryRun);
+    if (zapCheck.topicOverride && zapCheck.topicOverride !== 'auto' && !String(process.env.TOPIC_OVERRIDE || '').trim()) {
+      process.env.TOPIC_OVERRIDE = zapCheck.topicOverride;
+    }
+  } else if (isZapierDispatch) {
+    console.log('Zapier repository_dispatch authenticated via GitHub token (no ZAPIER_WEBHOOK_SECRET set for optional extra HMAC).');
+  }
 
   if (isN8nDispatch && n8nCfg.requireHmacSignature !== false) {
     const hmacCheck = verifyN8nDispatchPayload({
@@ -3927,8 +3962,8 @@ async function main() {
   const formatCleanShortsTitle = (rawTitle, franchiseTitle, hashtags = []) =>
     trimTitleAndHashtagsCleanly(
       rawTitle || `${franchiseTitle} Ep ${epNum}`,
-      hashtags,
-      95,
+      isLongForm ? hashtags : [],
+      isLongForm ? 68 : 52,
       !isLongForm
     );
 
@@ -4234,7 +4269,7 @@ ${BOT_CONFIG?.directorV2?.useTrendBrief !== false ? trendDirectorBrief.promptBlo
 ${prevCritique ? `- FIX PREVIOUS QUALITY-GATE CRITIQUE IMMEDIATELY (make the hook sharper, stakes concrete, and payoff unforgettable): ${prevCritique}` : ''}
 - NEVER cover health, finance, or breaking news topics. Stay 100% on original anime commentary & storytelling.
 - WORD COUNT FOR 16-22s PEAK REPLAY: scriptText MUST be STRICTLY 36-46 spoken words combining Pillar 1 Hook + Pillar 2 Escalation + Pillar 3 Payoff + Pillar 4 Loop Connector smoothly as ONE continuous script!
-- SPELLING ACCURACY: Use the EXACT verified character name "${leadCharacterFullName || leadCharacterName || 'the protagonist'}" — NEVER misspell or invent character names!
+- SPELLING ACCURACY: Use the EXACT verified character name "${leadCharacterFullName || leadCharacterName || 'the protagonist'}" — NEVER misspell or invent character names! Always use natural English fan order (e.g. "Monkey D. Luffy" or "Luffy", NEVER "Luffy Monkey"; "Roronoa Zoro", NEVER "Zoro Roronoa").
 - CLEAN TITLE: Sharp, high-curiosity title <= 52 characters front-loaded with anime/character name, ZERO hashtags inside this field.
 ${selectedRecipe ? `- ACTIVE STYLE RECIPE (${selectedRecipe.name}): Hook="${selectedRecipe.hookArchetype}" | Pacing="${selectedRecipe.pacingProfile}"` : ''}
 ${previousStyleRef?.title ? `- PREVIOUS CHANNEL VIDEO STYLE REFERENCE (clone its 0.0s scroll-stop hook intensity — NEVER copy its old anime topic): "${previousStyleRef.title}" (${previousStyleRef.url})` : ''}
@@ -5275,6 +5310,16 @@ Note: policyRiskScore 90-100 = fully safe original anime commentary; <60 = reuse
     n8nJobId: activeN8nJobId || '',
     trendBriefUsed: trendDirectorBrief.usedLiveTrend,
     trendScore: trendDirectorBrief.trendScore,
+    detectedHookPattern: String(trendDirectorBrief.detectedHookPattern || generated?.hookArchetype || 'curiosity_gap'),
+    trendBrief: {
+      usedLiveTrend: trendDirectorBrief.usedLiveTrend,
+      topicCluster: trendDirectorBrief.topicCluster,
+      detectedHookPattern: String(trendDirectorBrief.detectedHookPattern || generated?.hookArchetype || 'curiosity_gap'),
+      trendScore: trendDirectorBrief.trendScore,
+      velocityMethod: trendDirectorBrief.velocityMethod,
+      shortClassification: trendDirectorBrief.shortClassification,
+      sourceReferenceVideoId: trendDirectorBrief.sourceReferenceVideoId,
+    },
     originalityCheck,
     youtubeTitle: finalYoutubeTitle,
     youtubeDescription: fullDescription,

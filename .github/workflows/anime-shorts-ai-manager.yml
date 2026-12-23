@@ -19,7 +19,7 @@ on:
         required: false
         default: 'false'
   repository_dispatch:
-    types: [zenkuro_autopilot_trigger]
+    types: [zenkuro_autopilot_trigger, zenkuro_zapier_trigger]
 
 concurrency:
   group: anime-shorts-ai-${{ github.ref }}
@@ -85,6 +85,11 @@ jobs:
           node --check bot/health-check.mjs
           node --check bot/run-summary.mjs
           node --check bot/bench-add.mjs
+          node --check bot/studio-integrations.mjs
+          node --check bot/zapier-bridge.mjs
+          node --check bot/colab-ingest.mjs
+          node --check bot/monetization-audit.mjs
+          node bot/monetization-audit.mjs --strict
           node --test bot/v14.test.mjs
 
       - name: Verify FFmpeg & ffprobe
@@ -121,6 +126,11 @@ jobs:
           TOPIC_OVERRIDE: ${{ github.event.client_payload.topic_override || github.event.inputs.topic_override || 'auto' }}
           DRY_RUN: ${{ github.event.client_payload.dry_run || github.event.inputs.dry_run || 'false' }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_EVENT_ACTION: ${{ github.event.action || '' }}
+          ZAPIER_WEBHOOK_URL: ${{ secrets.ZAPIER_WEBHOOK_URL }}
+          ZAPIER_WEBHOOK_SECRET: ${{ secrets.ZAPIER_WEBHOOK_SECRET }}
+          ZAPIER_DISPATCH_PAYLOAD: ${{ github.event.client_payload.raw_payload || '' }}
+          ZAPIER_DISPATCH_SIGNATURE: ${{ github.event.client_payload.signature || '' }}
           N8N_WEBHOOK_SECRET: ${{ secrets.N8N_WEBHOOK_SECRET }}
           N8N_CALLBACK_URL: ${{ secrets.N8N_CALLBACK_URL }}
           N8N_DISPATCH_PAYLOAD: ${{ github.event.client_payload.raw_payload || '' }}
@@ -188,6 +198,8 @@ jobs:
           YT_REFRESH_TOKEN_LORE: ${{ secrets.YT_REFRESH_TOKEN_LORE }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ZAPIER_WEBHOOK_URL: ${{ secrets.ZAPIER_WEBHOOK_URL }}
+          ZAPIER_WEBHOOK_SECRET: ${{ secrets.ZAPIER_WEBHOOK_SECRET }}
           N8N_WEBHOOK_SECRET: ${{ secrets.N8N_WEBHOOK_SECRET }}
           N8N_CALLBACK_URL: ${{ secrets.N8N_CALLBACK_URL }}
           N8N_JOB_ID: ${{ github.event.client_payload.job_id || '' }}

@@ -16,6 +16,8 @@
     "harvest-analytics": "node bot/harvest-analytics.mjs",
     "check-oauth": "node bot/check-oauth.mjs",
     "migrate-state": "node bot/migrate-analytics-state.mjs",
+    "monetization-audit": "node bot/monetization-audit.mjs",
+    "colab:ingest": "node bot/colab-ingest.mjs",
     "test": "node --test bot/v14.test.mjs"
   }
 }

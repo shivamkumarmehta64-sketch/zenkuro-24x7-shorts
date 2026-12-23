@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "zenkuro-zapier-blueprint-v1",
+  "channelHandle": "@ZenkuroAnime",
+  "freeTierBudgetNote": "Zapier Free allows 100 tasks/month. Trigger only on publish, Colab ingest, and urgent alerts (skip routine dry-runs and cap-skipped slots) to stay well under 60 tasks/month.",
+  "githubRepo": "shivamkumarmehta64-sketch/zenkuro-24x7-shorts",
+  "zaps": [
+    {
+      "id": "zap-1-publish-log-and-alerts",
+      "name": "Zenkuro Publish Logger & Alert Router",
+      "trigger": {
+        "app": "Webhooks by Zapier",
+        "event": "Catch Hook",
+        "secretEnvVar": "ZAPIER_WEBHOOK_URL"
+      },
+      "filter": {
+        "onlyIf": "eventType in ['short_published', 'short_blocked', 'health_alert', 'colab_asset_ingested']"
+      },
+      "actions": [
+        {
+          "app": "Google Sheets",
+          "event": "Create Spreadsheet Row",
+          "columns": ["timestamp", "eventType", "channelHandle", "videoId", "youtubeUrl", "title", "animeTitle", "formatId", "hookPattern", "qualityScore", "privacy", "benchQueueSize", "outcomeCode"]
+        },
+        {
+          "app": "Email by Zapier / Gmail",
+          "event": "Send Outbound Email (only if eventType == short_blocked or health_alert)",
+          "subject": "[ZenkuroAnime] {{eventType}} — {{outcomeCode}}",
+          "body": "{{title}}\n{{youtubeUrl}}\nScore: {{qualityScore}}\nReason: {{reason}}"
+        }
+      ]
+    },
+    {
+      "id": "zap-2-trigger-github-short",
+      "name": "Zapier -> Trigger GitHub Short Run (On Demand / Schedule)",
+      "trigger": {
+        "app": "Schedule by Zapier or Google Sheets (New Topic Row)",
+        "event": "Daily at 14:30 UTC (peak India + US overlap) or new topic row"
+      },
+      "action": {
+        "app": "Webhooks by Zapier",
+        "event": "POST",
+        "url": "https://api.github.com/repos/shivamkumarmehta64-sketch/zenkuro-24x7-shorts/dispatches",
+        "headers": {
+          "Accept": "application/vnd.github+json",
+          "Authorization": "Bearer <YOUR_GITHUB_FINE_GRAINED_PAT_WITH_CONTENTS_WRITE>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "event_type": "zenkuro_zapier_trigger",
+          "client_payload": {
+            "topic_override": "{{topic_override_or_auto}}",
+            "dry_run": "false",
+            "job_id": "zap-{{zap_meta_human_now}}"
+          }
+        }
+      }
+    },
+    {
+      "id": "zap-3-youtube-to-sheets-milestones",
+      "name": "Zenkuro YouTube Channel Monitor (New Upload / Cross-Post)",
+      "trigger": {
+        "app": "YouTube",
+        "event": "New Video in Channel (@ZenkuroAnime / UCHZtyjEhdx6MFqo7HDt4Sfw)"
+      },
+      "action": {
+        "app": "Google Sheets / Buffer / X / Pinterest",
+        "event": "Append row & optionally share Shorts link with title + #Shorts"
+      }
+    }
+  ],
+  "requiredGitHubSecrets": [
+    { "name": "ZAPIER_WEBHOOK_URL", "required": false, "description": "Zapier Catch Hook HTTPS URL from Zap 1" },
+    { "name": "ZAPIER_WEBHOOK_SECRET", "required": false, "description": "Optional shared secret for X-Zenkuro-Zapier-Signature HMAC-SHA256" }
+  ]
+}

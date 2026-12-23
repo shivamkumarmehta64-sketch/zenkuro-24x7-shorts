@@ -13,6 +13,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  ZAPIER_EVENT_TYPES,
+  buildZapierEventPayload,
+  sendZapierEvent,
+} from './zapier-bridge.mjs';
+import {
   PIPELINE_OUTCOMES,
   validateBotConfig,
   resolveChannelCredentialsStrict,
@@ -521,6 +526,13 @@ async function main() {
   const postCheck = await verifyPostUploadStatus({ accessToken: tokenRes.accessToken, videoId: uploadRes.videoId });
 
   const ytUrl = `https://youtube.com/shorts/${uploadRes.videoId}`;
+  const storyboardData = readJsonSafe(path.join(ARTIFACT_DIR, 'storyboard.json'), {});
+  const resolvedHookPattern = String(
+    stageAReport?.detectedHookPattern ||
+    stageAReport?.trendBrief?.detectedHookPattern ||
+    storyboardData?.trendBrief?.detectedHookPattern ||
+    'unknown'
+  );
   uploadLog = recordIdempotentUploadState(uploadLog, {
     videoHash,
     platform: 'youtube',
@@ -528,7 +540,7 @@ async function main() {
     youtubeVideoId: uploadRes.videoId,
     youtubeUrl: ytUrl,
     qualityScore: candidate.qualityScore,
-    hookPattern: String(stageAReport?.detectedHookPattern || stageAReport?.trendBrief?.detectedHookPattern || 'unknown'),
+    hookPattern: resolvedHookPattern,
     operationalMode: opMode.mode,
     environmentName: opMode.environmentName,
     debateCommentPosted: Boolean(debateCommentRes?.ok),
@@ -580,6 +592,20 @@ async function main() {
       urgent: true,
       dryRun: DRY_RUN,
     });
+    await sendZapierEvent({
+      event: buildZapierEventPayload({
+        eventType: ZAPIER_EVENT_TYPES.SHORT_BLOCKED,
+        channelHandle: requestedChannel,
+        videoId: uploadRes.videoId,
+        title: candidate.title,
+        formatId: candidate.formatId,
+        hookPattern: resolvedHookPattern,
+        qualityScore: candidate.qualityScore,
+        outcomeCode: 'REJECTED',
+        reason: postCheck.rejectionReason || 'YouTube rejected upload',
+      }),
+      dryRun: DRY_RUN,
+    });
     process.exit(1);
   }
 
@@ -589,6 +615,28 @@ async function main() {
     title: `Published (${candidate.source})`,
     message: `${candidate.title} [${candidate.formatId}] -> ${ytUrl}`,
     urgent: false,
+    dryRun: DRY_RUN,
+  });
+  await sendZapierEvent({
+    event: buildZapierEventPayload({
+      eventType: ZAPIER_EVENT_TYPES.SHORT_PUBLISHED,
+      channelHandle: requestedChannel,
+      videoId: uploadRes.videoId,
+      youtubeUrl: ytUrl,
+      title: candidate.title,
+      animeTitle: String(stageAReport?.animeTitle || ''),
+      formatId: candidate.formatId,
+      hookPattern: resolvedHookPattern,
+      privacy: postCheck.privacyStatus || targetVisibility,
+      qualityScore: candidate.qualityScore,
+      hasVoiceover: Boolean(stageAReport?.hasVoiceover ?? true),
+      durationSec: Number(ffprobeGate?.ffprobeVerification?.durationSec || stageAReport?.ffprobeVerification?.durationSec || 0),
+      containsSyntheticMedia: true,
+      debateCommentPosted: Boolean(debateCommentRes?.ok),
+      source: candidate.source,
+      outcomeCode: targetVisibility === 'public' ? PIPELINE_OUTCOMES.PUBLISHED : PIPELINE_OUTCOMES.UPLOADED_UNLISTED,
+      benchQueueSize: (benchManifest?.videos || []).filter((v) => v?.approved && !v?.published).length,
+    }),
     dryRun: DRY_RUN,
   });
   await sendSignedN8nCallback({
@@ -612,6 +660,15 @@ main().catch(async (err) => {
   const cfg = readJsonSafe(CONFIG_FILE, {});
   const errMsg = err?.message || String(err);
   await recordFailureAndMaybeTripBreaker(errMsg, cfg);
+  await sendZapierEvent({
+    event: buildZapierEventPayload({
+      eventType: ZAPIER_EVENT_TYPES.SHORT_BLOCKED,
+      channelHandle: String(cfg?.channelHandle || '@ZenkuroAnime'),
+      outcomeCode: PIPELINE_OUTCOMES.UPLOAD_FAILED,
+      reason: errMsg,
+    }),
+    dryRun: DRY_RUN,
+  });
   await sendSignedN8nCallback({
     event: {
       job_id: String(process.env.N8N_JOB_ID || ''),

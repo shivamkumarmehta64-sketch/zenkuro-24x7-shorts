@@ -1835,3 +1835,125 @@ test('61. Extended Studio Stack: Colab GPU notebook, Lemo Opuscar, Pixel FX, Man
   }
 });
 
+test('62. Zapier Production Bridge: HMAC-SHA256 replay protection, HTTPS-only guard, flat payload & DRY_RUN safety', async () => {
+  const {
+    ZAPIER_EVENT_TYPES,
+    signZapierPayload,
+    verifyZapierDispatchPayload,
+    buildZapierEventPayload,
+    isValidZapierWebhookUrl,
+    sendZapierEvent,
+  } = await import('./zapier-bridge.mjs');
+
+  const secret = 'test-zapier-secret-value';
+  const nowSec = 1798000000;
+  const rawPayload = JSON.stringify({
+    job_id: 'zap-001',
+    timestamp: nowSec - 10,
+    topic_override: 'Black Clover Asta',
+    dry_run: 'false',
+  });
+  const sig = signZapierPayload(rawPayload, secret);
+
+  const ok = verifyZapierDispatchPayload({ rawPayload, signatureHeader: sig, secret, maxSkewSec: 300, nowSec });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.jobId, 'zap-001');
+  assert.equal(ok.topicOverride, 'Black Clover Asta');
+
+  const forged = verifyZapierDispatchPayload({ rawPayload, signatureHeader: 'sha256=deadbeef', secret, nowSec });
+  assert.equal(forged.ok, false);
+  assert.equal(forged.code, 'INVALID_SIGNATURE');
+
+  const stale = verifyZapierDispatchPayload({ rawPayload, signatureHeader: sig, secret, maxSkewSec: 300, nowSec: nowSec + 999 });
+  assert.equal(stale.ok, false);
+  assert.equal(stale.code, 'STALE_TIMESTAMP');
+
+  assert.equal(isValidZapierWebhookUrl('https://hooks.zapier.com/hooks/catch/123/abc/'), true);
+  assert.equal(isValidZapierWebhookUrl('http://hooks.zapier.com/hooks/catch/123/abc/'), false);
+
+  const evt = buildZapierEventPayload({
+    eventType: ZAPIER_EVENT_TYPES.SHORT_PUBLISHED,
+    videoId: 'abc123XYZ',
+    title: 'Asta Broke the Rules #Shorts',
+    hookPattern: 'curiosity_gap',
+    qualityScore: 92,
+  });
+  assert.equal(evt.youtubeUrl, 'https://youtube.com/shorts/abc123XYZ');
+  assert.equal(evt.hookPattern, 'curiosity_gap');
+
+  const skipped = await sendZapierEvent({ webhookUrl: '', event: evt });
+  assert.equal(skipped.skipped, true);
+
+  const dry = await sendZapierEvent({ webhookUrl: 'https://hooks.zapier.com/hooks/catch/1/2/', secret, event: evt, dryRun: true });
+  assert.equal(dry.ok, true);
+  assert.equal(dry.dryRun, true);
+  assert.equal(dry.signed, true);
+
+  const httpBlocked = await sendZapierEvent({ webhookUrl: 'http://example.com/hook', event: evt, dryRun: false });
+  assert.equal(httpBlocked.ok, false);
+  assert.equal(httpBlocked.reason, 'ZAPIER_WEBHOOK_URL_MUST_BE_HTTPS');
+
+  const bp = JSON.parse(fs.readFileSync(path.resolve('zapier', 'zenkuro-zapier-blueprint.json'), 'utf8'));
+  assert.ok(Array.isArray(bp.zaps) && bp.zaps.length >= 3);
+});
+
+test('63. Colab Ingest, Monetization Audit, Clean <=52 Title Fix, hookPattern Propagation & Zapier Dispatch Gate', async () => {
+  const { buildColabBenchEntry, registerColabClipInManifest } = await import('./colab-ingest.mjs');
+  const { runMonetizationAudit } = await import('./monetization-audit.mjs');
+
+  // Colab bench entry builds clean <=52 char title, verified rights & synthetic flag
+  const built = buildColabBenchEntry({
+    id: 'colab-test-1',
+    filePath: 'bench/colab-test-1.mp4',
+    title: 'Asta Anti-Magic True Limit Revealed #blackclover #asta #anime #Shorts',
+    animeTitle: 'Black Clover',
+    formatId: 'ranking',
+    videoHash: 'abc123hash',
+  });
+  assert.equal(built.ok, true);
+  assert.ok(built.entry.title.length <= 52, `Expected <=52 chars, got ${built.entry.title.length}: ${built.entry.title}`);
+  assert.ok(built.entry.title.endsWith('#Shorts'));
+  assert.equal((built.entry.title.match(/#/g) || []).length, 1);
+  assert.equal(built.entry.containsSyntheticMedia, true);
+  assert.equal(built.entry.rightsManifest.assets[0].verificationStatus, 'verified');
+
+  // Blocks off-niche gaming clips
+  const blocked = buildColabBenchEntry({ title: 'GTA5 Crazy Stunt #gaming #Shorts', filePath: 'bench/x.mp4', videoHash: 'h1' });
+  assert.equal(blocked.ok, false);
+
+  // Deduplicates by videoHash
+  const first = registerColabClipInManifest({ manifest: { version: 'v16', videos: [] }, entry: built.entry });
+  assert.equal(first.added, true);
+  assert.equal(first.queueSize, 1);
+  const second = registerColabClipInManifest({ manifest: first.manifest, entry: built.entry });
+  assert.equal(second.added, false);
+  assert.equal(second.reason, 'DUPLICATE_VIDEO_HASH');
+
+  // Monetization audit passes all blocker policies on live repo config
+  const cfg = JSON.parse(fs.readFileSync(path.resolve('bot', 'config.json'), 'utf8'));
+  const uploads = JSON.parse(fs.readFileSync(path.resolve('analytics', 'uploads.json'), 'utf8'));
+  const benchManifest = JSON.parse(fs.readFileSync(path.resolve('bench', 'manifest.json'), 'utf8'));
+  const assetManifest = JSON.parse(fs.readFileSync(path.resolve('assets', 'asset-manifest.json'), 'utf8'));
+  const audit = runMonetizationAudit({ cfg, uploads, benchManifest, assetManifest });
+  assert.equal(audit.yppPolicySafe, true, `YPP blockers failed: ${audit.blockersFailed.join(', ')}`);
+
+  // Live bug regression guards
+  const genSrc = fs.readFileSync(path.resolve('bot', 'generate-and-upload.mjs'), 'utf8');
+  assert.ok(genSrc.includes('isLongForm ? 68 : 52'), 'Shorts title builder must cap at 52 chars');
+  assert.ok(genSrc.includes('isLongForm ? hashtags : []'), 'Shorts title builder must strip inline hashtag spam');
+  assert.ok(genSrc.includes('detectedHookPattern:'), 'review-report.json must include detectedHookPattern');
+  assert.ok(genSrc.includes('zenkuro_zapier_trigger'), 'Stage A must distinguish zenkuro_zapier_trigger from n8n dispatches');
+
+  const pubSrc = fs.readFileSync(path.resolve('bot', 'publish-approved.mjs'), 'utf8');
+  assert.ok(pubSrc.includes("storyboardData?.trendBrief?.detectedHookPattern"), 'Stage B must fall back to storyboard.json for hookPattern');
+  assert.ok(pubSrc.includes('sendZapierEvent'), 'Stage B must notify Zapier on publish/failure');
+
+  const wfSrc = fs.readFileSync(path.resolve('.github/workflows/anime-shorts-ai-manager.yml'), 'utf8');
+  assert.ok(wfSrc.includes('zenkuro_zapier_trigger'), 'Main workflow must accept zenkuro_zapier_trigger');
+  assert.ok(wfSrc.includes('monetization-audit.mjs --strict'), 'Main workflow must enforce strict monetization policy gate');
+  assert.ok(fs.existsSync(path.resolve('.github/workflows/colab-studio-ingest.yml')), 'Colab ingest workflow must exist');
+  const nb = JSON.parse(fs.readFileSync(path.resolve('colab/zenkuro_studio_gpu.ipynb'), 'utf8'));
+  assert.ok(nb.cells.length >= 10, 'Colab notebook must include Cell 10 GitHub handoff');
+});
+
+

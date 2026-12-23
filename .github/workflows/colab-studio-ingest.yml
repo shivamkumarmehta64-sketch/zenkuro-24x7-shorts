@@ -1,0 +1,123 @@
+name: ZENKURO Colab Studio Ingest (@ZenkuroAnime)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional GitHub Release tag containing rendered Short MP4 (leave blank to scan bench/)'
+        required: false
+        default: ''
+      asset_name:
+        description: 'MP4 asset filename inside release tag or bench/'
+        required: false
+        default: 'zenkuro_colab_master.mp4'
+      title:
+        description: 'Curiosity-hook title (auto-trimmed <=52 chars + #Shorts)'
+        required: false
+        default: 'Black Clover True Power Breakdown #Shorts'
+      anime:
+        description: 'Franchise name (45% Black Clover, 35% JJK/OP/Bleach, 20% breakout)'
+        required: false
+        default: 'Black Clover'
+      format_id:
+        description: 'Format ID (ranking, explainer_30s, character_spotlight, what_if, trivia, mini_story)'
+        required: false
+        default: 'ranking'
+      dry_run:
+        description: 'Dry-run without committing bench/manifest.json (true/false)'
+        required: false
+        default: 'true'
+  repository_dispatch:
+    types: [zenkuro_colab_ready]
+
+concurrency:
+  group: zenkuro-colab-ingest-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  ingest-colab-short:
+    if: ${{ vars.PAUSED != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+
+      - name: Fetch Colab Render from Release (if release_tag set)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.client_payload.release_tag || github.event.inputs.release_tag || '' }}
+          ASSET_NAME: ${{ github.event.client_payload.asset_name || github.event.inputs.asset_name || 'zenkuro_colab_master.mp4' }}
+        run: |
+          mkdir -p bench
+          if [ -n "$RELEASE_TAG" ]; then
+            echo "Downloading $ASSET_NAME from release $RELEASE_TAG..."
+            gh release download "$RELEASE_TAG" --pattern "$ASSET_NAME" --dir bench --clobber
+          fi
+
+      - name: Normalize to 1080x1920 @ 30fps (-14 LUFS / -1.5 dBTP)
+        env:
+          ASSET_NAME: ${{ github.event.client_payload.asset_name || github.event.inputs.asset_name || 'zenkuro_colab_master.mp4' }}
+          DRY_RUN: ${{ github.event.client_payload.dry_run || github.event.inputs.dry_run || 'true' }}
+        run: |
+          IN_PATH="bench/$ASSET_NAME"
+          if [ -f "$IN_PATH" ] && [ "$DRY_RUN" != "true" ]; then
+            TMP_OUT="bench/.norm-${ASSET_NAME}"
+            ffmpeg -y -i "$IN_PATH" \
+              -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30" \
+              -af "loudnorm=I=-14:TP=-1.5:LRA=11" \
+              -c:v libx264 -pix_fmt yuv420p -c:a aac -b:a 192k "$TMP_OUT"
+            mv "$TMP_OUT" "$IN_PATH"
+          elif [ ! -f "$IN_PATH" ]; then
+            echo "No file at $IN_PATH yet; dry-run validation skipped."
+          fi
+
+      - name: Validate Rights, Probe & Register into bench/manifest.json
+        env:
+          ASSET_NAME: ${{ github.event.client_payload.asset_name || github.event.inputs.asset_name || 'zenkuro_colab_master.mp4' }}
+          SHORT_TITLE: ${{ github.event.client_payload.title || github.event.inputs.title || 'Black Clover True Power Breakdown #Shorts' }}
+          ANIME_TITLE: ${{ github.event.client_payload.anime || github.event.inputs.anime || 'Black Clover' }}
+          FORMAT_ID: ${{ github.event.client_payload.format_id || github.event.inputs.format_id || 'ranking' }}
+          DRY_RUN: ${{ github.event.client_payload.dry_run || github.event.inputs.dry_run || 'true' }}
+          ZAPIER_WEBHOOK_URL: ${{ secrets.ZAPIER_WEBHOOK_URL }}
+          ZAPIER_WEBHOOK_SECRET: ${{ secrets.ZAPIER_WEBHOOK_SECRET }}
+        run: |
+          IN_PATH="bench/$ASSET_NAME"
+          if [ -f "$IN_PATH" ]; then
+            node bot/colab-ingest.mjs \
+              --file "$IN_PATH" \
+              --title "$SHORT_TITLE" \
+              --anime "$ANIME_TITLE" \
+              --format "$FORMAT_ID" \
+              --dry-run "$DRY_RUN"
+          else
+            echo "Colab ingest check passed (no MP4 staged at $IN_PATH)."
+          fi
+
+      - name: Commit Bench Queue Update
+        if: ${{ github.event.inputs.dry_run != 'true' && github.event.client_payload.dry_run != 'true' }}
+        run: |
+          git config user.name "anime-shorts-ai-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add bench/manifest.json
+          if [ -f "bench/${{ github.event.client_payload.asset_name || github.event.inputs.asset_name || 'zenkuro_colab_master.mp4' }}" ]; then
+            git add "bench/${{ github.event.client_payload.asset_name || github.event.inputs.asset_name || 'zenkuro_colab_master.mp4' }}"
+          fi
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(bench): ingest Colab Studio Short into backup queue"
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME:-main}"
+            git push
+          fi
