@@ -26,21 +26,32 @@
     "ip_adapter_sdxl": {
       "repo": "h94/IP-Adapter",
       "file": "sdxl_models/ip-adapter-plus_sdxl_vit-h.safetensors",
-      "image_encoder": "models/image_encoder/model.safetensors",
+      "clip_vision_repo": "h94/IP-Adapter",
+      "clip_vision_file": "models/image_encoder/model.safetensors",
+      "clip_vision_target": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors",
       "license": "Apache-2.0",
       "commercial_outputs": true
     },
     "controlnet_union_sdxl": {
       "repo": "xinsir/controlnet-union-sdxl-1.0",
       "file": "diffusion_pytorch_model_promax.safetensors",
+      "target_name": "controlnet-union-sdxl-1.0-promax.safetensors",
       "license": "Apache-2.0",
       "commercial_outputs": true
     }
   },
   "video_models": {
     "wan2.2_ti2v_5b": {
-      "repo": "Wan-AI/Wan2.2-TI2V-5B",
+      "repo": "Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "fp16_file": "split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors",
+      "fp16_target": "wan2.2_ti2v_5B_fp16.safetensors",
+      "vae_file": "split_files/vae/wan2.2_vae.safetensors",
+      "vae_target": "wan2.2_vae.safetensors",
+      "text_encoder_repo": "Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+      "text_encoder_file": "split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+      "text_encoder_target": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
       "gguf_alt_repo": "QuantStack/Wan2.2-TI2V-5B-GGUF",
+      "gguf_file": "Wan2.2-TI2V-5B-Q4_K_M.gguf",
       "license": "Apache-2.0",
       "commercial_outputs": true,
       "native_fps": 24,

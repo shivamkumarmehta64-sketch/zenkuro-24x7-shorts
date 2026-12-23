@@ -225,6 +225,28 @@ class TestZenkuroFightPipeline(unittest.TestCase):
             self.assertEqual(str(a["sample_rate"]), "48000")
             self.assertAlmostEqual(float(probe["format"]["duration"]), 5.0, delta=0.1)
 
+    def test_episode_assets_exist_and_t4_gguf_swap(self) -> None:
+        for ep_name in ("ep000_test_5s_shot.yaml", "ep001_ember_vs_frost.yaml"):
+            ep = load_episode(ROOT / "episodes" / ep_name)
+            for ch in ep["characters"]:
+                self.assertTrue((ROOT / ch["reference_image"]).is_file(), f"Missing {ch['reference_image']}")
+            for shot in ep["shots"]:
+                if shot.get("pose_ref"):
+                    self.assertTrue((ROOT / shot["pose_ref"]).is_file(), f"Missing {shot['pose_ref']}")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            args = build_parser().parse_args([
+                str(ROOT / "episodes" / "ep000_test_5s_shot.yaml"),
+                "--mode", "test-5s",
+                "--dry-run",
+                "--gpu-profile", "colab_t4_16gb",
+                "--out-dir", tmp,
+            ])
+            self.assertEqual(run_pipeline(args), 0)
+            wf = json.loads((Path(tmp) / "ep000_test_5s_shot" / "raw_clips" / "shot_01.workflow.json").read_text())
+            self.assertEqual(wf["1"]["class_type"], "UnetLoaderGGUF")
+            self.assertEqual(wf["1"]["inputs"]["unet_name"], "Wan2.2-TI2V-5B-Q4_K_M.gguf")
+
 
 if __name__ == "__main__":
     unittest.main()

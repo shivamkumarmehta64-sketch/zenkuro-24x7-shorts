@@ -133,13 +133,12 @@ def _step_animate(
 ) -> list[Path]:
     raw_dir = run_dir / "raw_clips"
     raw_dir.mkdir(parents=True, exist_ok=True)
+    versions = json.loads(VERSIONS_PATH.read_text(encoding="utf-8"))
+    wan_meta = versions["video_models"]["wan2.2_ti2v_5b"]
     w, h = profile["wan_resolution"]
     wan_prec = profile["wan_precision"]
-    wan_file = (
-        "wan2.2_ti2v_5b_q4_k_m.gguf"
-        if wan_prec == "gguf_q4_k_m"
-        else f"wan2.2_ti2v_5b_{wan_prec}.safetensors"
-    )
+    is_gguf = wan_prec == "gguf_q4_k_m"
+    wan_file = wan_meta["gguf_file"] if is_gguf else wan_meta["fp16_target"]
     template = load_workflow("animate_wan22_ti2v_5b.json")
     client = ComfyUIClient(comfy_url)
     outputs: list[Path] = []
@@ -151,7 +150,7 @@ def _step_animate(
             template,
             {
                 "WAN_MODEL_FILE": wan_file,
-                "WAN_DTYPE": "fp8_e4m3fn" if "fp8" in wan_prec else "default",
+                "WAN_DTYPE": "default",
                 "MOTION_PROMPT": shot["motion_prompt"],
                 "NEGATIVE_PROMPT": episode["style"]["negative_tags"],
                 "KEYFRAME_IMAGE": keyframes[idx].name,
@@ -163,10 +162,15 @@ def _step_animate(
                 "OUTPUT_PREFIX": f"zenkuro/{episode['episode_id']}/anim_{shot['id']}",
             },
         )
+        if is_gguf:
+            wf["1"] = {
+                "class_type": "UnetLoaderGGUF",
+                "inputs": {"unet_name": wan_file},
+            }
         if dry_run:
             (raw_dir / f"{shot['id']}.workflow.json").write_text(json.dumps(wf, indent=2) + "\n", encoding="utf-8")
             outputs.append(out_mp4)
-            print(f"[Animate] DRY-RUN wrote Wan 2.2 workflow ({frames} frames, {w}x{h}) -> {shot['id']}.workflow.json")
+            print(f"[Animate] DRY-RUN wrote Wan 2.2 workflow ({wan_file}, {frames} frames, {w}x{h}) -> {shot['id']}.workflow.json")
         else:
             uploaded_kf = client.upload_image(keyframes[idx], remote_name=f"{episode['episode_id']}_{keyframes[idx].name}")
             wf["6"]["inputs"]["image"] = uploaded_kf
