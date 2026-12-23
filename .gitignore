@@ -10,3 +10,10 @@ Raw Footage/*.mp4
 Raw Footage/*.mov
 Raw Footage/*.webm
 Raw Footage/*.mkv
+
+# Generated fight Shorts artifacts and large audio files (keep library/manifest.json tracked)
+fight_runs/
+library/music/*.wav
+library/music/*.mp3
+library/sfx/*.wav
+

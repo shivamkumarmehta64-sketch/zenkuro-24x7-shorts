@@ -1,0 +1,84 @@
+name: Fight Shorts — Self-Hosted GPU Pipeline (Approval-Gated)
+
+# Runs ONLY on manual workflow_dispatch when a self-hosted GPU runner is attached
+# with labels [self-hosted, gpu]. Never auto-publishes.
+on:
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: "Episode YAML path (test ep000_test_5s_shot.yaml first!)"
+        required: true
+        default: "episodes/ep000_test_5s_shot.yaml"
+      comfy_url:
+        description: "Headless ComfyUI server URL on the GPU runner"
+        required: false
+        default: "http://127.0.0.1:8188"
+      vram_gb:
+        description: "GPU VRAM in GB (auto-picks T4/L4/A100 profile)"
+        required: false
+        default: "16"
+
+permissions:
+  contents: read
+
+jobs:
+  keyframes:
+    runs-on: [self-hosted, gpu]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Step 1 & 2 — Validate + Generate Keyframes (STOP for approval)
+        env:
+          EPISODE: ${{ github.event.inputs.episode }}
+          COMFY_URL: ${{ github.event.inputs.comfy_url }}
+          VRAM_GB: ${{ github.event.inputs.vram_gb }}
+        run: |
+          python3 -m pipeline.validate_episode "$EPISODE"
+          python3 -m pipeline.run_episode "$EPISODE" \
+            --mode keyframes \
+            --vram-gb "$VRAM_GB" \
+            --comfy-url "$COMFY_URL" \
+            --out-dir fight_runs
+
+      - name: Upload Keyframes for Human Approval
+        uses: actions/upload-artifact@v4
+        with:
+          name: fight-shorts-keyframes
+          path: fight_runs/
+          retention-days: 14
+
+  animate-and-export:
+    needs: keyframes
+    # Configure GitHub Environment "keyframe-approval" with required reviewers!
+    environment: keyframe-approval
+    runs-on: [self-hosted, gpu]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Download Approved Keyframes
+        uses: actions/download-artifact@v4
+        with:
+          name: fight-shorts-keyframes
+          path: fight_runs/
+
+      - name: Steps 3-7 — Animate (retry=2), RIFE/ESRGAN, Audio, Edit & Save Artifact
+        env:
+          EPISODE: ${{ github.event.inputs.episode }}
+          COMFY_URL: ${{ github.event.inputs.comfy_url }}
+          VRAM_GB: ${{ github.event.inputs.vram_gb }}
+        run: |
+          python3 -m pipeline.run_episode "$EPISODE" \
+            --mode animate \
+            --approved \
+            --vram-gb "$VRAM_GB" \
+            --comfy-url "$COMFY_URL" \
+            --out-dir fight_runs
+
+      - name: Save Final MP4 & Thumbnail Artifact (Never Auto-Publishes)
+        uses: actions/upload-artifact@v4
+        with:
+          name: fight-shorts-final-mp4
+          path: fight_runs/*/artifact/
+          retention-days: 30

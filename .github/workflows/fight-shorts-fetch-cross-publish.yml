@@ -1,0 +1,109 @@
+name: Fight Shorts — Fetch Colab MP4 & Manual Cross-Publish
+
+# Fetches a rendered MP4 + thumbnail from a Google Colab draft GitHub Release
+# (or direct artifact URL), verifies policy/metadata, saves as a GitHub Artifact,
+# and ONLY cross-publishes when publish_action=approved_cross_publish is manually selected.
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag containing Colab MP4/thumb/manifest"
+        required: true
+        default: "colab-fight-latest"
+      episode_yaml:
+        description: "Matching episode YAML for metadata & policy validation"
+        required: true
+        default: "episodes/ep001_ember_vs_frost.yaml"
+      publish_action:
+        description: "artifact_only | staging_unlisted | approved_cross_publish"
+        required: true
+        type: choice
+        default: "artifact_only"
+        options:
+          - artifact_only
+          - staging_unlisted
+          - approved_cross_publish
+
+permissions:
+  contents: read
+
+jobs:
+  fetch-verify-and-cross-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Install validation deps
+        run: pip install PyYAML==6.0.2 jsonschema==4.23.0
+
+      - name: Validate episode metadata & content policy
+        env:
+          EPISODE: ${{ github.event.inputs.episode_yaml }}
+        run: python3 -m pipeline.validate_episode "$EPISODE"
+
+      - name: Fetch Colab MP4, thumbnail & manifest from Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.release_tag }}
+        run: |
+          mkdir -p fetched_colab
+          gh release download "$TAG" --dir fetched_colab --clobber
+          ls -lh fetched_colab
+
+      - name: Save fetched Colab outputs as GitHub Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: colab-fetched-fight-short
+          path: fetched_colab/
+          retention-days: 30
+
+      - name: Trigger Zapier cross-publish bridge (ONLY when explicitly approved)
+        if: ${{ github.event.inputs.publish_action == 'approved_cross_publish' || github.event.inputs.publish_action == 'staging_unlisted' }}
+        env:
+          ZAPIER_WEBHOOK_URL: ${{ secrets.ZAPIER_WEBHOOK_URL }}
+          ZAPIER_WEBHOOK_SECRET: ${{ secrets.ZAPIER_WEBHOOK_SECRET }}
+          PUBLISH_ACTION: ${{ github.event.inputs.publish_action }}
+          RELEASE_TAG: ${{ github.event.inputs.release_tag }}
+          EPISODE_YAML: ${{ github.event.inputs.episode_yaml }}
+        run: |
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            import path from 'node:path';
+            import { ZAPIER_EVENT_TYPES, buildZapierEventPayload, sendZapierEvent } from './bot/zapier-bridge.mjs';
+
+            const manifestPath = fs.readdirSync('fetched_colab')
+              .find((f) => f === 'artifact_manifest.json');
+            const manifest = manifestPath
+              ? JSON.parse(fs.readFileSync(path.join('fetched_colab', manifestPath), 'utf8'))
+              : {};
+            const summary = manifest.summary || {};
+
+            const event = buildZapierEventPayload({
+              eventType: ZAPIER_EVENT_TYPES.COLAB_ASSET_INGESTED,
+              title: manifest.title || '',
+              animeTitle: 'Original',
+              formatId: 'fight_short_vertical',
+              privacy: process.env.PUBLISH_ACTION === 'approved_cross_publish' ? 'public_requested' : 'unlisted',
+              durationSec: Number(summary.total_duration_sec) || 0,
+              containsSyntheticMedia: true,
+              source: 'colab_gpu',
+              outcomeCode: process.env.PUBLISH_ACTION,
+              extra: {
+                releaseTag: process.env.RELEASE_TAG,
+                episodeId: manifest.episode_id || '',
+                episodeYaml: process.env.EPISODE_YAML,
+              },
+            });
+            const res = await sendZapierEvent({ event });
+            console.log(JSON.stringify(res, null, 2));
+            if (!res.ok) process.exit(1);
+          "

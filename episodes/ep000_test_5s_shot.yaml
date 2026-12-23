@@ -1,0 +1,73 @@
+episode_id: ep000_test_5s_shot
+title: "Ember Dash Test Clash #Shorts"
+mode: test_5s
+aspect_ratio: "9:16"
+target_resolution: "1080x1920"
+fps: 30
+seed_base: 420100
+
+style:
+  keyframe_model: animagine_xl_4
+  video_model: wan2.2_ti2v_5b
+  positive_tags: >-
+    original anime action frame, crisp cel shading, high contrast dramatic lighting,
+    dynamic speed lines, glowing kinetic energy arcs, volumetric dust sparks,
+    vertical composition, sharp clean lineart, high detail background ruins
+  negative_tags: >-
+    gore, blood, mutilation, realistic photo, 3d render, watermark, signature,
+    logo, subtitles, text, extra limbs, fused fingers, lowres, blurry, deformed face,
+    bad anatomy, cropped head
+
+characters:
+  - id: kairo
+    name: Kairo
+    role: Crimson Striker (original character)
+    appearance: >-
+      lean agile young martial artist with short spiky obsidian hair, amber eyes,
+      charcoal sleeveless combat coat with torn vermilion scarf, black wrap gauntlets,
+      glowing copper energy lines along forearms
+    palette: ["#1F1F28", "#E6522C", "#F5A623"]
+    signature_aura: swirling ember sparks and razor-sharp golden kinetic arcs
+    reference_image: "characters/kairo_ref.png"
+    ip_adapter_weight: 0.72
+
+music:
+  prompt: >-
+    instrumental aggressive anime fight beat, 138 bpm, punchy taiko kick drums,
+    distorted dark synth bass, tense staccato strings, no vocals, energetic climax
+  bpm: 138
+  duration_sec: 8
+  seed: 70001
+  reuse_tag: test_ember_138bpm
+
+narration:
+  voice: am_adam
+  speed: 1.08
+  lines:
+    - start_sec: 0.2
+      text: "Watch the spark ignite before the clash."
+
+shots:
+  - id: shot_01
+    duration_sec: 5.0
+    characters: ["kairo"]
+    move: ember_dash_strike
+    pose_ref: "poses/dash_forward.png"
+    prompt: >-
+      low-angle vertical action frame of Kairo sprinting forward across cracked stone courtyard
+      at dusk, vermilion scarf whipping behind him, copper kinetic aura flaring off right gauntlet,
+      burst of orange sparks illuminating falling ash, wide dynamic perspective
+    motion_prompt: >-
+      fast forward sprint camera push-in, scarf billows sharply, swirling ember sparks stream
+      backward, sudden mid-air crouch into glowing diagonal gauntlet strike, subtle impact flash
+    camera: crash_zoom
+    speed_ramp:
+      enabled: true
+      impact_at_ratio: 0.72
+      slow_factor: 0.5
+    fx:
+      shake: 0.7
+      flash: 0.65
+      hit_stop_frames: 3
+    hit_beat: true
+    sfx: ["whoosh_fast", "energy_charge", "impact_slam"]

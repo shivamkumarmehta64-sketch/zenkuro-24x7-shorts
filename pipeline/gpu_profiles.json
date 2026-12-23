@@ -1,0 +1,72 @@
+{
+  "profiles": {
+    "colab_t4_16gb": {
+      "min_vram_gb": 12,
+      "max_vram_gb": 18,
+      "label": "Google Colab Free (T4 16GB)",
+      "keyframe_dtype": "fp16",
+      "keyframe_resolution": [832, 1216],
+      "wan_precision": "gguf_q4_k_m",
+      "wan_resolution": [576, 1024],
+      "wan_steps": 20,
+      "wan_cpu_offload": true,
+      "sequential_vram_unload": true,
+      "rife_scale": 0.5,
+      "esrgan_tile": 256,
+      "ace_step_offload": true,
+      "whisper_compute_type": "int8",
+      "notes": "Fits free Colab T4 by unloading ComfyUI models between keyframe, Wan 2.2 Q4_K_M, RIFE, Real-ESRGAN, and ACE-Step stages."
+    },
+    "colab_l4_24gb": {
+      "min_vram_gb": 19,
+      "max_vram_gb": 30,
+      "label": "Google Colab L4 / RTX 3090-4090 (24GB)",
+      "keyframe_dtype": "fp16",
+      "keyframe_resolution": [832, 1216],
+      "wan_precision": "fp8_e4m3fn",
+      "wan_resolution": [704, 1280],
+      "wan_steps": 28,
+      "wan_cpu_offload": false,
+      "sequential_vram_unload": true,
+      "rife_scale": 1.0,
+      "esrgan_tile": 512,
+      "ace_step_offload": false,
+      "whisper_compute_type": "float16",
+      "notes": "Balanced speed and crispness at 704x1280 before Real-ESRGAN anime upscale to 1080x1920."
+    },
+    "colab_a100_40gb": {
+      "min_vram_gb": 31,
+      "max_vram_gb": 120,
+      "label": "Google Colab A100 (40GB / 80GB)",
+      "keyframe_dtype": "bf16",
+      "keyframe_resolution": [832, 1216],
+      "wan_precision": "bf16",
+      "wan_resolution": [720, 1280],
+      "wan_steps": 35,
+      "wan_cpu_offload": false,
+      "sequential_vram_unload": false,
+      "rife_scale": 1.0,
+      "esrgan_tile": 0,
+      "ace_step_offload": false,
+      "whisper_compute_type": "float16",
+      "notes": "Highest fidelity native BF16 generation for Wan 2.2 TI2V-5B and Animagine XL 4.0."
+    },
+    "cpu_only": {
+      "min_vram_gb": 0,
+      "max_vram_gb": 11,
+      "label": "GitHub Actions Hosted Runner (CPU-only)",
+      "keyframe_dtype": "none",
+      "keyframe_resolution": [832, 1216],
+      "wan_precision": "none",
+      "wan_resolution": [576, 1024],
+      "wan_steps": 0,
+      "wan_cpu_offload": true,
+      "sequential_vram_unload": true,
+      "rife_scale": 0.5,
+      "esrgan_tile": 128,
+      "ace_step_offload": true,
+      "whisper_compute_type": "int8",
+      "notes": "Runs validation, dry-run, Kokoro ONNX narration, faster-whisper captions, FFmpeg post-processing, and artifact packaging."
+    }
+  }
+}

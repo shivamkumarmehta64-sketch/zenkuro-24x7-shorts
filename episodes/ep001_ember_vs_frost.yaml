@@ -1,0 +1,246 @@
+episode_id: ep001_ember_vs_frost
+title: "Ember vs Frost: Who Breaks First? #Shorts"
+mode: episode
+aspect_ratio: "9:16"
+target_resolution: "1080x1920"
+fps: 30
+seed_base: 881200
+
+style:
+  keyframe_model: animagine_xl_4
+  video_model: wan2.2_ti2v_5b
+  positive_tags: >-
+    original anime fight cinematography, crisp hand-drawn cel shading, high contrast
+    night courtyard lighting, glowing kinetic energy trails, impact smear frames,
+    flying stone debris and spark bursts, vertical 9:16 composition, sharp lineart,
+    dramatic depth of field, atmospheric mist
+  negative_tags: >-
+    gore, blood, injury, graphic violence, realistic photograph, 3d cgi, watermark,
+    signature, logo, caption text, speech bubble, extra arms, extra fingers, deformed face,
+    lowres, blurry, flat lighting, static pose
+
+characters:
+  - id: kairo
+    name: Kairo
+    role: Ember Striker (original character)
+    appearance: >-
+      lean agile fighter with short spiky obsidian hair, bright amber eyes,
+      charcoal sleeveless combat coat, long vermilion scarf, wrapped forearm gauntlets
+      etched with glowing copper energy runes
+    palette: ["#1F1F28", "#E6522C", "#F5A623"]
+    signature_aura: blazing orange-gold ember sparks and sharp kinetic shockwave rings
+    reference_image: "characters/kairo_ref.png"
+    ip_adapter_weight: 0.72
+
+  - id: sera
+    name: Sera
+    role: Frost Lancer (original character)
+    appearance: >-
+      composed tall duelist with silver-white high ponytail, sharp cyan eyes,
+      navy armored haori with white geometric trim, pale ice-blue leather boots,
+      wielding a translucent crystalline polearm made of stylized frost energy
+    palette: ["#162238", "#3FD0FF", "#E8F7FF"]
+    signature_aura: razor-clean crystalline snowflakes, cold cyan light ribbons, frost mist
+    reference_image: "characters/sera_ref.png"
+    ip_adapter_weight: 0.72
+
+music:
+  prompt: >-
+    instrumental high-energy anime battle soundtrack, 144 bpm, tight taiko drums,
+    driving dark bassline, soaring brass stabs, electronic glitch percussion break,
+    no vocals, intense escalating duel rhythm
+  bpm: 144
+  duration_sec: 42
+  seed: 90442
+  reuse_tag: ember_frost_duel_144bpm
+
+narration:
+  voice: am_adam
+  speed: 1.1
+  lines:
+    - start_sec: 0.15
+      text: "Two forces collide on shattered stone."
+    - start_sec: 10.5
+      text: "Kairo breaks the frost barrier with raw momentum."
+    - start_sec: 22.0
+      text: "Sera counters from above—zero hesitation."
+    - start_sec: 31.5
+      text: "Who holds the final stance? Comment below."
+
+shots:
+  - id: shot_01
+    duration_sec: 3.0
+    characters: ["kairo", "sera"]
+    move: standoff_faceoff
+    pose_ref: "poses/standoff_vertical.png"
+    prompt: >-
+      extreme vertical wide shot of Kairo in foreground left and Sera in background right
+      across a cracked moonlit temple roof, ember sparks drifting opposite cyan frost mist,
+      intense wind whipping scarf and ponytail, dramatic rim lighting
+    motion_prompt: >-
+      subtle camera push-in, floating sparks and snowflakes rush toward center frame,
+      scarf and hair whip wildly in rising shockwave wind
+    camera: push_in
+    fx: { shake: 0.15, flash: 0.0, hit_stop_frames: 0 }
+    hit_beat: false
+    sfx: ["wind_tension", "energy_hum"]
+
+  - id: shot_02
+    duration_sec: 2.5
+    characters: ["kairo"]
+    move: ignition_stance
+    pose_ref: "poses/crouch_launch.png"
+    prompt: >-
+      tight low-angle close-up of Kairo dropping into explosive sprint stance,
+      copper energy lines igniting along gauntlets, stones levitating slightly beneath boots,
+      fierce determined amber eyes
+    motion_prompt: >-
+      rapid zoom toward Kairo's eyes then explosive flash of orange ember aura bursting upward
+    camera: crash_zoom
+    fx: { shake: 0.45, flash: 0.4, hit_stop_frames: 2 }
+    hit_beat: true
+    sfx: ["energy_charge", "sub_bass_drop"]
+
+  - id: shot_03
+    duration_sec: 3.0
+    characters: ["kairo"]
+    move: meteor_dash
+    pose_ref: "poses/dash_forward.png"
+    prompt: >-
+      high-speed vertical tracking shot of Kairo tearing forward in a blazing orange comet trail,
+      stone tiles shattering behind him, vermilion scarf streaking across diagonal frame
+    motion_prompt: >-
+      fast kinetic whip forward, speed lines fill edges, trailing sparks whip past lens
+    camera: whip_pan
+    fx: { shake: 0.5, flash: 0.25, hit_stop_frames: 0 }
+    hit_beat: true
+    sfx: ["whoosh_fast"]
+
+  - id: shot_04
+    duration_sec: 3.0
+    characters: ["sera"]
+    move: frost_wall_raise
+    pose_ref: "poses/guard_polearm.png"
+    prompt: >-
+      dynamic medium shot of Sera slamming her crystalline frost polearm upright into the stone,
+      tall translucent hexagonal cyan barrier erupting upward, icy particles scattering in air
+    motion_prompt: >-
+      polearm strikes stone with vertical cyan light wave rising rapidly, ice shards crystallize upward
+    camera: static_low
+    fx: { shake: 0.55, flash: 0.45, hit_stop_frames: 2 }
+    hit_beat: true
+    sfx: ["crystal_spawn", "impact_slam"]
+
+  - id: shot_05
+    duration_sec: 3.5
+    characters: ["kairo", "sera"]
+    move: barrier_clash_shatter
+    pose_ref: "poses/clash_diagonal.png"
+    prompt: >-
+      explosive diagonal vertical shot as Kairo's glowing ember gauntlet strikes Sera's cyan frost wall,
+      spiderweb fractures bursting with blinding gold and ice-blue light, stylized shockwave ring
+    motion_prompt: >-
+      violent impact shockwave expands outward, hexagonal frost shards burst away in slow motion
+      before accelerating past camera
+    camera: dutch_tilt
+    speed_ramp: { enabled: true, impact_at_ratio: 0.55, slow_factor: 0.45 }
+    fx: { shake: 0.9, flash: 0.85, hit_stop_frames: 4 }
+    hit_beat: true
+    sfx: ["impact_slam", "glass_shatter", "sub_bass_drop"]
+
+  - id: shot_06
+    duration_sec: 3.0
+    characters: ["sera"]
+    move: vault_backflip
+    pose_ref: "poses/aerial_spin.png"
+    prompt: >-
+      upward vertical shot of Sera vaulting gracefully backward off shattered ice fragments,
+      spinning frost polearm above her shoulders against crescent moon sky, bright cyan arc trail
+    motion_prompt: >-
+      fluid camera tilt following Sera soaring upward, ribbon of glowing blue mist spirals around her
+    camera: orbital
+    fx: { shake: 0.2, flash: 0.15, hit_stop_frames: 0 }
+    hit_beat: false
+    sfx: ["whoosh_fast"]
+
+  - id: shot_07
+    duration_sec: 3.5
+    characters: ["sera"]
+    move: glacial_dive_thrust
+    pose_ref: "poses/aerial_dive.png"
+    prompt: >-
+      steep high-angle perspective looking down as Sera plummets toward Kairo,
+      crystalline polearm blazing bright cyan-white, sharp radial speed lines converging below
+    motion_prompt: >-
+      rapid downward plunge with intense wind streaks, polearm tip flares with star-like flash
+    camera: tracking_side
+    speed_ramp: { enabled: true, impact_at_ratio: 0.7, slow_factor: 0.5 }
+    fx: { shake: 0.65, flash: 0.5, hit_stop_frames: 2 }
+    hit_beat: true
+    sfx: ["whoosh_heavy", "energy_charge"]
+
+  - id: shot_08
+    duration_sec: 3.5
+    characters: ["kairo"]
+    move: ember_spiral_parry
+    pose_ref: "poses/uppercut_arc.png"
+    prompt: >-
+      heroic upward shot of Kairo planting one heel and sweeping both gauntlets upward in a rising
+      spiral of incandescent golden flames to meet the descending strike, flying sparks
+    motion_prompt: >-
+      tight orbital pan as rising fire vortex coils around Kairo's arms and shoots upward
+    camera: orbital
+    fx: { shake: 0.6, flash: 0.45, hit_stop_frames: 2 }
+    hit_beat: true
+    sfx: ["fire_burst", "whoosh_heavy"]
+
+  - id: shot_09
+    duration_sec: 4.0
+    characters: ["kairo", "sera"]
+    move: twin_energy_deadlock
+    pose_ref: "poses/deadlock_clash.png"
+    prompt: >-
+      split-color vertical climax frame: fiery amber vortex on bottom left crashing head-on into
+      freezing cyan beam on top right, blinding white vertical star flare in the exact center,
+      courtyard floor crumbling into floating geometric dust cubes
+    motion_prompt: >-
+      pulsating shockwave rings radiate continuously from center collision point, camera trembles
+      as lightning-like orange and cyan arcs flicker wildly
+    camera: crash_zoom
+    speed_ramp: { enabled: true, impact_at_ratio: 0.45, slow_factor: 0.4 }
+    fx: { shake: 1.0, flash: 0.95, hit_stop_frames: 5 }
+    hit_beat: true
+    sfx: ["impact_slam", "sub_bass_drop", "energy_surge"]
+
+  - id: shot_10
+    duration_sec: 3.5
+    characters: ["kairo", "sera"]
+    move: shockwave_separation
+    pose_ref: "poses/skid_back.png"
+    prompt: >-
+      wide vertical shot of both fighters sliding backward across cracked moonlit stone after
+      the burst clears, Kairo crouched left steaming with dying embers, Sera braced right
+      with mist pouring off frost polearm, drifting ash and snow mingling
+    motion_prompt: >-
+      slow-motion camera pull-back revealing swirling dual-toned mist and floating pebbles settling
+    camera: pull_back
+    fx: { shake: 0.35, flash: 0.2, hit_stop_frames: 0 }
+    hit_beat: false
+    sfx: ["stone_skid", "wind_tension"]
+
+  - id: shot_11
+    duration_sec: 3.5
+    characters: ["kairo", "sera"]
+    move: final_glare_loop
+    pose_ref: "poses/standoff_vertical.png"
+    prompt: >-
+      dramatic tight vertical split composition showing Kairo's amber eye glowing left and
+      Sera's cyan eye gleaming right across glowing ember and frost sparks, ready for round two,
+      clean dark negative space top and bottom for loop title
+    motion_prompt: >-
+      slow breathing motion, bright spark sweeps across frame transitioning smoothly back into
+      opening tension
+    camera: push_in
+    fx: { shake: 0.15, flash: 0.3, hit_stop_frames: 0 }
+    hit_beat: true
+    sfx: ["energy_hum", "sub_bass_drop"]

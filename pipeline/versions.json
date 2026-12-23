@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-12-23",
+  "comfyui": {
+    "repo": "https://github.com/Comfy-Org/ComfyUI.git",
+    "pinned_tag": "v0.3.26",
+    "license": "GPL-3.0"
+  },
+  "keyframe_models": {
+    "animagine_xl_4": {
+      "repo": "cagliostrolab/animagine-xl-4.0",
+      "file": "animagine-xl-4.0-opt.safetensors",
+      "license": "CreativeML Open RAIL++-M",
+      "commercial_outputs": true,
+      "resolution": [832, 1216]
+    },
+    "illustrious_xl": {
+      "repo": "OnomaAIResearch/Illustrious-xl-early-release-v0",
+      "file": "Illustrious-XL-v0.1.safetensors",
+      "license": "FAIPL-1.0-SD",
+      "commercial_outputs": true,
+      "note": "Model derivatives must remain open-source; v1.0+ uses Open RAIL++-M."
+    }
+  },
+  "adapters": {
+    "ip_adapter_sdxl": {
+      "repo": "h94/IP-Adapter",
+      "file": "sdxl_models/ip-adapter-plus_sdxl_vit-h.safetensors",
+      "image_encoder": "models/image_encoder/model.safetensors",
+      "license": "Apache-2.0",
+      "commercial_outputs": true
+    },
+    "controlnet_union_sdxl": {
+      "repo": "xinsir/controlnet-union-sdxl-1.0",
+      "file": "diffusion_pytorch_model_promax.safetensors",
+      "license": "Apache-2.0",
+      "commercial_outputs": true
+    }
+  },
+  "video_models": {
+    "wan2.2_ti2v_5b": {
+      "repo": "Wan-AI/Wan2.2-TI2V-5B",
+      "gguf_alt_repo": "QuantStack/Wan2.2-TI2V-5B-GGUF",
+      "license": "Apache-2.0",
+      "commercial_outputs": true,
+      "native_fps": 24,
+      "default_frames_per_shot": 81
+    }
+  },
+  "enhancement": {
+    "rife": {
+      "repo": "hzwer/Practical-RIFE",
+      "pinned_model": "rife-v4.25",
+      "license": "MIT (code; verify training-dataset provenance for redistribution)",
+      "commercial_outputs": true
+    },
+    "realesrgan_anime": {
+      "repo": "xinntao/Real-ESRGAN",
+      "release_tag": "v0.2.2.4",
+      "file": "RealESRGAN_x4plus_anime_6B.pth",
+      "sha256": "f872d837d3c90ed2e05227bed711af5671a6fd1c9f7d7e91c911a61f155e99da",
+      "license": "BSD-3-Clause",
+      "commercial_outputs": true
+    }
+  },
+  "audio": {
+    "ace_step_1_5": {
+      "repo": "https://github.com/ACE-Step/ACE-Step-1.5.git",
+      "hf_repo": "ACE-Music/Ace-Step1.5",
+      "license": "MIT",
+      "commercial_outputs": true
+    },
+    "kokoro_tts": {
+      "hf_repo": "hexgrad/Kokoro-82M",
+      "onnx_model": "kokoro-v1.0.int8.onnx",
+      "voices": "voices-v1.0.bin",
+      "license": "Apache-2.0",
+      "commercial_outputs": true
+    },
+    "faster_whisper": {
+      "package": "faster-whisper==1.1.1",
+      "default_model": "small.en",
+      "license": "MIT",
+      "commercial_outputs": true
+    }
+  },
+  "editor": {
+    "ffmpeg": {
+      "min_version": "6.1",
+      "license": "LGPL / GPL (libx264)",
+      "commercial_outputs": true
+    }
+  }
+}
