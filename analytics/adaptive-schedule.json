@@ -1,9 +1,9 @@
 {
   "schemaVersion": "zenkuro-adaptive-schedule-v2",
-  "updatedAt": "2026-12-24T13:45:29.646Z",
-  "recommendedDailyCap": 1,
-  "tier": "baseline_1_per_day",
-  "reason": "Baseline 1 Short/day (24h analytics sample=6/5, median24hViews=32).",
+  "updatedAt": "2026-12-24T22:49:27.011Z",
+  "recommendedDailyCap": 0,
+  "tier": "halted_safety",
+  "reason": "Global PAUSED kill switch active -> 0 Shorts/day.",
   "metricsSummary": {
     "sampleCount24hPlus": 6,
     "median24hViews": 32,
@@ -23,7 +23,5 @@
       "avgViews": 49
     }
   ],
-  "recommendedUtcHours": [
-    14
-  ]
+  "recommendedUtcHours": []
 }
