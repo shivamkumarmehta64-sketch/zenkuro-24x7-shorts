@@ -1,5 +1,28 @@
 [
   {
+    "id": "yt-1798132020382",
+    "platform": "youtube",
+    "source": "stage_a",
+    "formatId": "explainer_30s",
+    "animeTitle": "Bleach",
+    "youtubeTitle": "Bleach 366: Ichigo’s Most Silent Power #Shorts",
+    "videoHash": "eb7fea78e1f8fb3bb258b67d22bff26781d235c58ddfef9aaa0f2a1c99cc327d",
+    "platformPostId": "ZeZEQz8HZ98",
+    "youtubeVideoId": "ZeZEQz8HZ98",
+    "containsSyntheticMedia": true,
+    "outcomeCode": "PUBLISHED",
+    "uploadedAt": "2026-12-24T17:07:05.813Z",
+    "updatedAt": "2026-12-24T17:07:05.813Z",
+    "youtubeUrl": "https://youtube.com/shorts/ZeZEQz8HZ98",
+    "qualityScore": 100,
+    "hookPattern": "curiosity_gap",
+    "operationalMode": "unattended_public",
+    "environmentName": "youtube-autopilot-public",
+    "debateCommentPosted": true,
+    "privacy": "public",
+    "postUploadVerified": true
+  },
+  {
     "id": "yt-1797970952278",
     "platform": "youtube",
     "source": "stage_a",
