@@ -1,5 +1,5 @@
 {
-  "paused": false,
-  "reason": "Resumed after YouTube OAuth refresh token verified (OAuth=OK)",
-  "updatedAt": "2026-12-22T17:34:31.000Z"
+  "paused": true,
+  "reason": "Paused 2026-12-25: repo auto-published off-niche Bleach Short ZeZEQz8HZ98 at 22:37 IST outside approved 19:30 slot. Single publisher rule: Muse approved queue publishes; repo is research/analytics until fixed to Black Clover-only, 1/day 14:00 UTC, approval-gated.",
+  "updatedAt": "2026-12-24T19:40:00.000Z"
 }
