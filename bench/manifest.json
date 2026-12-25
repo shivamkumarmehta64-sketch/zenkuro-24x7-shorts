@@ -1,42 +1,34 @@
 {
   "version": "v16",
   "instructions": "Pre-rendered, approved backup Shorts queue. If live AI generation fails or scores below threshold twice, Stage B (bot/publish-approved.mjs) automatically publishes the next unused approved entry here.",
-  "videos": [],
-  "exampleEntry": {
-    "id": "bench-001",
-    "filePath": "bench/bench-001.mp4",
-    "thumbnailPath": "bench/bench-001.jpg",
-    "title": "The Quietest Anime Power Reveal Ranked #Anime #Shorts",
-    "description": "Original commentary Short from the pre-approved Zenkuro bench queue.\\n\\n#Anime #Shorts",
-    "tags": [
-      "anime",
-      "anime shorts",
-      "cold aura",
-      "shorts"
-    ],
-    "formatId": "character_spotlight",
-    "animeTitle": "The Eminence in Shadow",
-    "videoHash": "replace-with-sha256-of-mp4",
-    "approved": true,
-    "published": false,
-    "containsSyntheticMedia": true,
-    "rightsManifest": {
-      "assets": [
-        {
-          "assetId": "bench-art-001",
-          "filename": "bench/bench-001.mp4",
-          "originalUrl": "local://bench/bench-001.mp4",
-          "sourceProvider": "creator_vault",
-          "assetType": "video",
-          "ownershipCategory": "creator_owned",
-          "licenceName": "Creator Pre-Approved Bench Short",
-          "licenceUrl": "local://bench/manifest.json",
-          "attributionRequired": false,
-          "attributionText": "",
-          "verificationDate": "2026-12-12",
-          "verificationStatus": "verified"
-        }
-      ]
+  "videos": [
+    {
+      "id": "bench-asta-devil-form",
+      "filePath": "bench/asta-devil-form.mp4",
+      "title": "Asta's Devil Form Is 9.5 Rated?! 😈🔥 #BlackClover #Asta #AnimeShorts",
+      "description": "Asta's devil form rated 9.5 — too low or just right? 😈 Daily Black Clover Shorts on ZENKURO. #BlackClover #Asta #AnimeShorts #ZenkuroAnime",
+      "tags": ["Black Clover", "Asta", "devil form", "anime shorts", "ZenkuroAnime"],
+      "formatId": "character_spotlight",
+      "animeTitle": "Black Clover",
+      "videoHash": "cd05f4dbed28d89679f1c3b92dae7fdfce9c6ddda1057be449ed95acb8fdd4d5",
+      "approved": true,
+      "published": false,
+      "containsSyntheticMedia": false,
+      "rightsManifest": {"assets": [{"assetId": "bench-asta-devil-form", "filename": "bench/asta-devil-form.mp4", "originalUrl": "local://bench/asta-devil-form.mp4", "sourceProvider": "creator_vault", "assetType": "video", "ownershipCategory": "creator_owned", "licenceName": "Creator Pre-Approved Bench Short", "licenceUrl": "local://bench/manifest.json", "attributionRequired": false, "attributionText": "", "verificationDate": "2026-12-26", "verificationStatus": "verified", "humanReviewStatus": "approved"}]}
+    },
+    {
+      "id": "bench-shadow-rage",
+      "filePath": "bench/shadow-rage.mp4",
+      "title": "Rose Is Getting Married?! Shadow Lost It 😳🔥 #EminenceInShadow #Shadow #AnimeShorts",
+      "description": "Hearing Rose is getting married unlocked Shadow's rage 🖤 Daily anime Shorts on ZENKURO. Credit: edit inspired by @mizunoyuha reel. #EminenceInShadow #Shadow #AnimeShorts #ZenkuroAnime",
+      "tags": ["Eminence in Shadow", "Shadow", "anime shorts", "ZenkuroAnime"],
+      "formatId": "character_spotlight",
+      "animeTitle": "The Eminence in Shadow",
+      "videoHash": "df1776b65f51a24052746487b5501271689ef87bbe0db9da855f69808f1b2ccc",
+      "approved": true,
+      "published": false,
+      "containsSyntheticMedia": false,
+      "rightsManifest": {"assets": [{"assetId": "bench-shadow-rage", "filename": "bench/shadow-rage.mp4", "originalUrl": "local://bench/shadow-rage.mp4", "sourceProvider": "creator_vault", "assetType": "video", "ownershipCategory": "creator_owned", "licenceName": "Creator Pre-Approved Bench Short", "licenceUrl": "local://bench/manifest.json", "attributionRequired": true, "attributionText": "Edit inspired by @mizunoyuha reel", "verificationDate": "2026-12-26", "verificationStatus": "verified", "humanReviewStatus": "approved"}]}
     }
-  }
+  ]
 }
