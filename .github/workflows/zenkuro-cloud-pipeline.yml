@@ -1,0 +1,73 @@
+name: ZenkuroAnime Cloud Pipeline
+
+on:
+  schedule:
+    # Daily at 9:00 AM IST (03:30 UTC)
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  find-research-qc-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore previous cloud queue from gh-pages (if exists)
+        continue-on-error: true
+        run: |
+          mkdir -p Output/queue
+          git fetch origin gh-pages:gh-pages && git checkout gh-pages -- queue qc-gate-report.json ideas_log.json || true
+          [ -d queue ] && cp -r queue/* Output/queue/ 2>/dev/null || true
+          [ -f qc-gate-report.json ] && cp qc-gate-report.json Output/ || true
+          [ -f ideas_log.json ] && cp ideas_log.json Output/ || true
+          rm -rf queue qc-gate-report.json ideas_log.json
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install --quiet google-genai
+
+      - name: Run Trend Finder, Research & QC Gatekeeper
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python agents/run_pipeline.py --skip-render
+
+      - name: Rebuild Cloud Command Center Dashboard & Colab Manifest
+        run: python agents/dashboard.py
+
+      - name: Stage GitHub Pages site bundle
+        run: |
+          mkdir -p _site/queue
+          cp Output/dashboard.html _site/index.html
+          cp Output/dashboard.html _site/dashboard.html
+          cp -r Output/queue/* _site/queue/ 2>/dev/null || true
+          [ -f Output/qc-gate-report.json ] && cp Output/qc-gate-report.json _site/ || true
+          [ -f Output/ideas_log.json ] && cp Output/ideas_log.json _site/ || true
+
+      - name: Upload Approved Episode & QA Report Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zenkuro-queue-${{ github.run_id }}
+          path: |
+            Output/queue/
+            Output/qc-gate-report.json
+            Output/ideas_log.json
+            Output/dashboard.html
+          retention-days: 30
+
+      - name: Publish Dashboard & JSON Feed to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./_site
+          publish_branch: gh-pages
+          force_orphan: false
+          commit_message: "chore: update ZenkuroAnime cloud dashboard & queue"

@@ -1,0 +1,65 @@
+{
+  "channel_name": "ZenkuroAnime",
+  "handle": "@zenkuroanime",
+  "watermark": {
+    "text": "@zenkuroanime",
+    "position": "bottom_right",
+    "opacity": 0.72,
+    "font_size": 34,
+    "margin_x": 40,
+    "margin_y": 140
+  },
+  "video_spec": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "target_duration_sec": [30, 45],
+    "aspect_ratio": "9:16"
+  },
+  "voice": {
+    "provider": "edge-tts",
+    "default_voice": "en-US-AndrewNeural",
+    "rate": "+8%"
+  },
+  "content_rules": {
+    "niches": [
+      "original anime-style lore & fight storytelling",
+      "anime industry news & seasonal trends",
+      "spoiler-free anime psychology & trope breakdowns",
+      "top 3 anime recommendations by mood"
+    ],
+    "hook_style": "Start with a high-tension question or surprising claim in the first 2 seconds. Zero fluff intro.",
+    "tone": "Fast-paced, dramatic, knowledgeable, concise.",
+    "max_words": 120,
+    "min_words": 65,
+    "require_transformative_value": true
+  },
+  "qc_rules": {
+    "min_pass_score": 8,
+    "banned_ai_generation_ips": [
+      "naruto",
+      "sasuke",
+      "goku",
+      "luffy",
+      "zoro",
+      "gojo",
+      "sukuna",
+      "ichigo",
+      "eren yeager",
+      "levi ackerman",
+      "hatsune miku",
+      "pokemon",
+      "pikachu"
+    ],
+    "banned_claims": [
+      "100% confirmed leak",
+      "free episode download",
+      "pirated link"
+    ],
+    "youtube_disclosure_required": true
+  },
+  "sources": {
+    "ann_rss": "https://www.animenewsnetwork.com/all/rss.xml?ann-edition=in",
+    "anilist_graphql": "https://graphql.anilist.co"
+  }
+}

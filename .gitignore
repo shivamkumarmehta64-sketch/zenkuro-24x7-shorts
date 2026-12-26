@@ -1,9 +1,15 @@
 # Never commit raw MP4s in clips/ unless verified in assets/asset-manifest.json and explicitly force-added (git add -f)
 clips/*.mp4
 output/
+Output/
 node_modules/
 .env
-.env.local
+.env.*
+*.pem
+*.key
+*secret*.txt
+*token*.txt
+client_secret*.json
 
 # Downloaded/copied anime footage is reference-only and must never be tracked.
 Raw Footage/*.mp4
