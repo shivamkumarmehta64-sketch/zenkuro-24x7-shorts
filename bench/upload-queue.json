@@ -1,38 +1,129 @@
 {
-  "triggeredAt": "2026-12-26T08:20:00+05:30",
+  "triggeredAt": "2026-12-26T09:00:00+05:30",
+  "note": "YouTube native scheduling: publishAt 14:00 UTC = 19:30 IST, auto-public",
   "videos": [
     {
       "id": "asta-devil-form",
-      "url": "https://muse.ai/files/1630301010160806/1676934987307451/wb0zads5q92lgw13cc8zto98/ZenkuroAnime-Asta-Devil-Form-Shorts.mp4",
-      "title": "Asta's Devil Form Is 9.5 Rated?! 😈🔥 #BlackClover #Asta #AnimeShorts",
-      "description": "Asta's devil form rated 9.5 — too low or just right? 😈 Daily Black Clover Shorts on ZENKURO. #BlackClover #Asta #AnimeShorts #ZenkuroAnime",
-      "tags": [
-        "Black Clover",
-        "Asta",
-        "devil form",
-        "anime shorts",
-        "ZenkuroAnime"
-      ],
-      "privacyStatus": "public",
       "published": true,
       "videoId": "yTLBPx7bFrM",
-      "publishedAt": "2026-12-26T02:47:34.205Z"
+      "title": "Asta's Devil Form Is 9.5 Rated?! 😈🔥 #BlackClover #Asta #AnimeShorts"
     },
     {
       "id": "shadow-rage",
-      "url": "https://muse.ai/files/1630301010160806/1671107080657920/azah7wnkwp737v0wzug05mqb/ZenkuroAnime-Shadow-Rage-Shorts.mp4",
-      "title": "Rose Is Getting Married?! Shadow Lost It 😳🔥 #EminenceInShadow #Shadow #AnimeShorts",
-      "description": "Hearing Rose is getting married unlocked Shadow's rage 🖤 Daily anime Shorts on ZENKURO. Credit: edit inspired by @mizunoyuha reel. #EminenceInShadow #Shadow #AnimeShorts #ZenkuroAnime",
+      "published": true,
+      "videoId": "7W-85p9J5NI",
+      "title": "Rose Is Getting Married?! Shadow Lost It 😳🔥 #EminenceInShadow #Shadow #AnimeShorts"
+    },
+    {
+      "id": "why-liebe-chose-asta",
+      "url": "https://muse.ai/files/1630301010160806/1477624550612524/jf1mf3x4cwa3ncl0wd2q1dbe/ZenkuroAnime-Why-Liebe-Chose-Asta-Shorts.mp4",
+      "title": "Why Liebe Chose the Boy With NO Magic 😳 #BlackClover #Asta #AnimeShorts",
+      "description": "A devil chose the boy with zero magic — why? 😈 Daily Black Clover Shorts on ZENKURO. #BlackClover #Asta #Liebe #AnimeShorts #ZenkuroAnime",
       "tags": [
-        "Eminence in Shadow",
-        "Shadow",
+        "Black Clover",
+        "Asta",
+        "Liebe",
         "anime shorts",
         "ZenkuroAnime"
       ],
       "privacyStatus": "public",
-      "published": true,
-      "videoId": "7W-85p9J5NI",
-      "publishedAt": "2026-12-26T02:47:37.133Z"
+      "publishAt": "2026-12-27T14:00:00Z",
+      "published": false
+    },
+    {
+      "id": "5th-leaf-chose-him",
+      "url": "https://muse.ai/files/1630301010160806/1175974951701598/y8fg8h654fbazlfjf7av56vc/ZenkuroAnime-5th-Leaf-Chose-Him-Shorts.mp4",
+      "title": "The 5th Leaf Chose Him 😈🔥 #BlackClover #Asta #AnimeShorts",
+      "description": "The 5th leaf chose the boy with no magic. A devil lives inside 😈 Daily Black Clover Shorts on ZENKURO. Credit: original edit where visible. #BlackClover #Asta #AnimeShorts #ZenkuroAnime",
+      "tags": [
+        "Black Clover",
+        "Asta",
+        "5th leaf",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": "2026-12-28T14:00:00Z",
+      "published": false
+    },
+    {
+      "id": "king-of-devils-knees",
+      "url": "https://muse.ai/files/1630301010160806/1753199116518754/5vo0mixvvxqvcdw9w87j9336/ZenkuroAnime-King-Of-Devils-Knees-Shorts.mp4",
+      "title": "King of Devils on His Knees 😳🔥 #BlackClover #Asta #AnimeShorts",
+      "description": "The King of Devils on his knees — Asta did that 🔥 Daily Black Clover Shorts on ZENKURO. #BlackClover #Asta #Lucifero #AnimeShorts #ZenkuroAnime",
+      "tags": [
+        "Black Clover",
+        "Asta",
+        "Lucifero",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": "2026-12-29T14:00:00Z",
+      "published": false
+    },
+    {
+      "id": "liebe-explainer-v2",
+      "url": "https://muse.ai/files/1630301010160806/29188237450872687/h1h5p76i5frawxenmkomgigd/ZenkuroAnime-Liebe-Explainer-V2-Voice.mp4",
+      "title": "A Devil Chose Asta For One Reason 😈 #BlackClover #Liebe #AnimeShorts",
+      "description": "A devil chose the boy with zero magic — why? 😈 Who chose who, Liebe or Asta? Daily Black Clover Shorts on ZENKURO. #BlackClover #Asta #Liebe #AnimeShorts #ZenkuroAnime",
+      "tags": [
+        "Black Clover",
+        "Asta",
+        "Liebe",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": "2026-12-30T14:00:00Z",
+      "published": false
+    },
+    {
+      "id": "8-isekai-2027",
+      "url": "https://muse.ai/files/1630301010160806/2455073945321532/zpejvd83r2hgwq5vxzme7erl/ZenkuroAnime-8-Isekai-2027-Shorts.mp4",
+      "title": "8 Isekai Returning in 2027?! 🔥 #Isekai #AnimeShorts #ZenkuroAnime",
+      "description": "8 isekai returning in 2027 as per fan lineup — dates not officially confirmed. Which one first? 👇 Lineup credit: @isekai.updates / @isekaivers. Daily anime Shorts on ZENKURO. #Isekai #Anime #AnimeShorts #ZenkuroAnime",
+      "tags": [
+        "isekai",
+        "anime 2027",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": "2026-12-31T14:00:00Z",
+      "published": false
+    },
+    {
+      "id": "wizard-king-time",
+      "url": "https://muse.ai/files/1630301010160806/2834401513676250/17nanv98yeh3z8ebwrfuxxng/ZenkuroAnime-Wizard-King-Time-Shorts.mp4",
+      "title": "The Wizard King Controls Time 😳⏳ #BlackClover #Julius #AnimeShorts",
+      "description": "Julius controls time itself. Too fast to see ⏳ Daily Black Clover Shorts on ZENKURO. #BlackClover #Julius #AnimeShorts #ZenkuroAnime",
+      "tags": [
+        "Black Clover",
+        "Julius",
+        "Wizard King",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": "2027-01-01T14:00:00Z",
+      "published": false
+    },
+    {
+      "id": "magna-guts",
+      "url": "https://muse.ai/files/1630301010160806/1483477190589886/0l4svbg1twibs9an52v9um96/ZenkuroAnime-Magna-Guts-Shorts.mp4",
+      "title": "He Was Just a Peasant... But He Had More Guts Than Anyone 😳🔥 #BlackClover #Magna #AnimeShorts",
+      "description": "Magna had no royal blood, no huge mana — just guts. And he stood against Dante 🔥 Daily Black Clover Shorts on ZENKURO. #BlackClover #Magna #Asta #AnimeShorts #ZenkuroAnime",
+      "tags": [
+        "Black Clover",
+        "Magna",
+        "Dante",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": "2027-01-02T14:00:00Z",
+      "published": false
     }
   ]
 }
