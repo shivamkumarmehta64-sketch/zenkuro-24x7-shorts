@@ -172,7 +172,8 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2026-12-27T14:00:00Z",
-      "published": false
+      "published": false,
+      "lastError": "Upload init failed for why-liebe-v2-commentary: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"youtube.video"
     },
     {
       "id": "5th-leaf-v2-optimized",
@@ -188,7 +189,8 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2026-12-28T14:00:00Z",
-      "published": false
+      "published": false,
+      "lastError": "Upload init failed for 5th-leaf-v2-optimized: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"youtube.video\","
     },
     {
       "id": "king-devils-v2-commentary",
@@ -204,7 +206,8 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2026-12-29T14:00:00Z",
-      "published": false
+      "published": false,
+      "lastError": "Upload init failed for king-devils-v2-commentary: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"youtube.vid"
     },
     {
       "id": "liebe-explainer-v3",
@@ -220,7 +223,8 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2026-12-30T14:00:00Z",
-      "published": false
+      "published": false,
+      "lastError": "Upload init failed for liebe-explainer-v3: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"youtube.video\",\n  "
     },
     {
       "id": "isekai-2027-v2",
@@ -235,7 +239,8 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2026-12-31T14:00:00Z",
-      "published": false
+      "published": false,
+      "lastError": "Upload init failed for isekai-2027-v2: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"youtube.video\",\n      "
     },
     {
       "id": "wizard-king-v2-optimized",
@@ -251,7 +256,8 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2027-01-01T14:00:00Z",
-      "published": false
+      "published": false,
+      "lastError": "Upload init failed for wizard-king-v2-optimized: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"youtube.vide"
     },
     {
       "id": "magna-v2-optimized",
@@ -267,7 +273,8 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2027-01-02T14:00:00Z",
-      "published": false
+      "published": false,
+      "lastError": "Upload init failed for magna-v2-optimized: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"youtube.video\",\n  "
     }
   ]
 }
