@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ZenkuroAnime — Command Center</title>
+<style>
+  :root {
+    --bg: #0b0d12; --panel: #131722; --card: #1a2030; --border: #262e42;
+    --text: #e6ebf5; --muted: #8b95ad; --accent: #7c5cff; --ok: #22c55e; --bad: #ef4444; --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--text); padding: 24px; }
+  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 1.4rem; }
+  .sub { color: var(--muted); font-size: 0.9rem; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .stat .label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: .04em; }
+  .stat .val { font-size: 1.6rem; font-weight: 700; margin-top: 4px; }
+  .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: start; }
+  .col { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px; min-height: 220px; }
+  .col h2 { margin: 0 0 10px; font-size: 0.9rem; display: flex; justify-content: space-between; align-items: center; }
+  .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--card); color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+  .card-title { font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; }
+  .card-meta { color: var(--muted); font-size: 0.78rem; }
+  .card-reason { color: #b7c0d6; font-size: 0.75rem; margin-top: 6px; word-break: break-word; }
+  .empty { color: var(--muted); font-size: 0.82rem; font-style: italic; padding: 12px 4px; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>ZenkuroAnime — Command Center</h1>
+      <div class="sub">@zenkuroanime · Katran-Style Shorts Pipeline · Cloud + Manual Upload Gate</div>
+    </div>
+    <div class="sub">Updated: 2026-12-26 13:37 UTC</div>
+  </header>
+
+  <section class="stats">
+    <div class="stat"><div class="label">Drafts / Ideas</div><div class="val">0</div></div>
+    <div class="stat"><div class="label">Approved (QC ≥ 8)</div><div class="val" style="color:var(--ok)">0</div></div>
+    <div class="stat"><div class="label">QC Rejected</div><div class="val" style="color:var(--bad)">1</div></div>
+    <div class="stat"><div class="label">Ready to Upload</div><div class="val" style="color:var(--warn)">0</div></div>
+    <div class="stat"><div class="label">Uploaded</div><div class="val" style="color:var(--accent)">0</div></div>
+    <div class="stat"><div class="label">QC Pass Rate</div><div class="val">0%</div></div>
+  </section>
+
+  <section class="board">
+    <div class="col"><h2>Drafts / Ideas <span class="badge">0</span></h2><div class="empty">Run trend_finder.py or cloud workflow</div></div>
+    <div class="col"><h2>QC Approved <span class="badge">0</span></h2><div class="empty">No approved scripts waiting</div></div>
+    <div class="col"><h2>QC Rejected <span class="badge">1</span></h2><div class="card"><div class="card-title">Maomao&#x27;s Return Changes Everything! Apothecary Diaries Season 3</div><div class="card-meta">QC: 4/10 | anilist</div><div class="card-reason">The script discusses Season 3 plot details as if it&#x27;s currently airing or confirmed with specific footage, which constitutes unverified speculative/fake leak information regarding production status.</div></div></div>
+    <div class="col"><h2>Ready to Upload <span class="badge">0</span></h2><div class="empty">Run video_editor.py to stage Shorts</div></div>
+    <div class="col"><h2>Uploaded <span class="badge">0</span></h2><div class="empty">Mark items after posting in Studio</div></div>
+  </section>
+</body>
+</html>

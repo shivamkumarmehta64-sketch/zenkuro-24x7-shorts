@@ -1,0 +1,32 @@
+{
+  "topic": "The Apothecary Diaries Season 3",
+  "source": "anilist",
+  "title": "Maomao's Return Changes Everything! Apothecary Diaries Season 3",
+  "hook": "Is Maomao’s quiet return to the pleasure district a trap waiting to be sprung?",
+  "script": "After the dust settles from the Shi Clan’s rebellion, our favorite poison-obsessed genius thinks she can just go back to mixing herbs in peace. But Maomao is never that lucky. A seemingly ordinary breakfast at the Verdigris House is about to spark a brand new mystery, dragging her right back into the deadly web of palace intrigue and court politics. Season 3 is officially locked in, and the stakes have never been higher for anime's sharpest investigator. Are you ready to dive back into the inner palace secrets?",
+  "description": "Maomao is back for more mystery in The Apothecary Diaries Season 3! Drop a comment with your favorite poison expert.",
+  "hashtags": [
+    "#anime",
+    "#shorts",
+    "#zenkuroanime",
+    "#theapothecarydiaries",
+    "#maomao"
+  ],
+  "visual_prompt": "Vertical 9:16 anime style scene of a sharp-eyed young female herbalist in traditional eastern robes mixing glowing blue liquids in ceramic bowls inside a glowing lantern-lit courtyard, dramatic shadows, highly detailed.",
+  "music_mood": "tense synthwave",
+  "id": "ep_20261226_133748",
+  "created_at": "2026-12-26T13:37:48.867517+00:00",
+  "status": "rejected",
+  "qc": {
+    "id": "ep_20261226_133748",
+    "title": "Maomao's Return Changes Everything! Apothecary Diaries Season 3",
+    "status": "rejected",
+    "score": 4,
+    "issues": [
+      "Score 4 below threshold 8"
+    ],
+    "reason": "The script discusses Season 3 plot details as if it's currently airing or confirmed with specific footage, which constitutes unverified speculative/fake leak information regarding production status.",
+    "llm_checked": true,
+    "checked_at": "2026-12-26T13:37:51.112097+00:00"
+  }
+}
