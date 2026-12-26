@@ -28,7 +28,9 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2026-12-27T14:00:00Z",
-      "published": false
+      "published": true,
+      "videoId": "e9aJxD1_CWM",
+      "publishedAt": "2026-12-26T03:32:55.635Z"
     },
     {
       "id": "5th-leaf-chose-him",
@@ -44,7 +46,9 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2026-12-28T14:00:00Z",
-      "published": false
+      "published": true,
+      "videoId": "gNNK37gWdRU",
+      "publishedAt": "2026-12-26T03:33:04.441Z"
     },
     {
       "id": "king-of-devils-knees",
@@ -60,7 +64,9 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2026-12-29T14:00:00Z",
-      "published": false
+      "published": true,
+      "videoId": "-7umIMflEPg",
+      "publishedAt": "2026-12-26T03:33:18.045Z"
     },
     {
       "id": "liebe-explainer-v2",
@@ -76,7 +82,9 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2026-12-30T14:00:00Z",
-      "published": false
+      "published": true,
+      "videoId": "l08hnjfOB-M",
+      "publishedAt": "2026-12-26T03:33:30.601Z"
     },
     {
       "id": "8-isekai-2027",
@@ -91,7 +99,9 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2026-12-31T14:00:00Z",
-      "published": false
+      "published": true,
+      "videoId": "SH5s2h8yg80",
+      "publishedAt": "2026-12-26T03:33:33.482Z"
     },
     {
       "id": "wizard-king-time",
@@ -107,7 +117,9 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2027-01-01T14:00:00Z",
-      "published": false
+      "published": true,
+      "videoId": "FJkcWZOfg5A",
+      "publishedAt": "2026-12-26T03:33:45.714Z"
     },
     {
       "id": "magna-guts",
@@ -123,7 +135,9 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2027-01-02T14:00:00Z",
-      "published": false
+      "published": true,
+      "videoId": "NDNnrDE_jaM",
+      "publishedAt": "2026-12-26T03:34:04.262Z"
     }
   ]
 }
