@@ -1,0 +1,40 @@
+name: ZENKURO Queue Publish (approval-by-push)
+
+on:
+  push:
+    paths:
+      - 'bench/upload-queue.json'
+  workflow_dispatch:
+
+concurrency:
+  group: zenkuro-queue-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish-queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Publish queued Shorts to YouTube
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: node bot/publish-queue.mjs
+      - name: Commit queue updates
+        if: always()
+        run: |
+          if [ -n "$(git status --porcelain bench/upload-queue.json)" ]; then
+            git config user.name "zenkuro-bot"
+            git config user.email "zenkuro-bot@users.noreply.github.com"
+            git add bench/upload-queue.json
+            git commit -m "chore(zenkuro): update upload queue publish state"
+            git push
+          fi
