@@ -52,10 +52,23 @@ async function uploadVideo(token, item) {
       tags: item.tags || [],
       categoryId: '24',
     },
-    status: {
-      privacyStatus: item.privacyStatus || 'public',
-      selfDeclaredMadeForKids: false,
-    },
+    status: (() => {
+      const publishAt = item.publishAt ? new Date(item.publishAt) : null;
+      if (publishAt && !Number.isNaN(publishAt.getTime()) && publishAt.getTime() > Date.now()) {
+        // YouTube native scheduling: private + publishAt, auto-public at that time.
+        return {
+          privacyStatus: 'private',
+          publishAt: publishAt.toISOString(),
+          madeForKids: false,
+          selfDeclaredMadeForKids: false,
+        };
+      }
+      return {
+        privacyStatus: item.privacyStatus || 'public',
+        madeForKids: false,
+        selfDeclaredMadeForKids: false,
+      };
+    })(),
   };
 
   const init = await fetch(
@@ -100,7 +113,7 @@ for (const item of pending) {
     item.published = true;
     item.videoId = videoId;
     item.publishedAt = new Date().toISOString();
-    console.log(`Published ${item.id}: https://www.youtube.com/shorts/${videoId}`);
+    console.log(`${item.publishAt ? 'Scheduled' : 'Published'} ${item.id}${item.publishAt ? ' for ' + item.publishAt : ''}: https://www.youtube.com/shorts/${videoId}`);
   } catch (err) {
     failures++;
     item.lastError = String(err.message || err).slice(0, 300);
