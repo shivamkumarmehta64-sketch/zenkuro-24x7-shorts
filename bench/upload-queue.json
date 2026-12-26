@@ -1,5 +1,5 @@
 {
-  "triggeredAt": "2026-12-26T09:00:00+05:30",
+  "triggeredAt": "2026-12-26T09:35:00+05:30",
   "note": "YouTube native scheduling: publishAt 14:00 UTC = 19:30 IST, auto-public",
   "videos": [
     {
@@ -138,6 +138,23 @@
       "published": true,
       "videoId": "NDNnrDE_jaM",
       "publishedAt": "2026-12-26T03:34:04.262Z"
+    },
+    {
+      "id": "asta-mother-secret-v3",
+      "url": "https://muse.ai/files/1630301010160806/1703543141412443/qocmuxp3yslau0zcb2jw3oqq/ZenkuroAnime-Asta-Mother-Secret-v3-Voice.mp4",
+      "title": "She Adopted a Devil… Then Her Son Came for Revenge 😭 #BlackClover #Asta #AnimeShorts",
+      "description": "Licita adopted Liebe, left Asta to save him, and died protecting her devil son. Years later both brothers faced Lucifero for her. Daily Black Clover Shorts on ZENKURO. #BlackClover #Asta #Liebe #AnimeShorts #ZenkuroAnime",
+      "tags": [
+        "Black Clover",
+        "Asta",
+        "Liebe",
+        "Licita",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": "2027-01-03T14:00:00Z",
+      "published": false
     }
   ]
 }
