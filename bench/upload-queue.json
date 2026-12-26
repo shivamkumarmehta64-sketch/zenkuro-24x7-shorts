@@ -154,7 +154,9 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2027-01-03T14:00:00Z",
-      "published": false
+      "published": true,
+      "videoId": "hoyNS6Va1QA",
+      "publishedAt": "2026-12-26T04:05:10.202Z"
     }
   ]
 }
