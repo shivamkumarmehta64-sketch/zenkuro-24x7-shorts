@@ -1,6 +1,6 @@
 {
-  "triggeredAt": "2026-12-27T09:15:00+05:30",
-  "note": "27Dec 09:15 IST retry after daily upload limit: finale proposal + Flaw immediate, Part2 scheduled 2027-01-04T14:00Z, then 7 optimized replacements scheduled 2026-12-27 to 2027-01-02 14:00Z restored from heldVideos. Duplicate-check 09:13 IST: newest hoyNS6Va1QA, no manual finale/Flaw/Part2, 112 videos. Mother Secret hoyNS6Va1QA untouched.",
+  "triggeredAt": "2026-12-27T10:00:00+05:30",
+  "note": "Flaw v2 voiced remake like passed finale (no source audio, short segments, synth bed). Blocked original cyzyt072E0M not re-uploaded.",
   "videos": [
     {
       "id": "finale-lucius-proposal-2026-12-26",
@@ -340,6 +340,23 @@
       "published": true,
       "videoId": "hoyNS6Va1QA",
       "publishedAt": "2026-12-26T04:05:10.202Z"
+    },
+    {
+      "id": "lucius-flaw-v2-voiced-2026-12-27",
+      "url": "https://muse.ai/files/1630301010160806/1133607823015227/bqdkooqopi4dfth1udy8gqqm/ZenkuroAnime-Lucius-Flaw-v2-Voiced.mp4",
+      "title": "Lucius Called Asta a Flaw — His Answer 🔥 #BlackClover #Asta #AnimeShorts",
+      "description": "Lucius called Asta a flaw in this world. Asta's answer: save the Wizard King, take Sister Lily back, and surpass him right here. Voiced commentary edit by ZENKURO.\nCredit: Black Clover / Pierrot.\n#BlackClover #Asta #AnimeShorts",
+      "tags": [
+        "Black Clover",
+        "Asta",
+        "Lucius",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": null,
+      "published": false,
+      "pinnedComment": "Is Asta a flaw or the future Wizard King?"
     }
   ]
 }
