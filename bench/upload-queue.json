@@ -17,8 +17,10 @@
       ],
       "privacyStatus": "public",
       "publishAt": null,
-      "published": false,
-      "pinnedComment": "Sister Lily — yes or no, if Lucius never appeared?"
+      "published": true,
+      "pinnedComment": "Sister Lily — yes or no, if Lucius never appeared?",
+      "videoId": "SU8388hb-9E",
+      "publishedAt": "2026-12-27T04:12:24.710Z"
     },
     {
       "id": "lucius-called-asta-flaw-2026-12-26",
@@ -34,8 +36,10 @@
       ],
       "privacyStatus": "public",
       "publishAt": null,
-      "published": false,
-      "pinnedComment": "Is Asta a flaw or the future Wizard King?"
+      "published": true,
+      "pinnedComment": "Is Asta a flaw or the future Wizard King?",
+      "videoId": "cyzyt072E0M",
+      "publishedAt": "2026-12-27T04:12:26.989Z"
     },
     {
       "id": "finale-lucius-part2-stopped-time",
@@ -51,8 +55,10 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2027-01-04T14:00:00Z",
-      "published": false,
-      "pinnedComment": "Lucius vs Asta — who wins the final chapter?"
+      "published": true,
+      "pinnedComment": "Lucius vs Asta — who wins the final chapter?",
+      "videoId": "BerICAJ2RJI",
+      "publishedAt": "2026-12-27T04:12:31.861Z"
     },
     {
       "id": "why-liebe-v2-commentary",
@@ -68,7 +74,9 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2026-12-27T14:00:00Z",
-      "published": false
+      "published": true,
+      "videoId": "Oz6msXj5pdw",
+      "publishedAt": "2026-12-27T04:12:34.779Z"
     },
     {
       "id": "5th-leaf-v2-optimized",
@@ -84,7 +92,9 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2026-12-28T14:00:00Z",
-      "published": false
+      "published": true,
+      "videoId": "Ia09ut4RCJc",
+      "publishedAt": "2026-12-27T04:12:38.054Z"
     },
     {
       "id": "king-devils-v2-commentary",
@@ -100,7 +110,9 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2026-12-29T14:00:00Z",
-      "published": false
+      "published": true,
+      "videoId": "NsD5cvy4uFs",
+      "publishedAt": "2026-12-27T04:12:41.569Z"
     },
     {
       "id": "liebe-explainer-v3",
@@ -116,7 +128,9 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2026-12-30T14:00:00Z",
-      "published": false
+      "published": true,
+      "videoId": "EXv41_nfVv4",
+      "publishedAt": "2026-12-27T04:12:45.234Z"
     },
     {
       "id": "isekai-2027-v2",
@@ -131,7 +145,9 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2026-12-31T14:00:00Z",
-      "published": false
+      "published": true,
+      "videoId": "kLNSpw4gknA",
+      "publishedAt": "2026-12-27T04:12:47.935Z"
     },
     {
       "id": "wizard-king-v2-optimized",
@@ -147,7 +163,9 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2027-01-01T14:00:00Z",
-      "published": false
+      "published": true,
+      "videoId": "XyxwgrEqYQY",
+      "publishedAt": "2026-12-27T04:12:51.481Z"
     },
     {
       "id": "magna-v2-optimized",
@@ -163,7 +181,9 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2027-01-02T14:00:00Z",
-      "published": false
+      "published": true,
+      "videoId": "uZMkKvGmsy8",
+      "publishedAt": "2026-12-27T04:12:54.857Z"
     },
     {
       "id": "asta-devil-form",
