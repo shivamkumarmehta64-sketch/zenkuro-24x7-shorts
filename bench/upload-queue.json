@@ -1,7 +1,59 @@
 {
-  "triggeredAt": "2026-12-26T09:52:00+05:30",
-  "note": "Optimized replacements approved 2026-12-26; publishAt 14:00 UTC = 19:30 IST",
+  "triggeredAt": "2026-12-27T07:22:00+05:30",
+  "note": "27Dec morning user upload-now: finale proposal + Flaw immediate, Part2 scheduled 4Jan 19:30 IST. 7 optimized replacements HELD in heldVideos for 09:00 IST retry cron (restore to videos before push) to avoid exhausting upload limit - max 3 this run.",
   "videos": [
+    {
+      "id": "finale-lucius-proposal-2026-12-26",
+      "url": "https://muse.ai/files/1630301010160806/1860371411866819/waif7lgxj2eu117w62zwvhmv/ZenkuroAnime-Finale-Lucius-Shorts.mp4",
+      "title": "He Interrupted Asta’s Proposal 😳🔥 #BlackClover #Asta #AnimeShorts",
+      "description": "Black Clover finale Final Declaration — Lucius appears as Asta proposes to Sister Lily. Can Asta save her? Credit: Black Clover / Pierrot, commentary edit by ZENKURO.\n#BlackClover #Asta #AnimeShorts",
+      "tags": [
+        "Black Clover",
+        "Asta",
+        "Lucius",
+        "Sister Lily",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": null,
+      "published": false,
+      "pinnedComment": "Sister Lily — yes or no, if Lucius never appeared?"
+    },
+    {
+      "id": "lucius-called-asta-flaw-2026-12-26",
+      "url": "https://muse.ai/files/1630301010160806/1782812259842914/qt1v1k70uaoqn5rd2h4iduwo/ZenkuroAnime-Lucius-Flaw-Shorts.mp4",
+      "title": "Lucius Called Asta a Flaw 😳🔥 #BlackClover #Asta #AnimeShorts",
+      "description": "Lucius called Asta a flaw who must be eliminated. Asta rages: he will stop Lucius and save the Wizard King. Is Asta a flaw or the future Wizard King?\nCredit: Black Clover / Pierrot, edit by ZENKURO.\n#BlackClover #Asta #AnimeShorts",
+      "tags": [
+        "Black Clover",
+        "Asta",
+        "Lucius",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": null,
+      "published": false,
+      "pinnedComment": "Is Asta a flaw or the future Wizard King?"
+    },
+    {
+      "id": "finale-lucius-part2-stopped-time",
+      "url": "https://muse.ai/files/1630301010160806/1763751472122293/mq45gp4hbhlixbmrdnxh9qgt/ZenkuroAnime-Finale-Lucius-Part2-Shorts.mp4",
+      "title": "Lucius Stopped Time 😳⏳ #BlackClover #Lucius #AnimeShorts",
+      "description": "Black Clover finale Part 2 — Lucius stops time, reveals he was hiding inside Julius, and targets Sister Lily. Can devil Asta save her? Credit: Black Clover / Pierrot, commentary edit by ZENKURO.\n#BlackClover #Lucius #AnimeShorts",
+      "tags": [
+        "Black Clover",
+        "Lucius",
+        "Asta",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": "2027-01-04T14:00:00Z",
+      "published": false,
+      "pinnedComment": "Lucius vs Asta — who wins the final chapter?"
+    },
     {
       "id": "asta-devil-form",
       "published": true,
@@ -157,7 +209,9 @@
       "published": true,
       "videoId": "hoyNS6Va1QA",
       "publishedAt": "2026-12-26T04:05:10.202Z"
-    },
+    }
+  ],
+  "heldVideos": [
     {
       "id": "why-liebe-v2-commentary",
       "url": "https://muse.ai/files/1630301010160806/1568888988411413/pf7d7a2rzieog0nuzcau5qu5/ZenkuroAnime-Why-Liebe-Chose-Asta-v2-Commentary.mp4",
