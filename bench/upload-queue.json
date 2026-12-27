@@ -1,6 +1,6 @@
 {
-  "triggeredAt": "2026-12-27T07:31:00+05:30",
-  "note": "27Dec morning user upload-now: finale proposal + Flaw immediate, Part2 scheduled 4Jan 19:30 IST. 7 optimized replacements HELD in heldVideos for 09:00 IST retry cron (restore to videos before push) to avoid exhausting upload limit - max 3 this run. Retrigger push: first push e604a0d did not create Actions run.",
+  "triggeredAt": "2026-12-27T07:33:00+05:30",
+  "note": "27Dec morning user upload-now: finale proposal + Flaw immediate, Part2 scheduled 4Jan 19:30 IST. 7 optimized replacements HELD in heldVideos for 09:00 IST retry cron (restore to videos before push) to avoid exhausting upload limit - max 3 this run. Zapier retrigger: MCP pushes did not create Actions run.",
   "videos": [
     {
       "id": "finale-lucius-proposal-2026-12-26",
