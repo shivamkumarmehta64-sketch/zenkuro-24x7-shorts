@@ -10,5 +10,17 @@
     "reason": "The script discusses Season 3 plot details as if it's currently airing or confirmed with specific footage, which constitutes unverified speculative/fake leak information regarding production status.",
     "llm_checked": true,
     "checked_at": "2026-12-26T13:37:51.112097+00:00"
+  },
+  {
+    "id": "ep_20261227_103609",
+    "title": "Blue Box Season 3 is ALREADY Confirmed?!",
+    "status": "rejected",
+    "score": 2,
+    "issues": [
+      "Score 2 below threshold 8"
+    ],
+    "reason": "The script hallucinates a Season 3 announcement for a series currently in its first season, violating factual safety and monetization standards.",
+    "llm_checked": true,
+    "checked_at": "2026-12-27T10:36:13.016142+00:00"
   }
 ]

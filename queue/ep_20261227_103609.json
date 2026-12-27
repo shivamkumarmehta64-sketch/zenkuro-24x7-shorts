@@ -1,0 +1,32 @@
+{
+  "topic": "Blue Box Season 3 Announcement",
+  "source": "ann_rss",
+  "title": "Blue Box Season 3 is ALREADY Confirmed?!",
+  "hook": "Did Blue Box just drop the biggest anime surprise of the year?",
+  "script": "Did Blue Box just drop the biggest anime surprise of the year? Fresh off an incredible run, studio TMS Entertainment is wasting zero time. Season 3 is officially confirmed, bringing back high-stakes romance, heavy sports drama, and the grueling road to nationals. With new cast members Yūsuke Kobayashi and Konomi Kohara joining the fray, the emotional stakes for Taiki and Chinatsu are about to reach their absolute breaking point. Past friendships will fracture, competition will get ruthless, and our favorite badminton and basketball stars are facing their hardest matches yet. Are you ready for the ultimate emotional rollercoaster? Drop your thoughts in the comments and subscribe to ZenkuroAnime for more daily updates.",
+  "description": "Blue Box Season 3 is officially happening! Find out what new cast members and emotional stakes are coming next.",
+  "hashtags": [
+    "#anime",
+    "#shorts",
+    "#zenkuroanime",
+    "#bluebox",
+    "#romanceanime"
+  ],
+  "visual_prompt": "Vertical 9:16 anime style scene of a high school athlete standing on a gymnasium balcony at sunset, holding a badminton racket, cherry blossom petals blowing past in dramatic wind, cinematic lighting, highly detailed aesthetic art style.",
+  "music_mood": "emotional orchestral pop",
+  "id": "ep_20261227_103609",
+  "created_at": "2026-12-27T10:36:09.891613+00:00",
+  "status": "rejected",
+  "qc": {
+    "id": "ep_20261227_103609",
+    "title": "Blue Box Season 3 is ALREADY Confirmed?!",
+    "status": "rejected",
+    "score": 2,
+    "issues": [
+      "Score 2 below threshold 8"
+    ],
+    "reason": "The script hallucinates a Season 3 announcement for a series currently in its first season, violating factual safety and monetization standards.",
+    "llm_checked": true,
+    "checked_at": "2026-12-27T10:36:13.016142+00:00"
+  }
+}

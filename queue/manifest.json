@@ -1,8 +1,11 @@
 {
-  "generated_at": "2026-12-26 13:37 UTC",
+  "generated_at": "2026-12-27 10:36 UTC",
   "approved": [],
   "rejected": [
-    "ep_20261226_133748"
+    "ep_20261226_133748",
+    "ep_20261227_103609"
   ],
-  "draft": []
+  "draft": [
+    "manifest"
+  ]
 }
