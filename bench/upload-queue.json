@@ -1,6 +1,6 @@
 {
-  "triggeredAt": "2026-12-27T07:33:00+05:30",
-  "note": "27Dec morning user upload-now: finale proposal + Flaw immediate, Part2 scheduled 4Jan 19:30 IST. 7 optimized replacements HELD in heldVideos for 09:00 IST retry cron (restore to videos before push) to avoid exhausting upload limit - max 3 this run. Zapier retrigger: MCP pushes did not create Actions run.",
+  "triggeredAt": "2026-12-27T09:15:00+05:30",
+  "note": "27Dec 09:15 IST retry after daily upload limit: finale proposal + Flaw immediate, Part2 scheduled 2027-01-04T14:00Z, then 7 optimized replacements scheduled 2026-12-27 to 2027-01-02 14:00Z restored from heldVideos. Duplicate-check 09:13 IST: newest hoyNS6Va1QA, no manual finale/Flaw/Part2, 112 videos. Mother Secret hoyNS6Va1QA untouched.",
   "videos": [
     {
       "id": "finale-lucius-proposal-2026-12-26",
@@ -18,8 +18,7 @@
       "privacyStatus": "public",
       "publishAt": null,
       "published": false,
-      "pinnedComment": "Sister Lily — yes or no, if Lucius never appeared?",
-      "lastError": "Upload init failed for finale-lucius-proposal-2026-12-26: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"you"
+      "pinnedComment": "Sister Lily — yes or no, if Lucius never appeared?"
     },
     {
       "id": "lucius-called-asta-flaw-2026-12-26",
@@ -36,8 +35,7 @@
       "privacyStatus": "public",
       "publishAt": null,
       "published": false,
-      "pinnedComment": "Is Asta a flaw or the future Wizard King?",
-      "lastError": "Upload init failed for lucius-called-asta-flaw-2026-12-26: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"yo"
+      "pinnedComment": "Is Asta a flaw or the future Wizard King?"
     },
     {
       "id": "finale-lucius-part2-stopped-time",
@@ -54,8 +52,118 @@
       "privacyStatus": "public",
       "publishAt": "2027-01-04T14:00:00Z",
       "published": false,
-      "pinnedComment": "Lucius vs Asta — who wins the final chapter?",
-      "lastError": "Upload init failed for finale-lucius-part2-stopped-time: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"yout"
+      "pinnedComment": "Lucius vs Asta — who wins the final chapter?"
+    },
+    {
+      "id": "why-liebe-v2-commentary",
+      "url": "https://muse.ai/files/1630301010160806/1568888988411413/pf7d7a2rzieog0nuzcau5qu5/ZenkuroAnime-Why-Liebe-Chose-Asta-v2-Commentary.mp4",
+      "title": "Why Liebe Chose the Boy With NO Magic 😳 #BlackClover #Asta #AnimeShorts",
+      "description": "A devil chose the boy with zero magic — why? 😈 Daily Black Clover Shorts on ZENKURO. #BlackClover #Asta #Liebe #AnimeShorts #ZenkuroAnime",
+      "tags": [
+        "Black Clover",
+        "Asta",
+        "Liebe",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": "2026-12-27T14:00:00Z",
+      "published": false
+    },
+    {
+      "id": "5th-leaf-v2-optimized",
+      "url": "https://muse.ai/files/1630301010160806/1479212601066798/r443lskhe1yrd7tgdtlimy0j/ZenkuroAnime-5th-Leaf-Chose-Him-v2-Optimized.mp4",
+      "title": "The 5th Leaf Chose Him 😈🔥 #BlackClover #Asta #AnimeShorts",
+      "description": "The 5th leaf chose the boy with no magic. A devil lives inside 😈 Daily Black Clover Shorts on ZENKURO. Credit: original edit where visible. #BlackClover #Asta #AnimeShorts #ZenkuroAnime",
+      "tags": [
+        "Black Clover",
+        "Asta",
+        "5th leaf",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": "2026-12-28T14:00:00Z",
+      "published": false
+    },
+    {
+      "id": "king-devils-v2-commentary",
+      "url": "https://muse.ai/files/1630301010160806/1169245555834970/5gccb5sonupv74v7pback1mt/ZenkuroAnime-King-Of-Devils-Knees-v2-Commentary.mp4",
+      "title": "King of Devils on His Knees 😳🔥 #BlackClover #Asta #AnimeShorts",
+      "description": "The King of Devils on his knees — Asta did that 🔥 Daily Black Clover Shorts on ZENKURO. #BlackClover #Asta #Lucifero #AnimeShorts #ZenkuroAnime",
+      "tags": [
+        "Black Clover",
+        "Asta",
+        "Lucifero",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": "2026-12-29T14:00:00Z",
+      "published": false
+    },
+    {
+      "id": "liebe-explainer-v3",
+      "url": "https://muse.ai/files/1630301010160806/1843964576707268/yzc0dws3bu20jby9nwb47mko/ZenkuroAnime-Liebe-Explainer-V3-Optimized.mp4",
+      "title": "A Devil Chose Asta For One Reason 😈 #BlackClover #Liebe #AnimeShorts",
+      "description": "A devil chose the boy with zero magic — why? 😈 Who chose who, Liebe or Asta? Daily Black Clover Shorts on ZENKURO. #BlackClover #Asta #Liebe #AnimeShorts #ZenkuroAnime",
+      "tags": [
+        "Black Clover",
+        "Asta",
+        "Liebe",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": "2026-12-30T14:00:00Z",
+      "published": false
+    },
+    {
+      "id": "isekai-2027-v2",
+      "url": "https://muse.ai/files/1630301010160806/2386618725511204/vatk0qji7m0bzzjdfnk9ux09/ZenkuroAnime-8-Isekai-2027-v2-Shorts.mp4",
+      "title": "8 Isekai Returning in 2027?! 🔥 #Isekai #AnimeShorts #ZenkuroAnime",
+      "description": "8 isekai returning in 2027 as per fan lineup — dates not officially confirmed. Which one first? 👇 Lineup credit: @isekai.updates / @isekaivers. Daily anime Shorts on ZENKURO. #Isekai #Anime #AnimeShorts #ZenkuroAnime",
+      "tags": [
+        "isekai",
+        "anime 2027",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": "2026-12-31T14:00:00Z",
+      "published": false
+    },
+    {
+      "id": "wizard-king-v2-optimized",
+      "url": "https://muse.ai/files/1630301010160806/1184206927451967/9ujw9pwquzp7d6hw0u0jse5i/ZenkuroAnime-Wizard-King-Time-v2-Optimized.mp4",
+      "title": "The Wizard King Controls Time 😳⏳ #BlackClover #Julius #AnimeShorts",
+      "description": "Julius controls time itself. Too fast to see ⏳ Daily Black Clover Shorts on ZENKURO. #BlackClover #Julius #AnimeShorts #ZenkuroAnime",
+      "tags": [
+        "Black Clover",
+        "Julius",
+        "Wizard King",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": "2027-01-01T14:00:00Z",
+      "published": false
+    },
+    {
+      "id": "magna-v2-optimized",
+      "url": "https://muse.ai/files/1630301010160806/41337393055851773/l4sh8ruzpx4ajanfpd52bu8m/ZenkuroAnime-Magna-Guts-v2-Optimized.mp4",
+      "title": "He Was Just a Peasant... But He Had More Guts Than Anyone 😳🔥 #BlackClover #Magna #AnimeShorts",
+      "description": "Magna had no royal blood, no huge mana — just guts. And he stood against Dante 🔥 Daily Black Clover Shorts on ZENKURO. #BlackClover #Magna #Asta #AnimeShorts #ZenkuroAnime",
+      "tags": [
+        "Black Clover",
+        "Magna",
+        "Dante",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": "2027-01-02T14:00:00Z",
+      "published": false
     },
     {
       "id": "asta-devil-form",
@@ -212,126 +320,6 @@
       "published": true,
       "videoId": "hoyNS6Va1QA",
       "publishedAt": "2026-12-26T04:05:10.202Z"
-    }
-  ],
-  "heldVideos": [
-    {
-      "id": "why-liebe-v2-commentary",
-      "url": "https://muse.ai/files/1630301010160806/1568888988411413/pf7d7a2rzieog0nuzcau5qu5/ZenkuroAnime-Why-Liebe-Chose-Asta-v2-Commentary.mp4",
-      "title": "Why Liebe Chose the Boy With NO Magic 😳 #BlackClover #Asta #AnimeShorts",
-      "description": "A devil chose the boy with zero magic — why? 😈 Daily Black Clover Shorts on ZENKURO. #BlackClover #Asta #Liebe #AnimeShorts #ZenkuroAnime",
-      "tags": [
-        "Black Clover",
-        "Asta",
-        "Liebe",
-        "anime shorts",
-        "ZenkuroAnime"
-      ],
-      "privacyStatus": "public",
-      "publishAt": "2026-12-27T14:00:00Z",
-      "published": false,
-      "lastError": "Upload init failed for why-liebe-v2-commentary: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"youtube.video"
-    },
-    {
-      "id": "5th-leaf-v2-optimized",
-      "url": "https://muse.ai/files/1630301010160806/1479212601066798/r443lskhe1yrd7tgdtlimy0j/ZenkuroAnime-5th-Leaf-Chose-Him-v2-Optimized.mp4",
-      "title": "The 5th Leaf Chose Him 😈🔥 #BlackClover #Asta #AnimeShorts",
-      "description": "The 5th leaf chose the boy with no magic. A devil lives inside 😈 Daily Black Clover Shorts on ZENKURO. Credit: original edit where visible. #BlackClover #Asta #AnimeShorts #ZenkuroAnime",
-      "tags": [
-        "Black Clover",
-        "Asta",
-        "5th leaf",
-        "anime shorts",
-        "ZenkuroAnime"
-      ],
-      "privacyStatus": "public",
-      "publishAt": "2026-12-28T14:00:00Z",
-      "published": false,
-      "lastError": "Upload init failed for 5th-leaf-v2-optimized: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"youtube.video\","
-    },
-    {
-      "id": "king-devils-v2-commentary",
-      "url": "https://muse.ai/files/1630301010160806/1169245555834970/5gccb5sonupv74v7pback1mt/ZenkuroAnime-King-Of-Devils-Knees-v2-Commentary.mp4",
-      "title": "King of Devils on His Knees 😳🔥 #BlackClover #Asta #AnimeShorts",
-      "description": "The King of Devils on his knees — Asta did that 🔥 Daily Black Clover Shorts on ZENKURO. #BlackClover #Asta #Lucifero #AnimeShorts #ZenkuroAnime",
-      "tags": [
-        "Black Clover",
-        "Asta",
-        "Lucifero",
-        "anime shorts",
-        "ZenkuroAnime"
-      ],
-      "privacyStatus": "public",
-      "publishAt": "2026-12-29T14:00:00Z",
-      "published": false,
-      "lastError": "Upload init failed for king-devils-v2-commentary: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"youtube.vid"
-    },
-    {
-      "id": "liebe-explainer-v3",
-      "url": "https://muse.ai/files/1630301010160806/1843964576707268/yzc0dws3bu20jby9nwb47mko/ZenkuroAnime-Liebe-Explainer-V3-Optimized.mp4",
-      "title": "A Devil Chose Asta For One Reason 😈 #BlackClover #Liebe #AnimeShorts",
-      "description": "A devil chose the boy with zero magic — why? 😈 Who chose who, Liebe or Asta? Daily Black Clover Shorts on ZENKURO. #BlackClover #Asta #Liebe #AnimeShorts #ZenkuroAnime",
-      "tags": [
-        "Black Clover",
-        "Asta",
-        "Liebe",
-        "anime shorts",
-        "ZenkuroAnime"
-      ],
-      "privacyStatus": "public",
-      "publishAt": "2026-12-30T14:00:00Z",
-      "published": false,
-      "lastError": "Upload init failed for liebe-explainer-v3: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"youtube.video\",\n  "
-    },
-    {
-      "id": "isekai-2027-v2",
-      "url": "https://muse.ai/files/1630301010160806/2386618725511204/vatk0qji7m0bzzjdfnk9ux09/ZenkuroAnime-8-Isekai-2027-v2-Shorts.mp4",
-      "title": "8 Isekai Returning in 2027?! 🔥 #Isekai #AnimeShorts #ZenkuroAnime",
-      "description": "8 isekai returning in 2027 as per fan lineup — dates not officially confirmed. Which one first? 👇 Lineup credit: @isekai.updates / @isekaivers. Daily anime Shorts on ZENKURO. #Isekai #Anime #AnimeShorts #ZenkuroAnime",
-      "tags": [
-        "isekai",
-        "anime 2027",
-        "anime shorts",
-        "ZenkuroAnime"
-      ],
-      "privacyStatus": "public",
-      "publishAt": "2026-12-31T14:00:00Z",
-      "published": false,
-      "lastError": "Upload init failed for isekai-2027-v2: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"youtube.video\",\n      "
-    },
-    {
-      "id": "wizard-king-v2-optimized",
-      "url": "https://muse.ai/files/1630301010160806/1184206927451967/9ujw9pwquzp7d6hw0u0jse5i/ZenkuroAnime-Wizard-King-Time-v2-Optimized.mp4",
-      "title": "The Wizard King Controls Time 😳⏳ #BlackClover #Julius #AnimeShorts",
-      "description": "Julius controls time itself. Too fast to see ⏳ Daily Black Clover Shorts on ZENKURO. #BlackClover #Julius #AnimeShorts #ZenkuroAnime",
-      "tags": [
-        "Black Clover",
-        "Julius",
-        "Wizard King",
-        "anime shorts",
-        "ZenkuroAnime"
-      ],
-      "privacyStatus": "public",
-      "publishAt": "2027-01-01T14:00:00Z",
-      "published": false,
-      "lastError": "Upload init failed for wizard-king-v2-optimized: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"youtube.vide"
-    },
-    {
-      "id": "magna-v2-optimized",
-      "url": "https://muse.ai/files/1630301010160806/41337393055851773/l4sh8ruzpx4ajanfpd52bu8m/ZenkuroAnime-Magna-Guts-v2-Optimized.mp4",
-      "title": "He Was Just a Peasant... But He Had More Guts Than Anyone 😳🔥 #BlackClover #Magna #AnimeShorts",
-      "description": "Magna had no royal blood, no huge mana — just guts. And he stood against Dante 🔥 Daily Black Clover Shorts on ZENKURO. #BlackClover #Magna #Asta #AnimeShorts #ZenkuroAnime",
-      "tags": [
-        "Black Clover",
-        "Magna",
-        "Dante",
-        "anime shorts",
-        "ZenkuroAnime"
-      ],
-      "privacyStatus": "public",
-      "publishAt": "2027-01-02T14:00:00Z",
-      "published": false,
-      "lastError": "Upload init failed for magna-v2-optimized: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"youtube.video\",\n  "
     }
   ]
 }
