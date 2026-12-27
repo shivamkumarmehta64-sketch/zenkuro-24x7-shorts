@@ -356,7 +356,8 @@
       "privacyStatus": "public",
       "publishAt": null,
       "published": false,
-      "pinnedComment": "Is Asta a flaw or the future Wizard King?"
+      "pinnedComment": "Is Asta a flaw or the future Wizard King?",
+      "lastError": "Upload init failed for lucius-flaw-v2-voiced-2026-12-27: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"yout"
     }
   ]
 }
