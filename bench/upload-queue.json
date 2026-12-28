@@ -355,8 +355,10 @@
       ],
       "privacyStatus": "public",
       "publishAt": null,
-      "published": false,
-      "pinnedComment": "Is Asta a flaw or the future Wizard King?"
+      "published": true,
+      "pinnedComment": "Is Asta a flaw or the future Wizard King?",
+      "videoId": "jMEARmffNfI",
+      "publishedAt": "2026-12-28T05:26:16.419Z"
     },
     {
       "id": "ep183-05-final-season-confirmed-voiced",
@@ -373,9 +375,11 @@
       ],
       "privacyStatus": "private",
       "publishAt": "2026-12-28T07:00:00Z",
-      "published": false,
+      "published": true,
       "pinnedComment": "Can Asta beat Lucius in final season?",
-      "thumbnailUrl": "https://muse.ai/files/1630301010160806/2291693812229027/imfnvodlttxyrst3bm5tc1gv/ZenkuroAnime-Ep183-05-Final-Season-Confirmed-Thumbnail.jpg"
+      "thumbnailUrl": "https://muse.ai/files/1630301010160806/2291693812229027/imfnvodlttxyrst3bm5tc1gv/ZenkuroAnime-Ep183-05-Final-Season-Confirmed-Thumbnail.jpg",
+      "videoId": "7m43vafrfwo",
+      "publishedAt": "2026-12-28T05:26:22.818Z"
     },
     {
       "id": "ep183-06-lucius-cant-freeze-asta-voiced",
@@ -391,9 +395,11 @@
       ],
       "privacyStatus": "private",
       "publishAt": "2026-12-28T10:30:00Z",
-      "published": false,
+      "published": true,
       "pinnedComment": "Is zero magic Asta’s biggest strength?",
-      "thumbnailUrl": "https://muse.ai/files/1630301010160806/29273317739034795/jius0nh0vmo3gbetu6agarjz/ZenkuroAnime-Ep183-06-Lucius-Cant-Freeze-Asta-Thumbnail.jpg"
+      "thumbnailUrl": "https://muse.ai/files/1630301010160806/29273317739034795/jius0nh0vmo3gbetu6agarjz/ZenkuroAnime-Ep183-06-Lucius-Cant-Freeze-Asta-Thumbnail.jpg",
+      "videoId": "LSMqM5nUYVg",
+      "publishedAt": "2026-12-28T05:26:30.031Z"
     },
     {
       "id": "ep183-01-julius-never-alone-voiced",
@@ -409,9 +415,11 @@
       ],
       "privacyStatus": "private",
       "publishAt": "2026-12-28T15:00:00Z",
-      "published": false,
+      "published": true,
       "pinnedComment": "Did Julius know Lucius was inside him?",
-      "thumbnailUrl": "https://muse.ai/files/1630301010160806/2006899556957426/yvvqcqx0dc86fax4js6q4n1w/ZenkuroAnime-Ep183-01-Julius-Never-Alone-Thumbnail.jpg"
+      "thumbnailUrl": "https://muse.ai/files/1630301010160806/2006899556957426/yvvqcqx0dc86fax4js6q4n1w/ZenkuroAnime-Ep183-01-Julius-Never-Alone-Thumbnail.jpg",
+      "videoId": "GX7sPW49R14",
+      "publishedAt": "2026-12-28T05:26:34.952Z"
     },
     {
       "id": "ep183-02-asta-final-proposal-voiced",
@@ -427,9 +435,11 @@
       ],
       "privacyStatus": "private",
       "publishAt": "2026-12-29T07:00:00Z",
-      "published": false,
+      "published": true,
       "pinnedComment": "Sister Lily — yes or no, if Lucius never appeared?",
-      "thumbnailUrl": "https://muse.ai/files/1630301010160806/1165434779718540/txt3u0of733qhjmuvnt4k84z/ZenkuroAnime-Ep183-02-Asta-Final-Proposal-Thumbnail.jpg"
+      "thumbnailUrl": "https://muse.ai/files/1630301010160806/1165434779718540/txt3u0of733qhjmuvnt4k84z/ZenkuroAnime-Ep183-02-Asta-Final-Proposal-Thumbnail.jpg",
+      "videoId": "vMPVRlDFol4",
+      "publishedAt": "2026-12-28T05:26:39.575Z"
     },
     {
       "id": "ep183-03-lucius-true-peace-voiced",
@@ -445,9 +455,11 @@
       ],
       "privacyStatus": "private",
       "publishAt": "2026-12-29T10:30:00Z",
-      "published": false,
+      "published": true,
       "pinnedComment": "Is Lucius’s true peace actually evil?",
-      "thumbnailUrl": "https://muse.ai/files/1630301010160806/1004544699116076/unybbx3cs2f2duln3zg0ddsx/ZenkuroAnime-Ep183-03-Lucius-True-Peace-Thumbnail.jpg"
+      "thumbnailUrl": "https://muse.ai/files/1630301010160806/1004544699116076/unybbx3cs2f2duln3zg0ddsx/ZenkuroAnime-Ep183-03-Lucius-True-Peace-Thumbnail.jpg",
+      "videoId": "DGh7gDSyJxI",
+      "publishedAt": "2026-12-28T05:26:44.333Z"
     },
     {
       "id": "ep183-07-sister-lily-taken-voiced",
@@ -464,9 +476,11 @@
       ],
       "privacyStatus": "private",
       "publishAt": "2026-12-29T15:00:00Z",
-      "published": false,
+      "published": true,
       "pinnedComment": "Can Asta save Sister Lily?",
-      "thumbnailUrl": "https://muse.ai/files/1630301010160806/1160445936978874/c0cuvzvxbh6g4uy3nl76f8aj/ZenkuroAnime-Ep183-07-Sister-Lily-Taken-Thumbnail.jpg"
+      "thumbnailUrl": "https://muse.ai/files/1630301010160806/1160445936978874/c0cuvzvxbh6g4uy3nl76f8aj/ZenkuroAnime-Ep183-07-Sister-Lily-Taken-Thumbnail.jpg",
+      "videoId": "plzEa6Uch4E",
+      "publishedAt": "2026-12-28T05:26:48.690Z"
     }
   ]
 }
