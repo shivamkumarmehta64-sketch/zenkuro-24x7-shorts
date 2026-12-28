@@ -22,5 +22,17 @@
     "reason": "The script hallucinates a Season 3 announcement for a series currently in its first season, violating factual safety and monetization standards.",
     "llm_checked": true,
     "checked_at": "2026-12-27T10:36:13.016142+00:00"
+  },
+  {
+    "id": "ep_20261228_120145",
+    "title": "Black Clover Season 2: The Ultimate Spade Kingdom Raid!",
+    "status": "rejected",
+    "score": 7,
+    "issues": [
+      "Score 7 below threshold 8"
+    ],
+    "reason": "The hook is engaging and the pacing is solid, but it incorrectly frames the Spade Kingdom arc as 'Season 2' instead of the continuation of the final arc, risking factual accuracy.",
+    "llm_checked": true,
+    "checked_at": "2026-12-28T12:01:50.733830+00:00"
   }
 ]

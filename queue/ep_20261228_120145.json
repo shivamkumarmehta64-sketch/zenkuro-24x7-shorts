@@ -1,0 +1,32 @@
+{
+  "topic": "Black Clover Season 2",
+  "source": "anilist",
+  "title": "Black Clover Season 2: The Ultimate Spade Kingdom Raid!",
+  "hook": "Is Black Clover Season 2 about to deliver the most brutal war in anime history?",
+  "script": "As tyranny engulfs the Clover Kingdom, Asta and the Magic Knights are launching a desperate, all-out raid on the Spade Kingdom! Their mission? To rescue the captured squad captains from the unstoppable terror of the Dark Triad. But this isn't just a rescue mission—it's a brutal, high-stakes collision against otherworldly forces far beyond anything they have ever faced. The magic, the stakes, and the sheer power scaling are about to completely break the internet. Are you ready for the ultimate magical war? Drop your thoughts in the comments and subscribe to ZenkuroAnime for more!",
+  "description": "Black Clover Season 2 is gearing up for the ultimate war against the Dark Triad. Subscribe to ZenkuroAnime for the latest updates!",
+  "hashtags": [
+    "#anime",
+    "#shorts",
+    "#zenkuroanime",
+    "#blackclover",
+    "#asta"
+  ],
+  "visual_prompt": "Vertical 9:16 anime scene of a young silver-haired swordsman with glowing green magic wings standing on a shattered fortress balcony, facing a towering demonic silhouette wreathed in dark shadows and crimson energy.",
+  "music_mood": "dark phonk",
+  "id": "ep_20261228_120145",
+  "created_at": "2026-12-28T12:01:45.270338+00:00",
+  "status": "rejected",
+  "qc": {
+    "id": "ep_20261228_120145",
+    "title": "Black Clover Season 2: The Ultimate Spade Kingdom Raid!",
+    "status": "rejected",
+    "score": 7,
+    "issues": [
+      "Score 7 below threshold 8"
+    ],
+    "reason": "The hook is engaging and the pacing is solid, but it incorrectly frames the Spade Kingdom arc as 'Season 2' instead of the continuation of the final arc, risking factual accuracy.",
+    "llm_checked": true,
+    "checked_at": "2026-12-28T12:01:50.733830+00:00"
+  }
+}
