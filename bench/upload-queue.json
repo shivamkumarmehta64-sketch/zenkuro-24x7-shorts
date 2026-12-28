@@ -531,8 +531,10 @@
       ],
       "privacyStatus": "public",
       "publishAt": null,
-      "published": false,
-      "pinnedComment": "Can Asta beat Lucius and become Wizard King? 👇"
+      "published": true,
+      "pinnedComment": "Can Asta beat Lucius and become Wizard King? 👇",
+      "videoId": "sW3g3pSM_4M",
+      "publishedAt": "2026-12-28T15:24:52.323Z"
     }
   ]
 }
