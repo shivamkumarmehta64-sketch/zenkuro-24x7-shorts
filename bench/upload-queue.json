@@ -557,8 +557,10 @@
       ],
       "privacyStatus": "public",
       "publishAt": null,
-      "published": false,
-      "pinnedComment": "Team Gadget or Team Masti — who wins? Winner fights Ben 10 next 👇"
+      "published": true,
+      "pinnedComment": "Team Gadget or Team Masti — who wins? Winner fights Ben 10 next 👇",
+      "videoId": "UGvrmjrh-4k",
+      "publishedAt": "2026-12-28T15:41:33.183Z"
     }
   ]
 }
