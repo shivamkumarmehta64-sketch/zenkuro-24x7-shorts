@@ -1,6 +1,6 @@
 {
-  "triggeredAt": "2026-12-27T10:00:00+05:30",
-  "note": "Flaw v2 voiced remake like passed finale (no source audio, short segments, synth bed). Blocked original cyzyt072E0M not re-uploaded.",
+  "triggeredAt": "2026-12-28T10:30:00+05:30",
+  "note": "Ep183 voiced batch (user override multiple/day, before 29 Dec end) + Flaw v2 retry (10:00 job had not pushed; included once, no duplicate). Total pending today 7 <=10 limit. Existing slots untouched.",
   "videos": [
     {
       "id": "finale-lucius-proposal-2026-12-26",
@@ -343,7 +343,7 @@
     },
     {
       "id": "lucius-flaw-v2-voiced-2026-12-27",
-      "url": "https://muse.ai/files/1630301010160806/1133607823015227/bqdkooqopi4dfth1udy8gqqm/ZenkuroAnime-Lucius-Flaw-v2-Voiced.mp4",
+      "url": "https://muse.ai/files/1630301010160806/1211123228401647/jp43tesrmy9odsvtwyv7ftzw/ZenkuroAnime-Lucius-Flaw-v2-Voiced.mp4",
       "title": "Lucius Called Asta a Flaw — His Answer 🔥 #BlackClover #Asta #AnimeShorts",
       "description": "Lucius called Asta a flaw in this world. Asta's answer: save the Wizard King, take Sister Lily back, and surpass him right here. Voiced commentary edit by ZENKURO.\nCredit: Black Clover / Pierrot.\n#BlackClover #Asta #AnimeShorts",
       "tags": [
@@ -356,8 +356,117 @@
       "privacyStatus": "public",
       "publishAt": null,
       "published": false,
-      "pinnedComment": "Is Asta a flaw or the future Wizard King?",
-      "lastError": "Upload init failed for lucius-flaw-v2-voiced-2026-12-27: 400 {\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"The user has exceeded the number of videos they may upload.\",\n    \"errors\": [\n      {\n        \"message\": \"The user has exceeded the number of videos they may upload.\",\n        \"domain\": \"yout"
+      "pinnedComment": "Is Asta a flaw or the future Wizard King?"
+    },
+    {
+      "id": "ep183-05-final-season-confirmed-voiced",
+      "url": "https://muse.ai/files/1630301010160806/1710067554037510/oykqrt203cvx64x81k7apeh9/ZenkuroAnime-Ep183-05-Final-Season-Confirmed-Voiced.mp4",
+      "title": "Final Season Confirmed — Asta Isn’t Ready 😳🔥 #BlackClover #Asta #AnimeShorts",
+      "description": "Voiced commentary explainer by ZENKURO — original narration, transformed short segments, no source audio.\nCredit: Black Clover / Pierrot.\nDaily Black Clover Shorts: https://www.youtube.com/@ZenkuroAnime\n#BlackClover #Asta #AnimeShorts",
+      "tags": [
+        "Black Clover",
+        "Asta",
+        "Lucius",
+        "final season",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "private",
+      "publishAt": "2026-12-28T07:00:00Z",
+      "published": false,
+      "pinnedComment": "Can Asta beat Lucius in final season?",
+      "thumbnailUrl": "https://muse.ai/files/1630301010160806/2291693812229027/imfnvodlttxyrst3bm5tc1gv/ZenkuroAnime-Ep183-05-Final-Season-Confirmed-Thumbnail.jpg"
+    },
+    {
+      "id": "ep183-06-lucius-cant-freeze-asta-voiced",
+      "url": "https://muse.ai/files/1630301010160806/1771445898325236/4gvwhbgupu3w9m2k6usorygp/ZenkuroAnime-Ep183-06-Lucius-Cant-Freeze-Asta-Voiced.mp4",
+      "title": "Why Couldn’t Lucius Freeze Asta? 😳⏳ #BlackClover #Lucius #AnimeShorts",
+      "description": "Voiced commentary explainer by ZENKURO — original narration, transformed short segments, no source audio.\nCredit: Black Clover / Pierrot.\nDaily Black Clover Shorts: https://www.youtube.com/@ZenkuroAnime\n#BlackClover #Asta #AnimeShorts",
+      "tags": [
+        "Black Clover",
+        "Lucius",
+        "Asta",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "private",
+      "publishAt": "2026-12-28T10:30:00Z",
+      "published": false,
+      "pinnedComment": "Is zero magic Asta’s biggest strength?",
+      "thumbnailUrl": "https://muse.ai/files/1630301010160806/29273317739034795/jius0nh0vmo3gbetu6agarjz/ZenkuroAnime-Ep183-06-Lucius-Cant-Freeze-Asta-Thumbnail.jpg"
+    },
+    {
+      "id": "ep183-01-julius-never-alone-voiced",
+      "url": "https://muse.ai/files/1630301010160806/1743235977313900/h7b57cesp6vg8us7j43f38uq/ZenkuroAnime-Ep183-01-Julius-Never-Alone-Voiced.mp4",
+      "title": "Julius Was Never Alone 😳 #BlackClover #Julius #AnimeShorts",
+      "description": "Voiced commentary explainer by ZENKURO — original narration, transformed short segments, no source audio.\nCredit: Black Clover / Pierrot.\nDaily Black Clover Shorts: https://www.youtube.com/@ZenkuroAnime\n#BlackClover #Asta #AnimeShorts",
+      "tags": [
+        "Black Clover",
+        "Julius",
+        "Lucius",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "private",
+      "publishAt": "2026-12-28T15:00:00Z",
+      "published": false,
+      "pinnedComment": "Did Julius know Lucius was inside him?",
+      "thumbnailUrl": "https://muse.ai/files/1630301010160806/2006899556957426/yvvqcqx0dc86fax4js6q4n1w/ZenkuroAnime-Ep183-01-Julius-Never-Alone-Thumbnail.jpg"
+    },
+    {
+      "id": "ep183-02-asta-final-proposal-voiced",
+      "url": "https://muse.ai/files/1630301010160806/1736329194509208/aemxzpdwjih18fz3khu4f7bx/ZenkuroAnime-Ep183-02-Asta-Final-Proposal-Voiced.mp4",
+      "title": "Asta’s Final Proposal Broke Him 😭 #BlackClover #Asta #AnimeShorts",
+      "description": "Voiced commentary explainer by ZENKURO — original narration, transformed short segments, no source audio.\nCredit: Black Clover / Pierrot.\nDaily Black Clover Shorts: https://www.youtube.com/@ZenkuroAnime\n#BlackClover #Asta #AnimeShorts",
+      "tags": [
+        "Black Clover",
+        "Asta",
+        "Sister Lily",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "private",
+      "publishAt": "2026-12-29T07:00:00Z",
+      "published": false,
+      "pinnedComment": "Sister Lily — yes or no, if Lucius never appeared?",
+      "thumbnailUrl": "https://muse.ai/files/1630301010160806/1165434779718540/txt3u0of733qhjmuvnt4k84z/ZenkuroAnime-Ep183-02-Asta-Final-Proposal-Thumbnail.jpg"
+    },
+    {
+      "id": "ep183-03-lucius-true-peace-voiced",
+      "url": "https://muse.ai/files/1630301010160806/2461976201239810/t37z7ceke00tsyzzz69934zg/ZenkuroAnime-Ep183-03-Lucius-True-Peace-Voiced.mp4",
+      "title": "Lucius Will Recreate Humanity 😳 #BlackClover #Lucius #AnimeShorts",
+      "description": "Voiced commentary explainer by ZENKURO — original narration, transformed short segments, no source audio.\nCredit: Black Clover / Pierrot.\nDaily Black Clover Shorts: https://www.youtube.com/@ZenkuroAnime\n#BlackClover #Asta #AnimeShorts",
+      "tags": [
+        "Black Clover",
+        "Lucius",
+        "Asta",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "private",
+      "publishAt": "2026-12-29T10:30:00Z",
+      "published": false,
+      "pinnedComment": "Is Lucius’s true peace actually evil?",
+      "thumbnailUrl": "https://muse.ai/files/1630301010160806/1004544699116076/unybbx3cs2f2duln3zg0ddsx/ZenkuroAnime-Ep183-03-Lucius-True-Peace-Thumbnail.jpg"
+    },
+    {
+      "id": "ep183-07-sister-lily-taken-voiced",
+      "url": "https://muse.ai/files/1630301010160806/1247352177620947/umwjcjtwm3c8xh3xrd3tognl/ZenkuroAnime-Ep183-07-Sister-Lily-Taken-Voiced.mp4",
+      "title": "Sister Lily Was Taken 😭 #BlackClover #Asta #AnimeShorts",
+      "description": "Voiced commentary explainer by ZENKURO — original narration, transformed short segments, no source audio.\nCredit: Black Clover / Pierrot.\nDaily Black Clover Shorts: https://www.youtube.com/@ZenkuroAnime\n#BlackClover #Asta #AnimeShorts",
+      "tags": [
+        "Black Clover",
+        "Asta",
+        "Sister Lily",
+        "Lucius",
+        "anime shorts",
+        "ZenkuroAnime"
+      ],
+      "privacyStatus": "private",
+      "publishAt": "2026-12-29T15:00:00Z",
+      "published": false,
+      "pinnedComment": "Can Asta save Sister Lily?",
+      "thumbnailUrl": "https://muse.ai/files/1630301010160806/1160445936978874/c0cuvzvxbh6g4uy3nl76f8aj/ZenkuroAnime-Ep183-07-Sister-Lily-Taken-Thumbnail.jpg"
     }
   ]
 }
