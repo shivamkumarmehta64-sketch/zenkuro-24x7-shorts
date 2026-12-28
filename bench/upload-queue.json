@@ -1,6 +1,6 @@
 {
-  "triggeredAt": "2026-12-28T19:52:00+05:30",
-  "note": "VS5 v2 single upload public now (user: upload a video that will work). Duplicate check: no Noelle/Mimosa entry in queue, no ZENKURO duplicate found in search. Limit: 7 uploads in prior 24h (28 Dec 05:26 UTC batch), this is 8/10, 2 spare. Existing scheduled slots untouched.",
+  "triggeredAt": "2026-12-28T20:53:00+05:30",
+  "note": "5-min Black Clover full story single upload public now (user approved upload 5-min video). Duplicate check: no full-story entry in queue. Limit: 8 uploads prior 24h, this is 9/10, 1 spare. Existing scheduled slots untouched (already uploaded, auto-public).",
   "videos": [
     {
       "id": "finale-lucius-proposal-2026-12-26",
@@ -508,6 +508,31 @@
       "pinnedComment": "Team Noelle 💧 or Team Mimosa 🌸 — who will be Asta's wife? Most-voted gets Part 2 tomorrow 👇",
       "videoId": "L8yEPSG92HU",
       "publishedAt": "2026-12-28T14:23:14.609Z"
+    },
+    {
+      "id": "black-clover-full-story-5min-2026-12-28",
+      "url": "https://muse.ai/files/1630301010160806/1657358032328793/i89lu7raiz3tdeov1ixe5so6/ZenkuroAnime-Black-Clover-Full-Story-5Min.mp4",
+      "thumbnailUrl": "https://muse.ai/files/1630301010160806/2193585051244294/pi8rfwq0pot878tqxo6nbi57/ZenkuroAnime-Black-Clover-Full-Story-Thumbnail.jpg",
+      "title": "Asta Full Story in 5 Minutes — Zero Magic to Wizard King? 🔥 #BlackClover #Asta",
+      "description": "Black Clover Asta full story explained in 5 minutes — zero magic, fifth leaf, Liebe, Lucifero, Lucius and the final season.\n\nCan Asta beat Lucius and become Wizard King? Comment your answer 👇\n▶ Watch more: https://youtube.com/@ZenkuroAnime\n\nChapters:\n0:00 The Boy With Zero Magic\n0:24 Zero Magic, Unbreakable Will\n0:49 The Fifth Leaf Chose Him\n1:15 A Mother Who Adopted A Devil\n1:41 Why Liebe Chose Asta\n2:06 Magna's Guts Vs A Devil\n2:31 King Of Devils On His Knees\n2:54 The Wizard King Controls Time\n3:18 He Interrupted The Proposal\n3:41 Lucius Called Asta A Flaw\n4:08 Why Lucius Could Not Freeze Asta\n4:31 The Final Season Begins\n\nCredit: Black Clover by Yuki Tabata / Shueisha, Pierrot. Original ZENKURO voiced commentary edit, original synth music bed, no copyrighted music. AI disclosure: AI voice / altered synthetic content.\n#BlackClover #Asta #AnimeExplained",
+      "tags": [
+        "black clover",
+        "asta full story",
+        "black clover explained",
+        "asta vs lucius",
+        "black clover final season",
+        "asta devil form",
+        "liebe",
+        "lucifero",
+        "wizard king",
+        "anime explained",
+        "black clover story",
+        "zenkuro"
+      ],
+      "privacyStatus": "public",
+      "publishAt": null,
+      "published": false,
+      "pinnedComment": "Can Asta beat Lucius and become Wizard King? 👇"
     }
   ]
 }
