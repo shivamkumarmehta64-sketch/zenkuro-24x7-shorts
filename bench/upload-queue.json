@@ -504,8 +504,10 @@
       ],
       "privacyStatus": "public",
       "publishAt": null,
-      "published": false,
-      "pinnedComment": "Team Noelle 💧 or Team Mimosa 🌸 — who will be Asta's wife? Most-voted gets Part 2 tomorrow 👇"
+      "published": true,
+      "pinnedComment": "Team Noelle 💧 or Team Mimosa 🌸 — who will be Asta's wife? Most-voted gets Part 2 tomorrow 👇",
+      "videoId": "L8yEPSG92HU",
+      "publishedAt": "2026-12-28T14:23:14.609Z"
     }
   ]
 }
