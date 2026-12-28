@@ -1,6 +1,6 @@
 {
-  "triggeredAt": "2026-12-28T20:53:00+05:30",
-  "note": "5-min Black Clover full story single upload public now (user approved upload 5-min video). Duplicate check: no full-story entry in queue. Limit: 8 uploads prior 24h, this is 9/10, 1 spare. Existing scheduled slots untouched (already uploaded, auto-public).",
+  "triggeredAt": "2026-12-28T21:07:00+05:30",
+  "note": "VS3 Doraemon vs Shinchan single upload public now (user approved). Duplicate check: no doraemon/shinchan entry in queue. Limit: 9 uploads prior 24h, this is 10/10, 0 spare after — no further uploads until rolling window clears. Existing scheduled slots untouched.",
   "videos": [
     {
       "id": "finale-lucius-proposal-2026-12-26",
@@ -535,6 +535,30 @@
       "pinnedComment": "Can Asta beat Lucius and become Wizard King? 👇",
       "videoId": "sW3g3pSM_4M",
       "publishedAt": "2026-12-28T15:24:52.323Z"
+    },
+    {
+      "id": "ai-vs3-doraemon-vs-shinchan-2026-12-28",
+      "url": "https://muse.ai/files/1630301010160806/4816218361988178/bmtb7t2uj5wojjxgk90e5rj2/ZenkuroAnime-AI-VS3-Doraemon-vs-Shinchan-Shorts.mp4",
+      "thumbnailUrl": "https://muse.ai/files/1630301010160806/29483343724670682/d4pr4zyerrnrddhd85bxhukm/ZenkuroAnime-AI-VS3-Thumbnail.jpg",
+      "title": "Doraemon vs Shinchan — Who Will Win? 🔥 #shorts #doraemon #shinchan",
+      "description": "Doraemon vs Shinchan — who will win? Team Gadget or Team Masti — comment your winner! Multiverse Tournament Match 1, winner fights Ben 10 next.\n▶ Watch more: https://youtube.com/@ZenkuroAnime\nOriginal AI parody edit by ZENKURO, voiced commentary, original music. Characters: Doraemon by Fujiko F. Fujio / Shogakukan, TV Asahi, Shin-Ei Animation; Shinchan by Yoshito Usui / Shin-Ei Animation. AI disclosure: altered/synthetic content.\n#shorts #doraemon #shinchan",
+      "tags": [
+        "doraemon vs shinchan who will win",
+        "doraemon vs shinchan",
+        "doraemon vs shin chan",
+        "shinchan vs doraemon",
+        "doraemon",
+        "shinchan",
+        "anime vs",
+        "who will win",
+        "who is stronger",
+        "anime shorts",
+        "zenkuro"
+      ],
+      "privacyStatus": "public",
+      "publishAt": null,
+      "published": false,
+      "pinnedComment": "Team Gadget or Team Masti — who wins? Winner fights Ben 10 next 👇"
     }
   ]
 }
