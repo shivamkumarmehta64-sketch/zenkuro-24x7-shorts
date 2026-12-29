@@ -1,6 +1,6 @@
 {
-  "triggeredAt": "2026-12-28T21:07:00+05:30",
-  "note": "VS3 Doraemon vs Shinchan single upload public now (user approved). Duplicate check: no doraemon/shinchan entry in queue. Limit: 9 uploads prior 24h, this is 10/10, 0 spare after — no further uploads until rolling window clears. Existing scheduled slots untouched.",
+  "triggeredAt": "2026-12-29T11:05:00+05:30",
+  "note": "VS2 v3 Doraemon vs Gojo improved recognisable masala, user approved upload, scheduled 2026-12-30 16:30 IST to avoid cannibalising 29 Dec 4 slots. Duplicate check clean. QC PASS 24s -15dB.",
   "videos": [
     {
       "id": "finale-lucius-proposal-2026-12-26",
@@ -561,6 +561,27 @@
       "pinnedComment": "Team Gadget or Team Masti — who wins? Winner fights Ben 10 next 👇",
       "videoId": "UGvrmjrh-4k",
       "publishedAt": "2026-12-28T15:41:33.183Z"
+    },
+    {
+      "id": "doraemon-vs-gojo-2026-12-29",
+      "url": "https://muse.ai/files/1630301010160806/1862515805014148/qhxzvo8osdo4dprvv5nsrrvd/ZenkuroAnime-AI-VS2-v3-Doraemon-vs-Gojo-Shorts.mp4",
+      "title": "Doraemon vs Gojo — Who Will Win? 🔥 #shorts #doraemon #gojo",
+      "description": "Doraemon vs Gojo who will win? Gojo stole the cake, Infinity blocked the Air Cannon — then the Reality Phone Booth cracked Infinity! Team Doraemon or Team Gojo?\nOriginal AI fan animation by ZENKURO, inspired by Doraemon / Jujutsu Kaisen. Not official.\n#shorts #doraemon #gojo",
+      "tags": [
+        "doraemon vs gojo",
+        "doraemon vs gojo who will win",
+        "gojo vs doraemon",
+        "doraemon",
+        "gojo",
+        "jujutsu kaisen",
+        "anime vs",
+        "who is stronger",
+        "zenkuroanime"
+      ],
+      "privacyStatus": "public",
+      "publishAt": "2026-12-30T11:00:00Z",
+      "published": false,
+      "pinnedComment": "Team Doraemon 🔵 or Team Gojo ⚪ — who wins?"
     }
   ]
 }
