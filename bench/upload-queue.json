@@ -580,8 +580,10 @@
       ],
       "privacyStatus": "public",
       "publishAt": "2026-12-30T11:00:00Z",
-      "published": false,
-      "pinnedComment": "Team Doraemon 🔵 or Team Gojo ⚪ — who wins?"
+      "published": true,
+      "pinnedComment": "Team Doraemon 🔵 or Team Gojo ⚪ — who wins?",
+      "videoId": "OX00L1Ji9FE",
+      "publishedAt": "2026-12-29T05:35:50.108Z"
     }
   ]
 }
