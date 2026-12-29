@@ -34,5 +34,17 @@
     "reason": "The hook is engaging and the pacing is solid, but it incorrectly frames the Spade Kingdom arc as 'Season 2' instead of the continuation of the final arc, risking factual accuracy.",
     "llm_checked": true,
     "checked_at": "2026-12-28T12:01:50.733830+00:00"
+  },
+  {
+    "id": "ep_20261229_112617",
+    "title": "Black Clover Season 2 Is Finally Here!",
+    "status": "rejected",
+    "score": 5,
+    "issues": [
+      "Score 5 below threshold 8"
+    ],
+    "reason": "The hook and script rely on inaccurate framing by calling the Spade Kingdom arc 'Season 2' of Black Clover, which risks audience confusion and factual penalty.",
+    "llm_checked": true,
+    "checked_at": "2026-12-29T11:26:18.271852+00:00"
   }
 ]

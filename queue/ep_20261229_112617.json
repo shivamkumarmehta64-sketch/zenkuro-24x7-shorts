@@ -1,0 +1,32 @@
+{
+  "topic": "Black Clover Season 2 Spade Kingdom Raid",
+  "source": "anilist",
+  "title": "Black Clover Season 2 Is Finally Here!",
+  "hook": "Can Asta and the Magic Knights actually survive the absolute nightmare waiting in the Spade Kingdom?",
+  "script": "Tyranny has completely engulfed the Clover Kingdom, and the stakes have never been higher. Asta and the elite Magic Knights are launching a desperate, all-out raid on the Spade Kingdom to rescue their captured squad captains from the unstoppable Dark Triad. But this isn't just another rescue mission. They are walking straight into a brutal, earth-shattering war against demonic forces that dwarf anything they have faced before. With magic failing and despair setting in, who will actually make it out alive? Drop a comment with your favorite Magic Knight and subscribe to ZenkuroAnime for more daily updates!",
+  "description": "Black Clover Season 2 is bringing the ultimate war against the Dark Triad. Subscribe to ZenkuroAnime for more daily anime breakdowns!",
+  "hashtags": [
+    "#anime",
+    "#shorts",
+    "#zenkuroanime",
+    "#blackclover",
+    "#astavsyuno"
+  ],
+  "visual_prompt": "Vertical 9:16 anime style scene of a white-haired young warrior engulfed in dark demonic energy, standing atop a ruined gothic fortress under a stormy crimson sky.",
+  "music_mood": "dark phonk",
+  "id": "ep_20261229_112617",
+  "created_at": "2026-12-29T11:26:17.349103+00:00",
+  "status": "rejected",
+  "qc": {
+    "id": "ep_20261229_112617",
+    "title": "Black Clover Season 2 Is Finally Here!",
+    "status": "rejected",
+    "score": 5,
+    "issues": [
+      "Score 5 below threshold 8"
+    ],
+    "reason": "The hook and script rely on inaccurate framing by calling the Spade Kingdom arc 'Season 2' of Black Clover, which risks audience confusion and factual penalty.",
+    "llm_checked": true,
+    "checked_at": "2026-12-29T11:26:18.271852+00:00"
+  }
+}
