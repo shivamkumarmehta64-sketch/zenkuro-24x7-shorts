@@ -1,0 +1,32 @@
+{
+  "topic": "Black Clover Season 2 Spade Kingdom Raid",
+  "source": "anilist",
+  "title": "Black Clover's Brutal Raid Will Break You! #shorts",
+  "hook": "Is this the most brutal arc in modern shonen history?",
+  "script": "When tyranny takes over the kingdom, desperation is the only weapon left. The Spade Kingdom raid is officially here, and the stakes have never been higher for Asta and the Magic Knights. Pushing past their absolute limits, our favorite magicless hero and his squad are forced into a relentless war against the Dark Triad. This isn't just about saving captured captains anymore—it is a brutal, blood-pounding battle against god-tier evil that changes everything we know about the Clover Kingdom. Drop a comment with your favorite Magic Knight squad, and subscribe to ZenkuroAnime for more daily anime breakdowns.",
+  "description": "Black Clover Season 2 brings the ultimate war against the Dark Triad. Subscribe to ZenkuroAnime for more daily anime updates!",
+  "hashtags": [
+    "#anime",
+    "#shorts",
+    "#zenkuroanime",
+    "#blackclover",
+    "#astavsyuno"
+  ],
+  "visual_prompt": "Vertical 9:16 anime style scene of a silver-haired young swordsman with glowing green magic aura standing on a shattered stone fortress at night, dark demonic purple energy swirling in the background, cinematic lighting, intense expression.",
+  "music_mood": "dark phonk",
+  "id": "ep_20261230_110045",
+  "created_at": "2026-12-30T11:00:45.641576+00:00",
+  "status": "rejected",
+  "qc": {
+    "id": "ep_20261230_110045",
+    "title": "Black Clover's Brutal Raid Will Break You! #shorts",
+    "status": "rejected",
+    "score": 7,
+    "issues": [
+      "Score 7 below threshold 8"
+    ],
+    "reason": "The hook is compelling and the script is original, but the reference to 'Season 2' of Black Clover is factually inaccurate since the anime adapts the Spade Kingdom arc as the continuation of the original run/movie, risking viewer confusion.",
+    "llm_checked": true,
+    "checked_at": "2026-12-30T11:00:46.645320+00:00"
+  }
+}

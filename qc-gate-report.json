@@ -46,5 +46,17 @@
     "reason": "The hook and script rely on inaccurate framing by calling the Spade Kingdom arc 'Season 2' of Black Clover, which risks audience confusion and factual penalty.",
     "llm_checked": true,
     "checked_at": "2026-12-29T11:26:18.271852+00:00"
+  },
+  {
+    "id": "ep_20261230_110045",
+    "title": "Black Clover's Brutal Raid Will Break You! #shorts",
+    "status": "rejected",
+    "score": 7,
+    "issues": [
+      "Score 7 below threshold 8"
+    ],
+    "reason": "The hook is compelling and the script is original, but the reference to 'Season 2' of Black Clover is factually inaccurate since the anime adapts the Spade Kingdom arc as the continuation of the original run/movie, risking viewer confusion.",
+    "llm_checked": true,
+    "checked_at": "2026-12-30T11:00:46.645320+00:00"
   }
 ]
