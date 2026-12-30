@@ -605,8 +605,10 @@
       ],
       "privacyStatus": "private",
       "publishAt": "2026-12-30T14:00:00Z",
-      "published": false,
-      "pinnedComment": "Team Noelle 💙 or Team Mimosa 🧡 — or Sister Lily 😭? Winning team gets Part 3!"
+      "published": true,
+      "pinnedComment": "Team Noelle 💙 or Team Mimosa 🧡 — or Sister Lily 😭? Winning team gets Part 3!",
+      "videoId": "FRjVzXIADtQ",
+      "publishedAt": "2026-12-30T03:38:43.634Z"
     }
   ]
 }
