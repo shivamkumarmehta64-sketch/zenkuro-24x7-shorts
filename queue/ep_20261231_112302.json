@@ -1,0 +1,30 @@
+{
+  "topic": "Yaiba Space Debut",
+  "source": "ann_rss",
+  "title": "An Anime Legend Just Reached Outer Space?!",
+  "hook": "Did this legendary samurai manga just launch into actual outer space?",
+  "script": "Did this legendary samurai manga just launch into actual outer space? Creator Gosho Aoyama just made history as Yaiba: Samurai Legend made its official debut on the International Space Station! While anime normally dominates our screens on Earth, a congratulatory message and special celebration sent straight from orbit proves that anime culture truly has no boundaries. From classic sword-swinging action to floating in zero gravity, this milestone is a massive win for fans everywhere. How far will anime go next? Drop your thoughts in the comments and subscribe to ZenkuroAnime for more wild anime news!",
+  "description": "Yaiba: Samurai Legend makes a historic debut on the International Space Station with a message from creator Gosho Aoyama! Subscribe to ZenkuroAnime for more daily anime news and deep dives.",
+  "hashtags": [
+    "#anime",
+    "#shorts",
+    "#zenkuroanime",
+    "#yaiba",
+    "#animenews"
+  ],
+  "visual_prompt": "Vertical 9:16 anime-style scene of a young male samurai warrior in traditional armor floating inside a futuristic spacecraft, glowing Earth visible through a large circular window behind him, cinematic lighting, highly detailed.",
+  "music_mood": "cinematic orchestral",
+  "id": "ep_20261231_112302",
+  "created_at": "2026-12-31T11:23:02.594736+00:00",
+  "status": "approved",
+  "qc": {
+    "id": "ep_20261231_112302",
+    "title": "An Anime Legend Just Reached Outer Space?!",
+    "status": "approved",
+    "score": 9,
+    "issues": [],
+    "reason": "The hook is compelling, the news is verified via ANN RSS, pacing is tight, and it easily clears YPP originality standards through unique commentary and framing.",
+    "llm_checked": true,
+    "checked_at": "2026-12-31T11:23:06.109564+00:00"
+  }
+}
