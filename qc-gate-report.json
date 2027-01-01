@@ -68,5 +68,15 @@
     "reason": "The hook is compelling, the news is verified via ANN RSS, pacing is tight, and it easily clears YPP originality standards through unique commentary and framing.",
     "llm_checked": true,
     "checked_at": "2026-12-31T11:23:06.109564+00:00"
+  },
+  {
+    "id": "ep_20270101_113527",
+    "title": "This New Fantasy Anime Flip the Hero Trope Upside Down!",
+    "status": "approved",
+    "score": 9,
+    "issues": [],
+    "reason": "The hook is engaging, the script offers genuine transformative commentary rather than unedited clips, contains no misinformation, and maintains a tight, fast-paced YouTube Shorts structure.",
+    "llm_checked": true,
+    "checked_at": "2027-01-01T11:35:31.237413+00:00"
   }
 ]
