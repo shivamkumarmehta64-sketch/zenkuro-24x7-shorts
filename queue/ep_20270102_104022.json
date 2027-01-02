@@ -1,0 +1,32 @@
+{
+  "topic": "Black Clover Season 2",
+  "source": "anilist",
+  "title": "Black Clover Season 2's Brutal Reality Check!",
+  "hook": "Is Black Clover Season 2 actually darker than the entire first arc?",
+  "script": "Is Black Clover Season 2 actually darker than the entire first arc? Forget everything you thought you knew about the Magic Knights. When tyranny takes over the Clover Kingdom, Asta and his squad are thrown into a brutal, high-stakes raid on the Spade Kingdom that completely shifts the power scaling. Facing off against the terrifying Dark Triad, our favorite heroes are pushed past their absolute limits against god-level forces. This isn't just about training anymore; it is a desperate fight for survival where anyone could fall. Drop a comment with your favorite Magic Knight squad, and subscribe to ZenkuroAnime for more daily updates!",
+  "description": "Black Clover Season 2 raises the stakes higher than ever with the brutal Spade Kingdom raid against the Dark Triad. Subscribe to ZenkuroAnime for your daily anime news and deep dives!",
+  "hashtags": [
+    "#anime",
+    "#shorts",
+    "#zenkuroanime",
+    "#blackclover",
+    "#astavsyuno"
+  ],
+  "visual_prompt": "Vertical 9:16 anime-style scene of a white-haired male warrior standing in a ruined stone fortress under a dark, stormy purple sky, gripping a large blackened magic sword glowing with red energy, dynamic action camera angle.",
+  "music_mood": "dark phonk",
+  "id": "ep_20270102_104022",
+  "created_at": "2027-01-02T10:40:22.888373+00:00",
+  "status": "rejected",
+  "qc": {
+    "id": "ep_20270102_104022",
+    "title": "Black Clover Season 2's Brutal Reality Check!",
+    "status": "rejected",
+    "score": 5,
+    "issues": [
+      "Score 5 below threshold 8"
+    ],
+    "reason": "The hook is engaging, but the script inaccurately describes the Spade Kingdom arc and Dark Triad as 'Season 2,' risking factual integrity and YPP monetization flags for misinformation.",
+    "llm_checked": true,
+    "checked_at": "2027-01-02T10:40:24.460410+00:00"
+  }
+}

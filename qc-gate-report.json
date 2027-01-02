@@ -78,5 +78,17 @@
     "reason": "The hook is engaging, the script offers genuine transformative commentary rather than unedited clips, contains no misinformation, and maintains a tight, fast-paced YouTube Shorts structure.",
     "llm_checked": true,
     "checked_at": "2027-01-01T11:35:31.237413+00:00"
+  },
+  {
+    "id": "ep_20270102_104022",
+    "title": "Black Clover Season 2's Brutal Reality Check!",
+    "status": "rejected",
+    "score": 5,
+    "issues": [
+      "Score 5 below threshold 8"
+    ],
+    "reason": "The hook is engaging, but the script inaccurately describes the Spade Kingdom arc and Dark Triad as 'Season 2,' risking factual integrity and YPP monetization flags for misinformation.",
+    "llm_checked": true,
+    "checked_at": "2027-01-02T10:40:24.460410+00:00"
   }
 ]
