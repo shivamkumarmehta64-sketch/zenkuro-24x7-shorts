@@ -630,8 +630,10 @@
       ],
       "privacyStatus": "private",
       "publishAt": "2027-01-03T07:00:00Z",
-      "published": false,
-      "pinnedComment": "Team Noelle 💙 ya Team Mimosa 🌸 — game me kaun jeetegi? Winning team ka next fight!"
+      "published": true,
+      "pinnedComment": "Team Noelle 💙 ya Team Mimosa 🌸 — game me kaun jeetegi? Winning team ka next fight!",
+      "videoId": "iZvGKWNrZ7s",
+      "publishedAt": "2027-01-02T07:39:04.875Z"
     }
   ]
 }
