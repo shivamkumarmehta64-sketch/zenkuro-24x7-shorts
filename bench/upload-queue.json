@@ -655,8 +655,10 @@
       ],
       "privacyStatus": "private",
       "publishAt": "2027-01-02T11:00:00Z",
-      "published": false,
-      "pinnedComment": "Team Gojo 💙 ya Team Sukuna ❤️ — Purple ya Shrine, kaun bachega?"
+      "published": true,
+      "pinnedComment": "Team Gojo 💙 ya Team Sukuna ❤️ — Purple ya Shrine, kaun bachega?",
+      "videoId": "JJXSV946oq8",
+      "publishedAt": "2027-01-02T07:49:34.477Z"
     }
   ]
 }
